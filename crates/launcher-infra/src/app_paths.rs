@@ -4,6 +4,8 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 const APP_FOLDER: &str = "Infernales";
+/// Replaces the standard data folder, for tests of the whole app against a temporary folder.
+pub const DATA_DIR_VARIABLE: &str = "INFERNALES_DATA_DIR";
 const APP_FOLDER_UNIX: &str = "infernales";
 
 /// The folders of Infernales.
@@ -14,9 +16,11 @@ pub struct AppPaths {
 
 /// The data folder could not be determined.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("the environment variable {name} is not set, so the data folder is unknown")]
+#[error(
+    "the environment variable {name} is not set or not an absolute path, so the data folder is unknown"
+)]
 pub struct UnknownDataFolder {
-    /// The missing variable.
+    /// The missing or invalid variable.
     pub name: &'static str,
 }
 
@@ -32,8 +36,12 @@ impl AppPaths {
     /// - macOS: `~/Library/Application Support/Infernales`;
     /// - others: `$XDG_DATA_HOME/infernales`, or `~/.local/share/infernales`.
     ///
+    /// [`DATA_DIR_VARIABLE`] (`INFERNALES_DATA_DIR`) replaces it when set; it must be an
+    /// absolute path.
+    ///
     /// # Errors
-    /// Returns [`UnknownDataFolder`] when the variable that locates it is not set.
+    /// Returns [`UnknownDataFolder`] when the variable that locates it is not set, or when
+    /// `INFERNALES_DATA_DIR` is not absolute.
     pub fn from_environment() -> Result<Self, UnknownDataFolder> {
         data_folder(std::env::consts::OS, std::env::var_os::<&str>).map(Self::at)
     }
@@ -46,6 +54,22 @@ impl AppPaths {
 }
 
 fn data_folder(
+    os: &str,
+    variable: impl Fn(&'static str) -> Option<OsString>,
+) -> Result<PathBuf, UnknownDataFolder> {
+    if let Some(chosen) = variable(DATA_DIR_VARIABLE).map(PathBuf::from) {
+        return if chosen.is_absolute() {
+            Ok(chosen)
+        } else {
+            Err(UnknownDataFolder {
+                name: DATA_DIR_VARIABLE,
+            })
+        };
+    }
+    standard_data_folder(os, variable)
+}
+
+fn standard_data_folder(
     os: &str,
     variable: impl Fn(&'static str) -> Option<OsString>,
 ) -> Result<PathBuf, UnknownDataFolder> {
@@ -144,6 +168,30 @@ mod tests {
         assert_eq!(
             data_folder("linux", variables(&[])),
             Err(UnknownDataFolder { name: "HOME" })
+        );
+    }
+
+    #[test]
+    fn prefers_an_absolute_infernales_data_dir() {
+        let chosen = std::env::temp_dir().join("infernales-chosen");
+        let text = chosen.to_str().unwrap();
+        let folder = data_folder(
+            "windows",
+            variables(&[("INFERNALES_DATA_DIR", text), ("APPDATA", "C:/x")]),
+        );
+        assert_eq!(folder.unwrap(), chosen);
+    }
+
+    #[test]
+    fn refuses_a_relative_infernales_data_dir() {
+        assert_eq!(
+            data_folder(
+                "linux",
+                variables(&[("INFERNALES_DATA_DIR", "relative"), ("HOME", "/h")])
+            ),
+            Err(UnknownDataFolder {
+                name: "INFERNALES_DATA_DIR"
+            })
         );
     }
 

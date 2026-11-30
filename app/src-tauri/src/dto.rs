@@ -1,21 +1,15 @@
 //! Data transfer objects: the shapes the UI sees. TypeScript types are generated from them.
 
-// The contract is published before the commands that emit these events are wired, so some
-// shapes are only used by the generated TypeScript for now. The allows go away with them.
 mod account;
-#[allow(dead_code)]
 mod events;
-#[allow(dead_code)]
 mod instance;
 
 pub use account::AccountDto;
-#[allow(unused_imports)]
 pub use events::{
-    EventName, GameLogEvent, GameStateDto, GameStateEvent, LogLineDto, LogStreamDto,
-    OperationFinishedEvent, OperationId, OperationOutcomeDto, OperationProgressEvent, StageDto,
+    EventName, GameLogEvent, GameStateDto, GameStateEvent, LogLineDto, OperationFinishedEvent,
+    OperationId, OperationOutcomeDto, OperationProgressEvent, StageDto,
 };
-#[allow(unused_imports)]
-pub use instance::{InstanceDto, InstanceEntryDto, InstanceLimitsDto, LoaderDto, NewInstanceDto};
+pub use instance::{InstanceDto, InstanceEntryDto, InstanceLimitsDto, NewInstanceDto};
 
 use launcher_domain::version::{VersionKind, VersionSummary};
 use serde::{Deserialize, Serialize};
@@ -117,7 +111,7 @@ mod tests {
                 id: "0123456789abcdef".to_owned(),
                 name: "Survival".to_owned(),
                 version: "1.7.10".to_owned(),
-                loader: LoaderDto::Vanilla,
+                loader: instance::LoaderDto::Vanilla,
                 memory_mb: 2048,
                 created_at: 1,
                 last_played: None,

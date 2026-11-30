@@ -9,6 +9,9 @@
 mod commands;
 mod dto;
 mod error;
+mod events;
+mod operations;
+mod state;
 
 use std::process::ExitCode;
 
@@ -16,14 +19,16 @@ use commands::VersionLister;
 use launcher_domain::network::AllowedHosts;
 use launcher_infra::http::default_client;
 use launcher_infra::mojang::MojangVersionCatalog;
-use tauri::Manager;
+use state::AppState;
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 fn main() -> ExitCode {
-    let result = tauri::Builder::default()
+    let built = tauri::Builder::default()
         .setup(|app| {
             let client = default_client()?;
             let catalog = MojangVersionCatalog::new(client, AllowedHosts::official());
             app.manage(VersionLister::new(catalog));
+            app.manage(AppState::new(&state::data_folder()?)?);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -40,13 +45,43 @@ fn main() -> ExitCode {
             commands::operations::stop_game,
             commands::operations::get_game_log,
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
+    match built {
+        Ok(app) => {
+            app.run(on_event);
+            ExitCode::SUCCESS
+        }
         Err(error) => {
             eprintln!("error: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Closing the window cancels the operations in progress. While a game runs, the process
+/// stays without a window (the `WebView2` is freed) and ends with the last game; see
+/// `operations::run_play`.
+fn on_event(app: &AppHandle, event: RunEvent) {
+    match event {
+        RunEvent::WindowEvent {
+            event: WindowEvent::Destroyed,
+            ..
+        } => {
+            if let Some(state) = app.try_state::<AppState>() {
+                state.activity.cancel_all_operations();
+            }
+        }
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } => {
+            let has_games = app
+                .try_state::<AppState>()
+                .is_some_and(|state| state.activity.has_running_games());
+            if has_games {
+                api.prevent_exit();
+            }
+        }
+        _ => {}
     }
 }

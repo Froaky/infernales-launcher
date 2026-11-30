@@ -33,12 +33,3 @@ pub async fn list_versions(
     let versions = lister.execute(&kinds).await?;
     Ok(versions.into_iter().map(VersionDto::from).collect())
 }
-
-/// Placeholder of a command whose contract is published but whose use case is not wired yet.
-/// It consumes the input so every signature stays as published.
-// It goes away, in this same milestone, as soon as every command calls its use case.
-#[allow(clippy::needless_pass_by_value)]
-fn not_wired<I, T>(input: I) -> Result<T, UiError> {
-    drop(input);
-    Err(UiError::plain("app.unknown_error"))
-}

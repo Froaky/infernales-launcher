@@ -7,6 +7,7 @@
 
 pub mod account;
 pub mod install;
+pub mod instance;
 pub mod integrity;
 pub mod java_runtime;
 pub mod launch;

@@ -131,12 +131,17 @@ export class MockCore {
   }
 
   private start(id: string, kind: 'install' | 'play'): string {
+    if (this.broken.has(id)) throw error('instance.corrupt');
     const instance = this.instances.get(id);
     if (!instance) throw error('instance.not_found');
     this.ensureIdle(id);
-    if (kind === 'play' && !this.account) throw error('account.missing');
-    const failure = this.failures.take(kind === 'play' ? 'play_instance' : 'install_instance');
-    const isInstalled = this.installed.has(id);
+    // As in the core, a missing account is not refused by the command: the operation starts
+    // and fails at once, before any stage, with `account.missing`.
+    const isAccountMissing = kind === 'play' && !this.account;
+    const failure = isAccountMissing
+      ? error('account.missing')
+      : this.failures.take(kind === 'play' ? 'play_instance' : 'install_instance');
+    const isInstalled = isAccountMissing || this.installed.has(id);
     return this.operations.start(id, { kind, isInstalled, failure }, () => {
       this.installed.add(id);
       if (kind === 'play') {

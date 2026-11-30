@@ -3,6 +3,7 @@
 //! Every name is a variant of [`EventName`], so the TypeScript side can only listen to names
 //! that exist here.
 
+use launcher_app::ports::{OutputLine, OutputStream};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -164,6 +165,18 @@ pub struct GameLogEvent {
     pub instance_id: String,
     /// New lines, oldest first.
     pub lines: Vec<LogLineDto>,
+}
+
+impl From<OutputLine> for LogLineDto {
+    fn from(line: OutputLine) -> Self {
+        Self {
+            stream: match line.stream {
+                OutputStream::Stdout => LogStreamDto::Stdout,
+                OutputStream::Stderr => LogStreamDto::Stderr,
+            },
+            text: line.text,
+        }
+    }
 }
 
 #[cfg(test)]

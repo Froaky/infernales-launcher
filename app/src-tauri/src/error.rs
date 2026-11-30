@@ -1,4 +1,11 @@
 //! Errors that cross the IPC boundary: translation keys, never text.
+//!
+//! Every error of the core becomes a [`UiError`] whose `code` is a key of `es.json` and
+//! `en.json`. The matches have no catch-all arm, so a new error variant does not compile until
+//! it has a code. The codes are listed in the README of `src-tauri`.
+
+mod launch;
+mod library;
 
 use std::collections::BTreeMap;
 
@@ -24,6 +31,23 @@ impl UiError {
             params: BTreeMap::new(),
         }
     }
+
+    /// An error with the placeholders `params`.
+    pub(crate) fn with(code: &str, params: &[(&str, String)]) -> Self {
+        Self {
+            code: code.to_owned(),
+            params: params
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), value.clone()))
+                .collect(),
+        }
+    }
+
+    /// The same error with one more placeholder.
+    pub(crate) fn and(mut self, name: &str, value: String) -> Self {
+        self.params.insert(name.to_owned(), value);
+        self
+    }
 }
 
 impl From<CatalogError> for UiError {
@@ -31,35 +55,13 @@ impl From<CatalogError> for UiError {
         match error {
             CatalogError::Unreachable => Self::plain("catalog.unreachable"),
             CatalogError::InvalidData => Self::plain("catalog.invalid_data"),
-            CatalogError::HostNotAllowed { host } => Self {
-                code: "catalog.host_not_allowed".to_owned(),
-                params: BTreeMap::from([("host".to_owned(), host)]),
-            },
+            CatalogError::HostNotAllowed { host } => {
+                Self::with("catalog.host_not_allowed", &[("host", host)])
+            }
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn maps_an_unreachable_catalog_to_its_translation_key() {
-        let error = UiError::from(CatalogError::Unreachable);
-
-        assert_eq!(error, UiError::plain("catalog.unreachable"));
-    }
-
-    #[test]
-    fn carries_the_refused_host_as_a_parameter() {
-        let error = UiError::from(CatalogError::HostNotAllowed {
-            host: "evil.net".to_owned(),
-        });
-
-        assert_eq!(error.code, "catalog.host_not_allowed");
-        assert_eq!(
-            error.params.get("host").map(String::as_str),
-            Some("evil.net")
-        );
-    }
-}
+#[path = "error_tests.rs"]
+mod tests;

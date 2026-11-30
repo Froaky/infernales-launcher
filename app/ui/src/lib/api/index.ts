@@ -173,7 +173,7 @@ export async function setAccount(name: string): Promise<AccountDto> {
  * Starts installing everything the instance needs (version, Java, natives). Returns at once
  * with the operation id; follow it with {@link onOperationProgress} and
  * {@link onOperationFinished}.
- * @throws {ApiError} `instance.not_found`, `operation.already_running`,
+ * @throws {ApiError} `instance.not_found`, `instance.corrupt`, `operation.already_running`,
  * `game.already_running`.
  */
 export async function installInstance(instanceId: string): Promise<OperationId> {
@@ -183,9 +183,10 @@ export async function installInstance(instanceId: string): Promise<OperationId> 
 /**
  * Installs what is missing and starts the game. Returns at once with the operation id. The
  * operation finishes `completed` when the game process has started; from then on the game
- * is followed with {@link onGameState} and {@link onGameLog}.
- * @throws {ApiError} `instance.not_found`, `operation.already_running`,
- * `game.already_running`, `account.missing`.
+ * is followed with {@link onGameState} and {@link onGameLog}. Without a chosen account the
+ * operation still starts, and finishes `failed` with `account.missing` before any stage.
+ * @throws {ApiError} `instance.not_found`, `instance.corrupt`, `operation.already_running`,
+ * `game.already_running`.
  */
 export async function playInstance(instanceId: string): Promise<OperationId> {
   return call('play_instance', { instance_id: instanceId });

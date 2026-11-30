@@ -30,6 +30,10 @@ pub const INSTANCES: &str = "instances";
 const NATIVES_FOLDER: &str = "natives";
 /// Name of the folder of an instance where the game keeps its own files.
 const GAME_FOLDER: &str = "game";
+/// Name of the file that describes an instance, inside its folder.
+const INSTANCE_FILE: &str = "instance.json";
+/// The chosen accounts, without any token (`docs/PLANIFICACION.md` 6.5).
+const ACCOUNTS_FILE: &str = "accounts.json";
 
 /// Number of hexadecimal digits of the hash used as the folder of an asset object.
 const OBJECT_FOLDER_DIGITS: usize = 2;
@@ -146,6 +150,40 @@ pub fn instance_game(name: &str) -> Result<RelativePath, UnsafeName> {
     under(INSTANCES, &format!("{name}/{GAME_FOLDER}"))
 }
 
+/// `instances/<name>`, the folder of an instance: its file and its game folder.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_folder(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, name.as_str())
+}
+
+/// `instances/<name>/instance.json`, the description of an instance.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_file(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{INSTANCE_FILE}"))
+}
+
+/// The folder that holds every instance.
+///
+/// # Errors
+/// Never in practice: the path is a constant.
+pub fn instances_root() -> Result<RelativePath, UnsafeName> {
+    constant(INSTANCES)
+}
+
+/// `accounts.json`, the chosen accounts, at the root of the data folder.
+///
+/// # Errors
+/// Never in practice: the path is a constant.
+pub fn accounts_file() -> Result<RelativePath, UnsafeName> {
+    constant(ACCOUNTS_FILE)
+}
+
 fn constant(path: &str) -> Result<RelativePath, UnsafeName> {
     RelativePath::parse(path).map_err(|_| unsafe_name(path))
 }
@@ -235,6 +273,24 @@ mod tests {
         );
         assert!(virtual_assets("..").is_err());
         assert!(instance_game("../x").is_err());
+    }
+
+    #[test]
+    fn places_the_files_of_an_instance_and_the_accounts() {
+        assert_eq!(
+            instance_folder("3f9a0c1d2e4b5a69").unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69"
+        );
+        assert_eq!(
+            instance_file("3f9a0c1d2e4b5a69").unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69/instance.json"
+        );
+        assert_eq!(instances_root().unwrap().as_str(), "instances");
+        assert_eq!(accounts_file().unwrap().as_str(), "accounts.json");
+        for hostile in ["..", "a/b", "C:x", "", "a\\b"] {
+            assert!(instance_folder(hostile).is_err(), "{hostile:?}");
+            assert!(instance_file(hostile).is_err(), "{hostile:?}");
+        }
         assert!(natives(&VersionId::parse("a/b").unwrap()).is_err());
     }
 

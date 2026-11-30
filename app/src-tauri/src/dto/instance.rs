@@ -1,5 +1,8 @@
 //! Shapes of instances as the UI sees them.
 
+use launcher_app::ports::InstanceEntry;
+use launcher_domain::instance::{Instance, InstanceName, Loader, Timestamp};
+use launcher_domain::launch::Memory;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -79,4 +82,53 @@ pub struct InstanceLimitsDto {
     pub max_memory_mb: u32,
     /// Longest accepted instance name, in characters.
     pub max_name_length: u32,
+}
+
+impl From<Loader> for LoaderDto {
+    fn from(loader: Loader) -> Self {
+        match loader {
+            Loader::Vanilla => Self::Vanilla,
+        }
+    }
+}
+
+impl From<Instance> for InstanceDto {
+    fn from(instance: Instance) -> Self {
+        Self {
+            id: instance.id.to_string(),
+            name: instance.name.as_str().to_owned(),
+            version: instance.version.as_str().to_owned(),
+            loader: instance.loader.into(),
+            memory_mb: instance.memory.maximum_mb(),
+            created_at: instance.created_at.unix_seconds(),
+            last_played: instance.last_played.map(Timestamp::unix_seconds),
+        }
+    }
+}
+
+impl From<InstanceEntry> for InstanceEntryDto {
+    fn from(entry: InstanceEntry) -> Self {
+        match entry {
+            InstanceEntry::Readable(instance) => Self::Ok {
+                instance: instance.into(),
+            },
+            InstanceEntry::Broken { id, problem } => Self::Broken {
+                id: id.to_string(),
+                error: problem.into(),
+            },
+        }
+    }
+}
+
+impl InstanceLimitsDto {
+    /// The limits the core enforces.
+    #[must_use]
+    pub fn current() -> Self {
+        Self {
+            default_memory_mb: Memory::DEFAULT_MAXIMUM_MB,
+            min_memory_mb: Memory::LOWEST_MAXIMUM_MB,
+            max_memory_mb: Memory::HIGHEST_MAXIMUM_MB,
+            max_name_length: u32::try_from(InstanceName::MAX_LEN).unwrap_or(u32::MAX),
+        }
+    }
 }

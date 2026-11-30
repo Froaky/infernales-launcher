@@ -310,3 +310,80 @@ async fn stops_when_the_natives_cannot_be_unpacked() {
 
     assert_eq!(result, Err(LaunchGameError::Natives(broken)));
 }
+
+#[tokio::test]
+async fn announces_each_stage_in_order() {
+    let disk = InMemoryDisk::new(FakeSha1);
+    let game = game(&disk, AssetLayout::Hashed);
+    let inputs = inputs();
+    let progress = RecordingProgress::new();
+
+    game.prepare(target(&inputs), &progress, &CancellationToken::new())
+        .await
+        .unwrap();
+
+    assert_eq!(
+        progress.stages(),
+        [
+            Stage::DownloadingVersion,
+            Stage::DownloadingJava,
+            Stage::ExtractingNatives
+        ]
+    );
+}
+
+#[tokio::test]
+async fn installs_the_files_without_an_account() {
+    let disk = InMemoryDisk::new(FakeSha1);
+    let game = game(&disk, AssetLayout::Virtual);
+    let inputs = inputs();
+    let install = InstallTarget {
+        version: &inputs.version,
+        environment: &inputs.linux,
+        verification: Verification::Quick,
+    };
+
+    game.install_files(
+        install,
+        &RecordingProgress::new(),
+        &CancellationToken::new(),
+    )
+    .await
+    .unwrap();
+
+    assert!(
+        disk.read(&path("shared/runtimes/jre-legacy/bin/java"))
+            .is_some()
+    );
+    assert!(
+        disk.read(&path("shared/assets/virtual/legacy/sound/step.ogg"))
+            .is_some()
+    );
+    assert_eq!(game.ports.natives.extractions().len(), 1);
+}
+
+#[tokio::test]
+async fn refuses_to_install_versions_before_1_6_without_downloading() {
+    let disk = InMemoryDisk::new(FakeSha1);
+    let game = game(&disk, AssetLayout::MapToResources);
+    let inputs = inputs();
+    let install = InstallTarget {
+        version: &inputs.version,
+        environment: &inputs.linux,
+        verification: Verification::Quick,
+    };
+
+    let result = game
+        .install_files(
+            install,
+            &RecordingProgress::new(),
+            &CancellationToken::new(),
+        )
+        .await;
+
+    assert_eq!(
+        result,
+        Err(LaunchGameError::Launch(LaunchError::UnsupportedAssets))
+    );
+    assert_eq!(game.ports.downloader.attempts(), Vec::<String>::new());
+}

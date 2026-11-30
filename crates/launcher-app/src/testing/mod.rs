@@ -13,6 +13,8 @@ pub mod process_contract;
 mod progress;
 mod runtime_files;
 mod sleeper;
+pub mod store_contract;
+mod stores;
 mod version_catalog;
 mod version_source;
 
@@ -24,6 +26,10 @@ pub use natives::RecordingNativesExtractor;
 pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use runtime_files::RecordingRuntimeFiles;
 pub use sleeper::FakeSleeper;
+pub use stores::{
+    FixedWallClock, InMemoryAccountStore, InMemoryInstances, NEWER_SCHEMA, RecordingLegacyFolders,
+    SequentialIds,
+};
 pub use version_catalog::InMemoryVersionCatalog;
 pub use version_source::InMemoryVersionSource;
 
@@ -47,6 +53,34 @@ mod tests {
             missing: command("missing"),
         })
         .await;
+    }
+
+    #[test]
+    fn the_in_memory_instances_honour_the_repository_contract() {
+        store_contract::check_instance_repository_contract(|| {
+            // Leaked so the store and its planter can share it; it lives as long as the test.
+            let store: &'static InMemoryInstances = Box::leak(Box::new(InMemoryInstances::new()));
+            store_contract::StoreSubject {
+                store,
+                plant: move |id: &launcher_domain::instance::InstanceId, damage| {
+                    store.plant(id, damage);
+                },
+                keep_alive: (),
+            }
+        });
+    }
+
+    #[test]
+    fn the_in_memory_account_store_honours_its_contract() {
+        store_contract::check_account_store_contract(|| {
+            let store: &'static InMemoryAccountStore =
+                Box::leak(Box::new(InMemoryAccountStore::new()));
+            store_contract::StoreSubject {
+                store,
+                plant: move |damage| store.plant(damage),
+                keep_alive: (),
+            }
+        });
     }
 
     #[tokio::test]

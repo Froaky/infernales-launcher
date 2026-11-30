@@ -21,6 +21,15 @@ pub trait VersionSource {
     ) -> impl Future<Output = Result<VersionDetails, VersionSourceError>> + Send;
 }
 
+impl<S: VersionSource + ?Sized> VersionSource for &S {
+    fn fetch(
+        &self,
+        id: &VersionId,
+    ) -> impl Future<Output = Result<VersionDetails, VersionSourceError>> + Send {
+        (**self).fetch(id)
+    }
+}
+
 /// Why a version source could not provide a version file.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum VersionSourceError {
