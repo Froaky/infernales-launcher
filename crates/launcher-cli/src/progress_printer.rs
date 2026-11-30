@@ -1,6 +1,6 @@
 //! Progress as one line of text that rewrites itself on the terminal.
 
-use launcher_app::ports::{ProgressEvent, ProgressSink};
+use launcher_app::ports::{ProgressEvent, ProgressSink, Stage};
 
 const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 const BYTES_PER_TENTH: u64 = 100_000;
@@ -10,6 +10,10 @@ const BYTES_PER_TENTH: u64 = 100_000;
 pub struct TextProgress;
 
 impl ProgressSink for TextProgress {
+    fn stage(&self, stage: Stage) {
+        eprintln!("{}", stage_line(stage));
+    }
+
     fn report(&self, event: &ProgressEvent<'_>) {
         eprint!("\r{}", progress_line(event));
         if event.is_complete() {
@@ -26,6 +30,15 @@ fn progress_line(event: &ProgressEvent<'_>) -> String {
         megabytes(event.bytes_done),
         megabytes(event.bytes_total)
     )
+}
+
+fn stage_line(stage: Stage) -> &'static str {
+    match stage {
+        Stage::DownloadingVersion => "stage        downloading the version",
+        Stage::DownloadingJava => "stage        downloading Java",
+        Stage::ExtractingNatives => "stage        extracting natives",
+        Stage::Starting => "stage        starting the game",
+    }
 }
 
 /// `bytes` in megabytes with one decimal, such as `12.3 MB`.

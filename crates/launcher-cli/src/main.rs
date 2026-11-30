@@ -36,9 +36,12 @@ COMMANDS:
         --concurrency <N>   Most downloads at once (default: 8)
     play --user <NAME> --version <ID>
                         Install what is missing and start the game without a Microsoft
-                        account, showing its output (Ctrl+C ends the game)
-        --dir <PATH>        Data folder (default: the system's application data folder)
-        --memory <MB>       Maximum memory for the game (default: 2048)
+                        account, showing its output (Ctrl+C ends the game). Plays the
+                        instance named after the version, creating it the first time, and
+                        remembers <NAME> as the chosen account
+        --dir <PATH>        Data folder (default: INFERNALES_DATA_DIR, or the system's
+                            application data folder)
+        --memory <MB>       Maximum memory of the instance (default: 2048)
         --print-command     Install, then show the command instead of starting the game
         --dry-run           Only show what would be downloaded and the command
     help                Show this message
