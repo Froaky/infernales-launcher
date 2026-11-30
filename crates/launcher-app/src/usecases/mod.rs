@@ -7,6 +7,7 @@ mod install_version;
 mod instances;
 mod launch_game;
 mod list_versions;
+mod play_instance;
 mod resolve_version;
 mod start_game;
 
@@ -20,5 +21,6 @@ pub use instances::{
 };
 pub use launch_game::{LaunchGame, LaunchGameError, LaunchPorts, LaunchPreview, LaunchTarget};
 pub use list_versions::ListVersions;
+pub use play_instance::{GamePreparation, Host, PlayError, PlayInstance, PlayPorts};
 pub use resolve_version::{MAX_INHERITANCE_DEPTH, ResolveError, ResolveVersion};
 pub use start_game::{RunningGame, start_game};
