@@ -12,3 +12,5 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Herramientas que hacen cumplir las reglas del repositorio: `just`, `lefthook`, `cargo deny`, verificación de capas, de traducciones y de presupuestos de tamaño.
 - Integración continua en GitHub Actions (Windows y Linux).
 - Verificación que rechaza firmas de herramientas automáticas en commits y PR.
+- Lectura del JSON de cada versión de Minecraft (formato viejo y moderno), evaluación de las reglas por sistema, arquitectura y opciones, y herencia de perfiles como los de Fabric. El JSON se verifica con el SHA-1 que publica Mojang.
+- Comando `infernales-cli version <id>`: muestra la clase principal, la versión de Java, la cantidad de librerías para este sistema y el índice de recursos de una versión.

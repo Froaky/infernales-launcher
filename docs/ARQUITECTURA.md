@@ -226,3 +226,25 @@ infernales-launcher/
 | `infra` | De integración | Servidor HTTP falso (`wiremock`) y carpetas temporales |
 | Puertos | De contrato | Una batería que corre contra **todas** las implementaciones, incluida la falsa |
 | `ui` | De componentes y de flujo principal | Vitest; Playwright solo para el camino principal |
+
+## 11. Versiones de Minecraft
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Reglas (`rules`) | `domain/version/rules.rs` | `is_allowed`: sin reglas permite; con reglas parte de "no" y decide la última regla que aplica (sistema, arquitectura, versión del sistema y *features* abiertas). |
+| Modelo | `domain/version/{details,library,arguments,maven}.rs` | `VersionDetails` es un archivo tal cual; `ResolvedVersion` es la versión completa, con Java 8 por defecto si ningún archivo lo dice. |
+| Herencia | `domain/version/inheritance.rs` | `merge(padre, hija)`. |
+| Caso de uso | `app/usecases/resolve_version.rs` | Sigue `inheritsFrom` por el puerto `VersionSource`, con detección de ciclos y un máximo de 8 niveles. |
+| Adaptador | `infra/mojang/{source,version_json}` | Busca la versión en el manifiesto, baja el JSON, comprueba el SHA-1 (puerto `Sha1Hasher`) y lo convierte. |
+
+**Orden de la fusión por herencia** (igual que el launcher oficial):
+
+- Valores sueltos (clase principal, Java, cliente, índice de recursos, logging): gana la hija; si no lo trae, se hereda.
+- Librerías: primero las de la hija, después las del padre. Se descarta una del padre si la hija ya tiene la misma (grupo, artefacto y clasificador, en cualquier versión).
+- Argumentos: primero los del padre, después los de la hija. Si la hija trae `minecraftArguments` (formato viejo), reemplaza a los del padre.
+
+**Límites conocidos:**
+
+- Las condiciones `os.version` son expresiones regulares en los archivos de Mojang. Solo se soporta un prefijo anclado y literal (`^10\.`); cualquier otro patrón no aplica nunca. La CLI no conoce la versión del sistema, así que esas reglas no aplican en ella.
+- Algunas librerías de perfiles de cargadores (por ejemplo el propio `fabric-loader`) no publican SHA-1. El descargador (H2) tiene que obtenerlo antes de confiar en el archivo.
+
