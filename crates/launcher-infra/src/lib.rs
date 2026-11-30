@@ -8,3 +8,7 @@
 pub mod hash;
 pub mod http;
 pub mod mojang;
+pub mod transport;
+
+#[cfg(test)]
+mod testing;
