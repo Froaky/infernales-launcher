@@ -8,8 +8,9 @@ use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use launcher_app::ports::{InstalledFiles, StorageError};
+use launcher_app::ports::{InstalledFiles, RuntimeFiles, StorageError};
 use launcher_domain::integrity::Sha1Hex;
+use launcher_domain::java_runtime::RuntimeLink;
 use launcher_domain::relative_path::RelativePath;
 
 use crate::hash::sha1_of_reader;
@@ -78,6 +79,59 @@ impl InstalledFiles for LocalFiles {
     }
 }
 
+impl RuntimeFiles for LocalFiles {
+    fn create_directory(&self, path: &RelativePath) -> Result<(), StorageError> {
+        std::fs::create_dir_all(resolve(&self.root, path)).map_err(|_| StorageError)
+    }
+
+    fn mark_executable(&self, path: &RelativePath) -> Result<(), StorageError> {
+        make_executable(&resolve(&self.root, path)).map_err(|_| StorageError)
+    }
+
+    fn create_link(&self, link: &RuntimeLink) -> Result<(), StorageError> {
+        let path = resolve(&self.root, &link.path);
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(|_| StorageError)?;
+        }
+        match std::fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => return Err(StorageError),
+        }
+        place_link(&path, link, &self.root).map_err(|_| StorageError)
+    }
+}
+
+/// Adds the execute permission wherever the read permission is set.
+#[cfg(unix)]
+fn make_executable(path: &Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    const READ_BITS: u32 = 0o444;
+    let mut permissions = std::fs::metadata(path)?.permissions();
+    let mode = permissions.mode();
+    permissions.set_mode(mode | ((mode & READ_BITS) >> 2));
+    std::fs::set_permissions(path, permissions)
+}
+
+/// Windows has no execute permission: the file only needs to exist.
+#[cfg(not(unix))]
+fn make_executable(path: &Path) -> io::Result<()> {
+    std::fs::metadata(path).map(|_| ())
+}
+
+/// A relative symbolic link, exactly as the manifest writes it.
+#[cfg(unix)]
+fn place_link(path: &Path, link: &RuntimeLink, _root: &Path) -> io::Result<()> {
+    std::os::unix::fs::symlink(&link.target, path)
+}
+
+/// Symbolic links need special rights on Windows, so the target is copied instead.
+#[cfg(not(unix))]
+fn place_link(path: &Path, link: &RuntimeLink, root: &Path) -> io::Result<()> {
+    std::fs::copy(resolve(root, &link.resolved), path).map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
     use launcher_app::ports::Sha1Hasher;
@@ -113,6 +167,49 @@ mod tests {
         assert_eq!(files.size_of(&path("a/missing.jar")).await, Ok(None));
         assert_eq!(files.sha1_of(&path("x/missing.jar")).await, Ok(None));
         assert_eq!(files.size_of(&path("a")).await, Ok(None));
+    }
+
+    fn link() -> RuntimeLink {
+        RuntimeLink {
+            path: path("rt/legal/compiler/LICENSE"),
+            target: "../base/LICENSE".to_owned(),
+            resolved: path("rt/legal/base/LICENSE"),
+        }
+    }
+
+    #[test]
+    fn creates_folders_and_links_that_read_as_their_target() {
+        let dir = TempDir::new();
+        let files = LocalFiles::new(dir.path());
+        files.create_directory(&path("rt/legal/base")).unwrap();
+        std::fs::write(dir.path().join("rt/legal/base/LICENSE"), b"license").unwrap();
+
+        files.create_link(&link()).unwrap();
+        files.create_link(&link()).unwrap();
+
+        let linked = std::fs::read(dir.path().join("rt/legal/compiler/LICENSE")).unwrap();
+        assert_eq!(linked, b"license");
+    }
+
+    #[test]
+    fn marks_an_existing_file_executable() {
+        let dir = TempDir::new();
+        let files = LocalFiles::new(dir.path());
+        files.create_directory(&path("rt/bin")).unwrap();
+        std::fs::write(dir.path().join("rt/bin/java"), b"program").unwrap();
+
+        files.mark_executable(&path("rt/bin/java")).unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let metadata = std::fs::metadata(dir.path().join("rt/bin/java")).unwrap();
+            assert_eq!(metadata.permissions().mode() & 0o100, 0o100);
+        }
+        assert_eq!(
+            files.mark_executable(&path("rt/bin/missing")),
+            Err(StorageError)
+        );
     }
 
     #[test]

@@ -17,6 +17,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Comando `infernales-cli install <id>`: instala todos los archivos de una versión (cliente, librerías, natives como archivos, índice y objetos de assets, configuración de logging) en la carpeta de datos, con descargas en flujo verificadas por SHA-1 y tamaño, escritura atómica, 8 descargas a la vez, reintentos con espera creciente y progreso. `--dry-run` muestra cuántos archivos y bytes bajaría sin escribir nada; `--repair` verifica el hash de todo y vuelve a bajar lo dañado; `--dir` elige la carpeta de datos.
 - Las librerías sin hash publicado (por ejemplo las de Fabric) se verifican con el `.sha1` que publica su repositorio Maven; si no existe, no se instalan.
 
+### Pendiente
+
+- Reducir la descarga del runtime de Java usando `lzma` cuando una librería pura en Rust pese poco: por ahora se baja sin comprimir, unas 3 veces más (decisión 0007).
+
 ### Seguridad
 
 - Se suma `launcher.mojang.com` (dominio de Mojang) a la lista cerrada de dominios: las versiones viejas, como la 1.7.10, publican ahí su cliente y su configuración de logging. La coincidencia sigue siendo exacta, sin subdominios (decisión 0006).

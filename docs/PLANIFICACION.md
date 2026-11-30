@@ -464,3 +464,7 @@ Agregar Forge, CurseForge o un proveedor de skins = implementar un trait y regis
 1. Revisar este documento y resolver D1–D4.
 2. **H0:** inicializar el repositorio, workspace de Rust, CI y `launcher-cli`.
 3. **H1:** empezar por el parser de versiones con fixtures reales descargadas del manifiesto de Mojang.
+
+### Pendientes registrados
+
+- Reducir la descarga del runtime de Java usando `lzma` cuando una librería pura en Rust pese poco. Hoy se baja la forma `raw` (150 MB contra 45 MB para `jre-legacy` en Windows x64); ver la decisión [0007](decisiones/0007-runtime-java-sin-comprimir.md).

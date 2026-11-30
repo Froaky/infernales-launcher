@@ -28,7 +28,7 @@ pub trait InstalledFiles: Sync {
     ) -> impl Future<Output = Result<Option<Sha1Hex>, StorageError>> + Send;
 }
 
-/// The data folder could not be read.
+/// The data folder could not be read or written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("the data folder could not be read")]
+#[error("the data folder could not be read or written")]
 pub struct StorageError;
