@@ -1,5 +1,6 @@
 //! Ports: what the use cases need from the outside world.
 
+mod asset_index_source;
 mod clock;
 mod downloader;
 mod installed_files;
@@ -9,6 +10,7 @@ mod sleeper;
 mod version_catalog;
 mod version_source;
 
+pub use asset_index_source::{AssetIndexError, AssetIndexSource};
 pub use clock::Clock;
 pub use downloader::{DownloadError, Downloader};
 pub use installed_files::{InstalledFiles, StorageError};

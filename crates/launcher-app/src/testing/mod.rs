@@ -3,6 +3,7 @@
 //! Only compiled for this crate's own tests or when the `testing` feature is enabled, so they
 //! never reach a release build.
 
+mod asset_index_source;
 pub mod contract;
 mod downloads;
 mod progress;
@@ -10,6 +11,7 @@ mod sleeper;
 mod version_catalog;
 mod version_source;
 
+pub use asset_index_source::InMemoryAssetIndexSource;
 pub use downloads::{FakeDownloader, FakeSha1, InMemoryDisk};
 pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use sleeper::FakeSleeper;
