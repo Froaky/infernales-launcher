@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::account::PlayerName;
+use crate::install::assets::AssetLayout;
 use crate::integrity::Sha1Hex;
 use crate::launch::{HostPath, Memory, Resolution};
 use crate::relative_path::RelativePath;
@@ -112,6 +113,14 @@ fn build(
     version: &ResolvedVersion,
     settings: &LaunchSettings,
 ) -> Result<LaunchCommand, LaunchError> {
+    build_with_layout(version, settings, AssetLayout::Hashed)
+}
+
+fn build_with_layout(
+    version: &ResolvedVersion,
+    settings: &LaunchSettings,
+    asset_layout: AssetLayout,
+) -> Result<LaunchCommand, LaunchError> {
     let linux = Environment::new(OsName::Linux, Arch::X86_64);
     let account = account();
     let folders = folders();
@@ -121,6 +130,7 @@ fn build(
         account: &account,
         folders: &folders,
         settings,
+        asset_layout,
     })
 }
 
@@ -253,5 +263,34 @@ fn puts_libraries_once_and_the_client_last_without_old_native_archives() {
             "shared/libraries/com/mojang/a/1/a-1.jar",
             "shared/versions/1.12.2/1.12.2.jar"
         ]
+    );
+}
+
+#[test]
+fn points_the_game_assets_of_a_virtual_index_to_its_copy_by_name() {
+    let version = ResolvedVersion {
+        arguments: Arguments::from_legacy("--assetsDir ${game_assets} --root ${assets_root}"),
+        ..legacy_version()
+    };
+
+    let command = build_with_layout(&version, &settings(), AssetLayout::Virtual).unwrap();
+
+    let game = &command.arguments[command.arguments.len() - 4..];
+    assert_eq!(
+        game,
+        [
+            "--assetsDir",
+            "/data/shared/assets/virtual/1.12",
+            "--root",
+            "/data/shared/assets"
+        ]
+    );
+}
+
+#[test]
+fn refuses_versions_that_keep_assets_in_the_game_folder() {
+    assert_eq!(
+        build_with_layout(&legacy_version(), &settings(), AssetLayout::MapToResources),
+        Err(LaunchError::UnsupportedAssets)
     );
 }

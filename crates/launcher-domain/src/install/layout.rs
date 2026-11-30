@@ -22,6 +22,8 @@ pub const VERSIONS: &str = "shared/versions";
 pub const RUNTIMES: &str = "shared/runtimes";
 /// Every asset: indexes, objects and logging configurations.
 pub const ASSETS: &str = "shared/assets";
+/// Copies of the assets by name, for the legacy indexes marked `virtual`.
+pub const VIRTUAL_ASSETS: &str = "shared/assets/virtual";
 /// One folder per instance.
 pub const INSTANCES: &str = "instances";
 /// Name of the folder of a version where its native libraries are extracted.
@@ -107,6 +109,15 @@ pub fn runtime(component: &str) -> Result<RelativePath, UnsafeName> {
 /// Never in practice: the path is a constant.
 pub fn assets_root() -> Result<RelativePath, UnsafeName> {
     constant(ASSETS)
+}
+
+/// `shared/assets/virtual/<index>`, the assets folder of a `virtual` index.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `index` is not a plain folder name.
+pub fn virtual_assets(index: &str) -> Result<RelativePath, UnsafeName> {
+    let index = segment(index)?;
+    under(VIRTUAL_ASSETS, index.as_str())
 }
 
 /// `shared/libraries`.
@@ -218,6 +229,11 @@ mod tests {
             instance_game("Survival").unwrap().as_str(),
             "instances/Survival/game"
         );
+        assert_eq!(
+            virtual_assets("legacy").unwrap().as_str(),
+            "shared/assets/virtual/legacy"
+        );
+        assert!(virtual_assets("..").is_err());
         assert!(instance_game("../x").is_err());
         assert!(natives(&VersionId::parse("a/b").unwrap()).is_err());
     }

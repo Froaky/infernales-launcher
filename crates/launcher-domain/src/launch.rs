@@ -31,6 +31,10 @@ pub enum LaunchError {
         /// The placeholder name, without `${` and `}`.
         name: String,
     },
+    /// The version keeps its assets in the game folder (`map_to_resources`, before 1.6),
+    /// which is not supported.
+    #[error("versions older than 1.6 are not supported")]
+    UnsupportedAssets,
     /// The version names a file that cannot be placed safely.
     #[error(transparent)]
     UnsafeName(#[from] UnsafeName),

@@ -1,6 +1,7 @@
 //! The game's assets (sounds, languages, textures): an index lists objects named by their hash.
 
 use crate::integrity::Sha1Hex;
+use crate::relative_path::RelativePath;
 
 use super::layout::object_path;
 
@@ -27,11 +28,38 @@ impl AssetObject {
     }
 }
 
+/// How the game expects to find the assets of an index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AssetLayout {
+    /// By hash, in `assets/objects/` (1.7.3 and later).
+    #[default]
+    Hashed,
+    /// By name, in a copy under `assets/virtual/<index>/` (`"virtual": true`, the `legacy`
+    /// index of 1.6 to 1.7.2).
+    Virtual,
+    /// By name, in the game folder's `resources/` (`"map_to_resources": true`, before 1.6).
+    MapToResources,
+}
+
+/// An object together with the name the game looks it up by, for the layouts by name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedAsset {
+    /// The name, already checked to be a safe relative path.
+    pub name: RelativePath,
+    /// The object it refers to.
+    pub object: AssetObject,
+}
+
 /// The content of an asset index file.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AssetIndex {
     /// The objects, in the order of the file. Several names may share one object.
     pub objects: Vec<AssetObject>,
+    /// How the game finds them.
+    pub layout: AssetLayout,
+    /// Every name with its object, only for the layouts by name ([`AssetLayout::Hashed`] keeps
+    /// none, so its names never become paths).
+    pub named: Vec<NamedAsset>,
 }
 
 #[cfg(test)]

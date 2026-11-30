@@ -5,10 +5,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use launcher_app::ports::{AssetIndexError, AssetIndexSource, Sha1Hasher};
-use launcher_domain::install::assets::{AssetIndex, AssetObject};
+use launcher_domain::install::assets::{AssetIndex, AssetLayout, AssetObject, NamedAsset};
 use launcher_domain::install::plan::{ExpectedHash, PlannedFile};
 use launcher_domain::integrity::Sha1Hex;
 use launcher_domain::network::AllowedHosts;
+use launcher_domain::relative_path::RelativePath;
 use serde::Deserialize;
 
 use super::METADATA_LIMIT;
@@ -20,6 +21,10 @@ use crate::transport::{FetchError, HttpTransport, fetch_to_memory};
 #[derive(Deserialize)]
 struct AssetIndexDto {
     objects: BTreeMap<String, AssetObjectDto>,
+    #[serde(default, rename = "virtual")]
+    is_virtual: bool,
+    #[serde(default)]
+    map_to_resources: bool,
 }
 
 #[derive(Deserialize)]
@@ -28,26 +33,37 @@ struct AssetObjectDto {
     size: u64,
 }
 
-/// Converts the body of an asset index. Object names are dropped: objects are stored and
-/// fetched by hash, so a hostile name can never become a path.
+/// Converts the body of an asset index. Objects are stored and fetched by hash. Names are
+/// kept only for the old layouts by name (`virtual`, `map_to_resources`), and then each one
+/// must be a safe relative path or the whole index is refused.
 ///
 /// # Errors
-/// Returns [`AssetIndexError::InvalidData`] when the body is not an asset index.
+/// Returns [`AssetIndexError::InvalidData`] when the body is not an asset index, or a name
+/// of a layout by name is unsafe.
 pub fn parse_asset_index(body: &[u8]) -> Result<AssetIndex, AssetIndexError> {
     let dto: AssetIndexDto =
         serde_json::from_slice(body).map_err(|_| AssetIndexError::InvalidData)?;
-    let objects = dto
-        .objects
-        .into_values()
-        .map(|object| {
-            let hash = Sha1Hex::parse(&object.hash).map_err(|_| AssetIndexError::InvalidData)?;
-            Ok(AssetObject {
-                hash,
-                size: object.size,
-            })
-        })
-        .collect::<Result<_, _>>()?;
-    Ok(AssetIndex { objects })
+    let layout = match (dto.is_virtual, dto.map_to_resources) {
+        (_, true) => AssetLayout::MapToResources,
+        (true, false) => AssetLayout::Virtual,
+        (false, false) => AssetLayout::Hashed,
+    };
+    let mut index = AssetIndex {
+        layout,
+        ..AssetIndex::default()
+    };
+    for (name, object) in dto.objects {
+        let object = AssetObject {
+            hash: Sha1Hex::parse(&object.hash).map_err(|_| AssetIndexError::InvalidData)?,
+            size: object.size,
+        };
+        if layout != AssetLayout::Hashed {
+            let name = RelativePath::parse(&name).map_err(|_| AssetIndexError::InvalidData)?;
+            index.named.push(NamedAsset { name, object });
+        }
+        index.objects.push(object);
+    }
+    Ok(index)
 }
 
 /// Reads asset indexes from the data folder `root` or, failing that, from Mojang.
@@ -163,6 +179,39 @@ mod tests {
         assert!(
             urls.iter()
                 .all(|url| url.starts_with("https://resources.download.minecraft.net/"))
+        );
+        assert_eq!(index.layout, AssetLayout::Hashed);
+        assert_eq!(index.named, []);
+    }
+
+    #[test]
+    fn keeps_the_names_of_a_virtual_index() {
+        let body = br#"{ "virtual": true, "objects": {
+            "sounds/a.ogg": { "hash": "bdf48ef6b5d0d23bbb02e17d04865216179f510a", "size": 9 }
+        } }"#;
+
+        let index = parse_asset_index(body).unwrap();
+
+        assert_eq!(index.layout, AssetLayout::Virtual);
+        assert_eq!(index.named.len(), 1);
+        assert_eq!(index.named[0].name.as_str(), "sounds/a.ogg");
+        assert_eq!(index.named[0].object, index.objects[0]);
+    }
+
+    #[test]
+    fn refuses_a_virtual_index_with_an_unsafe_name() {
+        let body = br#"{ "virtual": true, "objects": {
+            "../../evil": { "hash": "bdf48ef6b5d0d23bbb02e17d04865216179f510a", "size": 9 }
+        } }"#;
+        assert_eq!(parse_asset_index(body), Err(AssetIndexError::InvalidData));
+    }
+
+    #[test]
+    fn recognises_the_layout_of_versions_before_1_6() {
+        let body = br#"{ "map_to_resources": true, "objects": {} }"#;
+        assert_eq!(
+            parse_asset_index(body).unwrap().layout,
+            AssetLayout::MapToResources
         );
     }
 

@@ -11,6 +11,7 @@ use launcher_app::accounts::offline_account;
 use launcher_app::testing::InMemoryVersionSource;
 use launcher_app::usecases::ResolveVersion;
 use launcher_domain::account::PlayerName;
+use launcher_domain::install::assets::AssetLayout;
 use launcher_domain::launch::{
     GameFolders, HostPath, LaunchCommand, LaunchRequest, LaunchSettings, Memory,
     build_launch_command, classpath_separator,
@@ -71,6 +72,7 @@ fn command(version: &ResolvedVersion, environment: &Environment) -> LaunchComman
         account: &account,
         folders: &folders,
         settings: &settings,
+        asset_layout: AssetLayout::Hashed,
     })
     .unwrap()
 }

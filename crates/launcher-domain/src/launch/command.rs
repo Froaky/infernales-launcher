@@ -1,6 +1,7 @@
 //! The complete command that starts the game.
 
 use crate::account::OfflineAccount;
+use crate::install::assets::AssetLayout;
 use crate::install::layout;
 use crate::java_runtime::java_executable;
 use crate::version::arguments::{Argument, ArgumentFormat, Arguments};
@@ -38,6 +39,8 @@ pub struct LaunchRequest<'a> {
     pub folders: &'a GameFolders,
     /// The player's choices.
     pub settings: &'a LaunchSettings,
+    /// How the game finds its assets, read from the asset index.
+    pub asset_layout: AssetLayout,
 }
 
 /// A program and its arguments, as a list: it is never joined into a shell command.
@@ -168,6 +171,7 @@ fn variables_for(request: &LaunchRequest<'_>) -> Result<Variables, LaunchError> 
         account,
         folders,
         settings,
+        ..
     } = *request;
     let mut variables = Variables::default();
     let uuid = account.uuid().simple();
@@ -200,8 +204,14 @@ fn set_folders(variables: &mut Variables, request: &LaunchRequest<'_>) -> Result
     let data = &request.folders.data;
     let assets_root = data.join(&layout::assets_root()?);
     variables.set("assets_root", assets_root.as_str());
-    variables.set("game_assets", assets_root.as_str());
-    if let Some(index) = &request.version.asset_index {
+    let index = request.version.asset_index.as_ref();
+    let game_assets = match (request.asset_layout, index) {
+        (AssetLayout::MapToResources, _) => return Err(LaunchError::UnsupportedAssets),
+        (AssetLayout::Virtual, Some(index)) => data.join(&layout::virtual_assets(&index.id)?),
+        (AssetLayout::Virtual | AssetLayout::Hashed, _) => assets_root,
+    };
+    variables.set("game_assets", game_assets.as_str());
+    if let Some(index) = index {
         variables.set("assets_index_name", index.id.as_str());
     }
     let natives = layout::natives(&request.version.id)?;

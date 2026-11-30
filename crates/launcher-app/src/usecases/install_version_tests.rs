@@ -85,6 +85,7 @@ fn objects() -> AssetIndex {
     };
     AssetIndex {
         objects: vec![object(SOUND), object(TEXTURE)],
+        ..AssetIndex::default()
     }
 }
 

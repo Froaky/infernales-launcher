@@ -182,6 +182,7 @@ fn adds_each_asset_object_once_with_its_url_and_size() {
     };
     let index = AssetIndex {
         objects: vec![object, object],
+        ..AssetIndex::default()
     };
 
     let plan = InstallPlan::for_version(&version(Vec::new()), &windows())
