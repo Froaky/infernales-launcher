@@ -1,0 +1,77 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { onMount } from 'svelte';
+
+  import type { InstanceDto, InstanceEntryDto } from '../../../lib/api';
+  import { t } from '../../../lib/i18n';
+  import ErrorNotice from '../../../lib/ui/ErrorNotice.svelte';
+  import type { LibraryStore } from '../library.store.svelte';
+  import BrokenDetail from './BrokenDetail.svelte';
+  import EmptyLibrary from './EmptyLibrary.svelte';
+  import InstanceDetail from './InstanceDetail.svelte';
+  import PosterGrid from './PosterGrid.svelte';
+
+  interface Props {
+    store: LibraryStore;
+    onnew: () => void;
+    /** The play controls of an instance, drawn by the play feature. */
+    playPanel: Snippet<[InstanceDto]>;
+    ondelete: (entry: InstanceEntryDto) => void;
+    /** Why an instance cannot be deleted right now, or `null`. */
+    deleteBlockedReason: (id: string) => string | null;
+  }
+
+  let { store, onnew, playPanel, ondelete, deleteBlockedReason }: Props = $props();
+
+  onMount(() => store.load());
+
+  const selected = $derived(store.selected);
+  const state = $derived(store.state);
+</script>
+
+<section class={['library', state.status === 'ready' && store.entries.length > 0 && 'with-detail']} aria-labelledby="library-title" aria-busy={state.status === 'loading'}>
+  <div class="list">
+    <header class="head">
+      <h1 id="library-title">{t('library.title')}</h1>
+      {#if state.status === 'ready'}
+        <span class="muted">{t(state.entries.length === 1 ? 'library.count_one' : 'library.count_other', { count: state.entries.length })}</span>
+      {/if}
+    </header>
+
+    {#if state.status === 'loading'}
+      <ul class="skeleton" aria-hidden="true">{#each [1, 2, 3, 4] as slot (slot)}<li></li>{/each}</ul>
+      <p class="sr-only" role="status">{t('library.loading')}</p>
+    {:else if state.status === 'failed'}
+      <ErrorNotice error={state.error} onretry={() => store.load()} />
+    {:else if state.entries.length === 0}
+      <EmptyLibrary {onnew} />
+    {:else}
+      <PosterGrid entries={state.entries} selectedId={store.selectedId} onselect={(id) => store.select(id)} {onnew} />
+    {/if}
+  </div>
+
+  {#if selected?.status === 'ok'}
+    {@const instance = selected.instance}
+    {#snippet instancePlayPanel()}{@render playPanel(instance)}{/snippet}
+    <InstanceDetail
+      {instance} playPanel={instancePlayPanel} deleteBlockedReason={deleteBlockedReason(instance.id)}
+      ondelete={() => ondelete(selected)}
+    />
+  {:else if selected?.status === 'broken'}
+    <BrokenDetail id={selected.id} error={selected.error} ondelete={() => ondelete(selected)} />
+  {/if}
+</section>
+
+<style>
+  .library { height: 100%; display: grid; grid-template-columns: 1fr; overflow: auto; }
+  .library.with-detail { grid-template-columns: 1fr 372px; overflow: hidden; }
+  .list { overflow: auto; padding: 24px 28px 28px; display: grid; gap: 16px; align-content: start; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; }
+  h1 { font-size: 44px; line-height: 1; }
+  .skeleton { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; }
+  .skeleton li { aspect-ratio: 4 / 5; border-radius: 8px; background: var(--s1); border: 1px solid var(--line); }
+  @media (max-width: 1100px) {
+    .library.with-detail { grid-template-columns: 1fr; overflow: auto; }
+    .list { overflow: visible; }
+  }
+</style>
