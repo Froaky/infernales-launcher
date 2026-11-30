@@ -1,0 +1,28 @@
+[package]
+name = "infernales-app"
+description = "Desktop shell of Infernales: a thin Tauri composition root over the launcher core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+launcher-app = { workspace = true }
+launcher-domain = { workspace = true }
+launcher-infra = { workspace = true }
+# Justification: the desktop shell itself (system WebView2, no bundled browser).
+# `compression` shrinks the embedded UI assets; no plugins, tray or menus are enabled.
+tauri = { workspace = true }
+# Justification: serialises DTOs and errors across the IPC boundary (already in the tree).
+serde = { workspace = true }
+# Justification: generates the TypeScript types from the Rust DTOs (AGENTS.md section 6).
+# Only a derive and a trait: it adds almost nothing to the shipped binary.
+ts-rs = { workspace = true }
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[lints]
+workspace = true

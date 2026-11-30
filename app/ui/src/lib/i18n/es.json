@@ -1,0 +1,22 @@
+{
+  "app.name": "Infernales",
+  "app.unknown_error": "Ocurrió un error inesperado.",
+  "nav.label": "Secciones",
+  "nav.library": "Biblioteca",
+  "nav.mods": "Mods",
+  "nav.servers": "Servidores",
+  "nav.my_pc": "Mi PC",
+  "nav.settings": "Ajustes",
+  "versions.title": "Versiones de Minecraft",
+  "versions.count": "{count} versiones",
+  "versions.loading": "Buscando versiones…",
+  "versions.retry": "Reintentar",
+  "versions.empty": "No hay versiones para mostrar.",
+  "versions.kind.release": "Estable",
+  "versions.kind.snapshot": "Snapshot",
+  "versions.kind.old_beta": "Beta antigua",
+  "versions.kind.old_alpha": "Alfa antigua",
+  "catalog.unreachable": "No se pudo conectar con el servidor de versiones. Revisá tu conexión.",
+  "catalog.invalid_data": "El servidor de versiones respondió con datos que no se entienden.",
+  "catalog.host_not_allowed": "El servidor {host} no está en la lista de sitios permitidos."
+}

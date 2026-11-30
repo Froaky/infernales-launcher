@@ -1,0 +1,15 @@
+/* Base styles. Only the variables of tokens.css are used for colours and fonts. */
+html, body, #app { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 var(--f-body);
+}
+
+h1, h2 { margin: 0; font-family: var(--f-display); font-weight: 800; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--f-mono); }
