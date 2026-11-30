@@ -7,7 +7,11 @@ use reqwest::Url;
 use reqwest::redirect::Policy;
 
 const USER_AGENT: &str = concat!("Infernales-Launcher/", env!("CARGO_PKG_VERSION"));
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+/// Longest wait for a connection to open.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Longest wait between two pieces of a response. There is no limit on the whole request,
+/// because a large file on a slow connection may take minutes and still be progressing.
+const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Most redirects followed for one request. CDNs use one or two; more is suspicious.
 pub const MAX_REDIRECTS: usize = 5;
@@ -42,7 +46,8 @@ pub fn client_for(allowed: &AllowedHosts) -> Result<reqwest::Client, ClientError
     });
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
-        .timeout(REQUEST_TIMEOUT)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
         .https_only(true)
         .redirect(redirects)
         .build()
