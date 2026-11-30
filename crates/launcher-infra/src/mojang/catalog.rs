@@ -4,10 +4,8 @@ use launcher_app::ports::{CatalogError, VersionCatalog};
 use launcher_domain::network::AllowedHosts;
 use launcher_domain::version::VersionSummary;
 
-use super::manifest::parse_manifest;
+use super::manifest::{MANIFEST_URL, parse_manifest};
 use crate::http::{UrlError, ensure_allowed_url};
-
-const MANIFEST_URL: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 
 /// Reads the list of versions from Mojang's servers.
 pub struct MojangVersionCatalog {
