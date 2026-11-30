@@ -107,5 +107,10 @@
   "library.delete": "Delete instance",
   "library.delete_blocked": "It cannot be deleted while it is installing or the game is open.",
   "library.broken_title": "Damaged instance",
-  "library.broken_explanation": "It cannot be opened. You can delete it to remove it from the list."
+  "library.broken_explanation": "It cannot be opened. You can delete it to remove it from the list.",
+  "delete.title": "Delete instance",
+  "delete.question": "Do you want to delete “{name}”?",
+  "delete.worlds_lost": "All its worlds, screenshots and settings are lost.",
+  "delete.irreversible": "This cannot be undone.",
+  "delete.confirm": "Delete and lose the worlds"
 }

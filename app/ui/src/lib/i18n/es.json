@@ -107,5 +107,10 @@
   "library.delete": "Borrar instancia",
   "library.delete_blocked": "No se puede borrar mientras se instala o el juego está abierto.",
   "library.broken_title": "Instancia dañada",
-  "library.broken_explanation": "No se puede abrir. Podés borrarla para sacarla de la lista."
+  "library.broken_explanation": "No se puede abrir. Podés borrarla para sacarla de la lista.",
+  "delete.title": "Borrar instancia",
+  "delete.question": "¿Querés borrar «{name}»?",
+  "delete.worlds_lost": "Se pierden todos sus mundos, capturas y ajustes.",
+  "delete.irreversible": "Esto no se puede deshacer.",
+  "delete.confirm": "Borrar y perder los mundos"
 }
