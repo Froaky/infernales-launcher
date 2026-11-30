@@ -4,5 +4,7 @@
 //! never reach a release build.
 
 mod version_catalog;
+mod version_source;
 
 pub use version_catalog::InMemoryVersionCatalog;
+pub use version_source::InMemoryVersionSource;
