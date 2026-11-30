@@ -12,6 +12,7 @@ pub mod hash;
 pub mod http;
 pub mod mojang;
 pub mod natives;
+pub mod process;
 pub mod time;
 pub mod transport;
 

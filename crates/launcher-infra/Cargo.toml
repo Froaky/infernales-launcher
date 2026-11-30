@@ -26,9 +26,10 @@ thiserror = { workspace = true }
 # Justification: reads the native libraries out of the jars of old versions. Only the
 # decompressor of deflate in pure Rust (no compression, encryption, bzip2, zstd or C code).
 zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
-# Justification: the waits between download retries. Only the `time` driver; the runtime
-# itself comes from the composition root.
-tokio = { workspace = true, features = ["time"] }
+# Justification: the waits between download retries (`time`) and running the game with its
+# output read line by line (`process`, `io-util`, and `macros` for `select!`, which only
+# runs at compile time). The runtime itself comes from the composition root.
+tokio = { workspace = true, features = ["time", "process", "io-util", "macros"] }
 
 [dev-dependencies]
 launcher-app = { workspace = true, features = ["testing"] }

@@ -3,6 +3,7 @@
 mod asset_index_source;
 mod clock;
 mod downloader;
+mod game_process;
 mod installed_files;
 mod java_runtime_source;
 mod md5_hasher;
@@ -17,6 +18,9 @@ mod version_source;
 pub use asset_index_source::{AssetIndexError, AssetIndexSource};
 pub use clock::Clock;
 pub use downloader::{DownloadError, Downloader};
+pub use game_process::{
+    ExitStatus, GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError,
+};
 pub use installed_files::{InstalledFiles, StorageError};
 pub use java_runtime_source::{JavaRuntimeSource, RuntimeSourceError};
 pub use md5_hasher::Md5Hasher;
