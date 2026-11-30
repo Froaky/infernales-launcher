@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "title": "Infernales — un launcher de Minecraft de código abierto",
+    "description": "Infernales es un launcher de Minecraft Java liviano, de código abierto y sin telemetría. Descarga solo de Mojang, Fabric y Modrinth, y cada versión se puede verificar."
+  },
+  "notice": "Infernales todavía está en desarrollo: aún no hay una versión para descargar.",
+  "nav": {
+    "label": "Principal",
+    "features": "Funciones",
+    "what": "Qué hace",
+    "verify": "Verificalo",
+    "faq": "Preguntas",
+    "code": "Código",
+    "language": "English"
+  },
+  "hero": {
+    "lead": "Un launcher de Minecraft de código abierto. Sin publicidad, sin telemetría y sin sorpresas.",
+    "download": "Descargar para Windows",
+    "source": "Ver el código",
+    "fine": "Windows 10 y 11 · Linux y macOS próximamente · Licencia GPL-3.0"
+  },
+  "preview": {
+    "caption": "Ilustración de ejemplo. Se reemplaza por capturas reales cuando exista la app.",
+    "tabs": ["Inicio", "Instancias", "Mods", "Mi PC", "Red"],
+    "instance": "Supervivencia 1.21",
+    "instance_meta": "Fabric · 12 mods · 4 GB",
+    "play": "Jugar",
+    "progress": "Descargando el juego…"
+  },
+  "features": {
+    "title": "Lo que antes era difícil, ahora es un clic",
+    "mods": {
+      "title": "Mods sin vueltas",
+      "text": "Contale a Infernales qué querés lograr y se ocupa del resto: elige los mods, el cargador (Fabric o Forge) y las dependencias, y los instala.",
+      "items": [
+        "Elegís un objetivo, como “que corra más fluido” o “shaders”.",
+        "Packs de mods listos, con un solo clic.",
+        "Si un mod necesita Forge, te creamos la instancia correcta.",
+        "Ves todo lo que se va a instalar antes de confirmar."
+      ],
+      "card_title": "¿Qué querés hacer?",
+      "card_rows": [
+        { "name": "Que corra más fluido", "detail": "Sodium, Lithium y 2 más", "action": "Instalar 4 mods" },
+        { "name": "Shaders y mejor gráfica", "detail": "Iris Shaders + un pack liviano", "action": "Instalar" },
+        { "name": "Create", "detail": "Necesita Forge: lo resolvemos por vos", "action": "Crear instancia" }
+      ],
+      "card_note": "Ejemplo ilustrativo"
+    },
+    "pc": {
+      "title": "Configuración automática",
+      "text": "Infernales mira los componentes de tu PC y te propone la mejor configuración para Minecraft. Si te gusta, la aplicás con un botón.",
+      "items": [
+        "Detecta procesador, placa de video, memoria, disco y pantalla.",
+        "Te explica cada cambio y vos elegís cuáles aplicar.",
+        "Guarda una copia antes y podés deshacerlo.",
+        "La información se queda en tu PC. No se envía a ningún lado."
+      ],
+      "card_title": "Nivel de tu PC: Media",
+      "card_rows": [
+        { "name": "Memoria para el juego", "detail": "2 GB → 4 GB", "action": "Recomendado" },
+        { "name": "Límite de FPS", "detail": "Sin límite → 60, como tu pantalla", "action": "Recomendado" }
+      ],
+      "card_apply_name": "Configuración automática",
+      "card_apply_detail": "Con copia previa y botón para deshacer",
+      "card_apply_action": "Aplicar",
+      "card_note": "Ejemplo ilustrativo"
+    },
+    "mini": [
+      { "title": "Versiones", "text": "De la 1.8.9 a la última. Estables, snapshots y antiguas." },
+      { "title": "Java automático", "text": "Infernales baja el Java que pide cada versión." },
+      { "title": "Instancias", "text": "Cada mundo con sus mods y su configuración, sin mezclarse." },
+      { "title": "Registro de red", "text": "Cada archivo que se descarga, de qué dominio y si el hash coincidió." }
+    ]
+  },
+  "what": {
+    "title": "Qué hace y qué no hace",
+    "does_title": "Qué hace",
+    "does": [
+      "Descarga el juego de los servidores oficiales de Mojang.",
+      "Comprueba el hash de cada archivo antes de usarlo.",
+      "Instala el Java que pide cada versión.",
+      "Te deja jugar con un nombre o con tu cuenta Microsoft."
+    ],
+    "doesnt_title": "Qué no hace",
+    "doesnt": [
+      "No incluye ni redistribuye el juego.",
+      "No muestra publicidad ni instala programas de terceros.",
+      "No envía datos tuyos: no tiene telemetría.",
+      "No entra a servidores premium con una cuenta sin conexión. Para eso hace falta comprar el juego."
+    ]
+  },
+  "verify": {
+    "title": "Verificalo vos",
+    "intro": "Cada versión se compila en GitHub y publica su hash. Comprobar que lo que bajaste es lo mismo lleva un minuto.",
+    "steps": [
+      "<b>Bajá el instalador</b> desde la página de la versión en GitHub.",
+      "<b>Calculá su hash</b> con el comando de la derecha.",
+      "<b>Compará</b> con el de la página. Si no coinciden, no lo abras."
+    ],
+    "example_note": "Resultado de ejemplo, no es un hash real. El verdadero está en la página de cada versión.",
+    "domains_title": "Con quién habla Infernales",
+    "domains_purpose": "Para qué",
+    "domains": [
+      { "hosts": "piston-meta.mojang.com · piston-data.mojang.com", "purpose": "Versiones, archivo del juego y Java" },
+      { "hosts": "libraries.minecraft.net", "purpose": "Librerías del juego" },
+      { "hosts": "resources.download.minecraft.net", "purpose": "Sonidos, texturas e idiomas" },
+      { "hosts": "meta.fabricmc.net · maven.fabricmc.net", "purpose": "Instalación de Fabric" },
+      { "hosts": "api.modrinth.com · cdn.modrinth.com", "purpose": "Búsqueda y descarga de mods" }
+    ]
+  },
+  "origin": {
+    "title": "Por qué se llama Infernales",
+    "p1": "Los Infernales de Güemes fueron los gauchos que, bajo el mando de Martín Miguel de Güemes, defendieron la frontera norte durante la guerra de la Independencia. Se los recuerda por sus ponchos rojos.",
+    "p2": "Este launcher nace en Salta y lleva su nombre como homenaje."
+  },
+  "faq": {
+    "title": "Preguntas",
+    "items": [
+      { "q": "¿Puedo entrar a Hypixel?", "a": "No con una cuenta sin conexión. Hypixel y otros servidores premium verifican la cuenta con Mojang. Con tu cuenta Microsoft, sí." },
+      { "q": "¿Mandan mis datos a algún lado?", "a": "No. Infernales no tiene telemetría, y el registro de red de la app muestra todo lo que descarga." },
+      { "q": "¿Qué pasa con la licencia del juego?", "a": "Minecraft es de Mojang y se vende. Infernales no lo incluye ni lo redistribuye, y no modifica la verificación de ningún servidor. Si podés, comprá el juego." }
+    ]
+  },
+  "download": {
+    "title": "Descargar",
+    "intro": "Windows 10 y 11. Gratis y de código abierto.",
+    "status": "Todavía no hay una versión publicada: el proyecto está en desarrollo. Mientras tanto, podés seguirlo y leer el código.",
+    "button": "Ver el código en GitHub"
+  },
+  "footer": {
+    "code": "Código en GitHub",
+    "verify": "Cómo verificar una versión",
+    "legal": "Infernales no está afiliado a Mojang AB ni a Microsoft. Minecraft es una marca de Mojang AB. Este proyecto no incluye ni distribuye archivos del juego: todo se descarga de los servidores oficiales en tu computadora."
+  }
+}

@@ -1,0 +1,39 @@
+---
+import "../styles/tokens.css";
+import "../styles/site.css";
+import { LANGS, homePath, type Lang } from "../i18n/index";
+import { SITE_URL } from "../site";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+}
+
+const { lang, title, description } = Astro.props;
+const canonical = SITE_URL + homePath(lang);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#E9E3D9" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    {LANGS.map((code) => <link rel="alternate" hreflang={code} href={SITE_URL + homePath(code)} />)}
+    <link rel="alternate" hreflang="x-default" href={SITE_URL + homePath("es")} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === "es" ? "es_AR" : "en_US"} />
+    <meta property="og:site_name" content="Infernales" />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body class="claro">
+    <slot />
+  </body>
+</html>

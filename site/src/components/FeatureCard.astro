@@ -1,0 +1,37 @@
+---
+interface Row {
+  name: string;
+  detail: string;
+  action: string;
+}
+interface Props {
+  title: string;
+  rows: Row[];
+  note: string;
+  level?: number;
+  apply?: Row;
+}
+const { title, rows, note, level, apply } = Astro.props;
+---
+<div class="ficha">
+  <div class="franja franja--fina"></div>
+  <div class="ft">{title}</div>
+  {level !== undefined && (
+    <div class="nivel" aria-hidden="true">
+      {[0, 1, 2].map((i) => <i class:list={{ on: i < level }}></i>)}
+    </div>
+  )}
+  {rows.map((row) => (
+    <div class="meta-r">
+      <div><b>{row.name}</b><small>{row.detail}</small></div>
+      <span class:list={["pill", { "pill--g": level !== undefined }]}>{row.action}</span>
+    </div>
+  ))}
+  {apply && (
+    <div class="meta-r meta-r--apply">
+      <div><b>{apply.name}</b><small>{apply.detail}</small></div>
+      <span class="pill pill--lana">{apply.action}</span>
+    </div>
+  )}
+  <p class="ficha__note">{note}</p>
+</div>

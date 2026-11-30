@@ -1,0 +1,145 @@
+---
+import Base from "../layouts/Base.astro";
+import AppPreview from "./AppPreview.astro";
+import FeatureCard from "./FeatureCard.astro";
+import { getMessages, homePath, type Lang } from "../i18n/index";
+import { REPO_URL, EXAMPLE_INSTALLER, EXAMPLE_HASH } from "../site";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = getMessages(lang);
+const otherLang: Lang = lang === "es" ? "en" : "es";
+const hashCommand = `Get-FileHash .\\${EXAMPLE_INSTALLER} -Algorithm SHA256`;
+---
+<Base lang={lang} title={t.meta.title} description={t.meta.description}>
+  <div class="aviso" role="note">{t.notice}</div>
+
+  <header class="hero">
+    <div class="wrap">
+      <div class="top">
+        <a class="logo" href={homePath(lang)}><img src="/logo.svg" alt="" width="34" height="34" />Infernales</a>
+        <nav aria-label={t.nav.label}>
+          <a href="#funciones">{t.nav.features}</a>
+          <a href="#que-hace">{t.nav.what}</a>
+          <a href="#verificar">{t.nav.verify}</a>
+          <a href="#preguntas">{t.nav.faq}</a>
+          <a class="keep" href={REPO_URL} rel="noopener">{t.nav.code}</a>
+          <a class="keep" href={homePath(otherLang)} hreflang={otherLang} lang={otherLang}>{t.nav.language}</a>
+        </nav>
+      </div>
+      <div class="mega-row">
+        <h1 class="mega">Infernales</h1>
+        <img src="/logo.svg" alt="" width="170" height="170" />
+      </div>
+      <p class="lead">{t.hero.lead}</p>
+      <div class="acts">
+        <a class="btn btn--rojo" href="#descargar">{t.hero.download}</a>
+        <a class="btn btn--linea" href={REPO_URL} rel="noopener">{t.hero.source}</a>
+      </div>
+      <p class="fine">{t.hero.fine}</p>
+      <AppPreview text={t.preview} />
+    </div>
+  </header>
+
+  <main>
+    <section id="funciones" class="features">
+      <div class="wrap">
+        <h2 class="titulo titulo--wide">{t.features.title}</h2>
+
+        <div class="feat">
+          <div>
+            <h3>{t.features.mods.title}</h3>
+            <p>{t.features.mods.text}</p>
+            <ul>{t.features.mods.items.map((item) => <li>{item}</li>)}</ul>
+          </div>
+          <FeatureCard title={t.features.mods.card_title} rows={t.features.mods.card_rows} note={t.features.mods.card_note} />
+        </div>
+
+        <div class="feat feat--flip">
+          <FeatureCard
+            title={t.features.pc.card_title}
+            rows={t.features.pc.card_rows}
+            note={t.features.pc.card_note}
+            level={2}
+            apply={{ name: t.features.pc.card_apply_name, detail: t.features.pc.card_apply_detail, action: t.features.pc.card_apply_action }}
+          />
+          <div>
+            <h3>{t.features.pc.title}</h3>
+            <p>{t.features.pc.text}</p>
+            <ul>{t.features.pc.items.map((item) => <li>{item}</li>)}</ul>
+          </div>
+        </div>
+
+        <div class="mini">
+          {t.features.mini.map((item) => <div><b>{item.title}</b><p>{item.text}</p></div>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="after" id="que-hace">
+      <div class="wrap">
+        <h2 class="titulo">{t.what.title}</h2>
+        <div class="dos">
+          <div class="si"><h3>{t.what.does_title}</h3><ul>{t.what.does.map((item) => <li>{item}</li>)}</ul></div>
+          <div class="no"><h3>{t.what.doesnt_title}</h3><ul>{t.what.doesnt.map((item) => <li>{item}</li>)}</ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verificar">
+      <div class="wrap">
+        <h2 class="titulo">{t.verify.title}</h2>
+        <p class="intro">{t.verify.intro}</p>
+        <div class="verif">
+          <ol class="pasos">{t.verify.steps.map((step) => <li set:html={step} />)}</ol>
+          <div class="term"><pre><span class="c"># PowerShell</span>
+{hashCommand}
+
+<span class="c"># {t.verify.example_note}</span>
+<span class="h">{EXAMPLE_HASH}</span>  {EXAMPLE_INSTALLER}</pre></div>
+        </div>
+        <table class="dominios">
+          <thead><tr><th scope="col">{t.verify.domains_title}</th><th scope="col">{t.verify.domains_purpose}</th></tr></thead>
+          <tbody>{t.verify.domains.map((row) => <tr><td>{row.hosts}</td><td>{row.purpose}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="origen" id="nombre">
+      <div class="wrap in">
+        <h2>{t.origin.title}</h2>
+        <div><p>{t.origin.p1}</p><p>{t.origin.p2}</p></div>
+      </div>
+      <div class="franja"></div>
+    </section>
+
+    <section id="preguntas">
+      <div class="wrap">
+        <h2 class="titulo titulo--faq">{t.faq.title}</h2>
+        {t.faq.items.map((item) => <details><summary>{item.q}</summary><p>{item.a}</p></details>)}
+      </div>
+    </section>
+
+    <section id="descargar" class="descargar">
+      <div class="wrap">
+        <h2 class="titulo">{t.download.title}</h2>
+        <p class="intro">{t.download.intro}</p>
+        <p class="intro">{t.download.status}</p>
+        <p class="acts"><a class="btn btn--rojo" href={REPO_URL} rel="noopener">{t.download.button}</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="franja"></div>
+    <div class="wrap">
+      <div class="fgrid">
+        <a class="logo" href={homePath(lang)}><img src="/logo.svg" alt="" width="34" height="34" />Infernales</a>
+        <div><a href={REPO_URL} rel="noopener">{t.footer.code}</a> · <a href="#verificar">{t.footer.verify}</a></div>
+      </div>
+      <p class="legal">{t.footer.legal}</p>
+    </div>
+  </footer>
+</Base>

@@ -1,0 +1,44 @@
+/* Infernales — tokens compartidos por la maqueta de la app y la web */
+:root {
+  /* Poncho: el rojo es el campo; el negro y la lana hacen la franja */
+  --poncho: #C8202A;
+  --poncho-hi: #E5434A;
+  --poncho-lo: #8F1219;
+  --carbon: #171314;
+  --lana: #E9E3D9;
+
+  /* Superficies de la app: gris cálido, no negro puro */
+  --bg: #1B1718;
+  --s1: #231E1F;
+  --s2: #2D2728;
+  --line: #3B3334;
+
+  --text: #EFE9E1;
+  --muted: #A59C94;
+  --ok: #6FBF73;
+  --warn: #E3AE3F;
+
+  --f-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+  --f-body: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* La franja del poncho: negro, hilo de lana, negro */
+.franja {
+  height: 14px;
+  background: linear-gradient(to bottom,
+    var(--carbon) 0 6px, var(--lana) 6px 8px, var(--carbon) 8px 14px);
+}
+.franja--fina {
+  height: 8px;
+  background: linear-gradient(to bottom,
+    var(--carbon) 0 3px, var(--lana) 3px 4px, var(--carbon) 4px 8px);
+}
+
+:focus-visible { outline: 3px solid var(--poncho-hi); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
