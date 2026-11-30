@@ -1,9 +1,10 @@
-//! Hashing adapters. The only module that uses the `sha1` crate.
+//! Hashing adapters. The only module that uses the `sha1` and `md-5` crates.
 
 use std::io::{self, Read};
 
-use launcher_app::ports::Sha1Hasher;
+use launcher_app::ports::{Md5Hasher, Sha1Hasher};
 use launcher_domain::integrity::Sha1Hex;
+use md5::Md5;
 use sha1::{Digest, Sha1};
 
 /// Size of the buffer used to hash a file from disk.
@@ -58,6 +59,16 @@ pub fn sha1_of_reader(mut reader: impl Read) -> io::Result<Sha1Hex> {
     }
 }
 
+/// [`Md5Hasher`] backed by the `md-5` crate.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RustCryptoMd5;
+
+impl Md5Hasher for RustCryptoMd5 {
+    fn md5(&self, bytes: &[u8]) -> [u8; 16] {
+        Md5::digest(bytes).into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,6 +82,33 @@ mod tests {
         // FIPS 180-2 examples.
         assert_eq!(hex_of(b""), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
         assert_eq!(hex_of(b"abc"), "a9993e364706816aba3e25717850c26c9cd0d89d");
+    }
+
+    #[test]
+    fn computes_the_md5_test_vectors_of_rfc_1321() {
+        let hex = |bytes: &[u8]| -> String {
+            RustCryptoMd5
+                .md5(bytes)
+                .iter()
+                .fold(String::new(), |text, byte| text + &format!("{byte:02x}"))
+        };
+        assert_eq!(hex(b""), "d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(hex(b"abc"), "900150983cd24fb0d6963f7d28e17f72");
+    }
+
+    #[test]
+    fn derives_the_offline_uuids_minecraft_uses() {
+        // Expected values computed outside this code base (Python's hashlib).
+        let cases = [
+            ("Notch", "b50ad385-829d-3141-a216-7e7d7539ba7f"),
+            ("Steve_01", "e4270dab-5764-390b-8cc6-0cf94d9aeee9"),
+            ("jeb_", "a762f560-4fce-3236-812a-b80efff0b62b"),
+        ];
+        for (name, uuid) in cases {
+            let name = launcher_domain::account::PlayerName::parse(name).unwrap();
+            let account = launcher_app::accounts::offline_account(name, &RustCryptoMd5);
+            assert_eq!(account.uuid().to_string(), uuid);
+        }
     }
 
     #[test]

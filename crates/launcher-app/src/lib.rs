@@ -7,6 +7,7 @@
 
 #![deny(missing_docs)]
 
+pub mod accounts;
 pub mod cancellation;
 mod concurrency;
 pub mod ports;

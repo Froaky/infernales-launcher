@@ -19,6 +19,9 @@ serde_json = { workspace = true }
 # Justification: checks the SHA-1 that Mojang publishes for every file. Reuses the digest 0.10
 # family already in the dependency tree; see the commit that added it for the measurements.
 sha1 = { workspace = true }
+# Justification: the UUID of an offline account is the MD5 of the player name, as Minecraft
+# computes it. Same digest 0.10 family as `sha1`, so it shares all of its dependencies.
+md-5 = { workspace = true }
 thiserror = { workspace = true }
 # Justification: the waits between download retries. Only the `time` driver; the runtime
 # itself comes from the composition root.
@@ -30,3 +33,7 @@ tokio = { workspace = true, features = ["rt", "macros", "test-util"] }
 
 [lints]
 workspace = true
+
+[package.metadata.cargo-machete]
+# The md-5 package is imported as `md5`, a name cargo machete does not match to it.
+ignored = ["md-5"]
