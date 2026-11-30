@@ -19,7 +19,7 @@ use super::install_version::{InstallError, InstallTarget, InstallVersion};
 use crate::cancellation::CancellationToken;
 use crate::ports::{
     AssetIndexError, AssetIndexSource, Downloader, FileCopier, InstalledFiles, JavaRuntimeSource,
-    NativesError, NativesExtractor, ProgressSink, RuntimeFiles, StorageError,
+    NativesError, NativesExtractor, ProgressSink, RuntimeFiles, Stage, StorageError,
 };
 
 /// The adapters a launch needs.
@@ -113,7 +113,7 @@ where
         &self,
         target: LaunchTarget<'_>,
     ) -> Result<LaunchPreview, LaunchGameError> {
-        let index = self.asset_index(target).await?;
+        let index = self.asset_index(install_target(target)).await?;
         let command = build_command(target, index.as_ref())?;
         let version_files = self
             .version_installer()
@@ -121,7 +121,7 @@ where
             .await?;
         let runtime_files = self
             .runtime_installer()
-            .plan(runtime_target(target))
+            .plan(runtime_target(install_target(target)))
             .await?;
         Ok(LaunchPreview {
             version_files,
@@ -132,7 +132,7 @@ where
 
     /// Installs what is missing, unpacks the natives, prepares legacy assets and returns the
     /// command. The command is built first, so a version that cannot be launched fails
-    /// before anything is downloaded.
+    /// before anything is downloaded. Announces each [`Stage`] on `progress`.
     ///
     /// # Errors
     /// Returns a [`LaunchGameError`] for the first step that fails.
@@ -142,26 +142,73 @@ where
         progress: &impl ProgressSink,
         cancel: &CancellationToken,
     ) -> Result<LaunchCommand, LaunchGameError> {
-        let index = self.asset_index(target).await?;
+        let index = self.asset_index(install_target(target)).await?;
         let command = build_command(target, index.as_ref())?;
-        self.version_installer()
-            .install(install_target(target), progress, cancel)
+        self.download(install_target(target), progress, cancel)
             .await?;
+        progress.stage(Stage::ExtractingNatives);
+        self.unpack(install_target(target), index.as_ref()).await?;
+        Ok(command)
+    }
+
+    /// Installs what a version needs to be launched, without an account or a game folder:
+    /// its files, its Java runtime, its natives and its legacy assets. Announces each
+    /// [`Stage`] on `progress`.
+    ///
+    /// # Errors
+    /// Returns a [`LaunchGameError`] for the first step that fails; versions that cannot be
+    /// launched fail before anything is downloaded.
+    pub async fn install_files(
+        &self,
+        target: InstallTarget<'_>,
+        progress: &impl ProgressSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), LaunchGameError> {
+        let index = self.asset_index(target).await?;
+        if index.as_ref().map(|index| index.layout) == Some(AssetLayout::MapToResources) {
+            return Err(LaunchError::UnsupportedAssets.into());
+        }
+        self.download(target, progress, cancel).await?;
+        progress.stage(Stage::ExtractingNatives);
+        self.unpack(target, index.as_ref()).await
+    }
+
+    /// Downloads the files of the version and of its Java runtime, one stage each.
+    async fn download(
+        &self,
+        target: InstallTarget<'_>,
+        progress: &impl ProgressSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), LaunchGameError> {
+        progress.stage(Stage::DownloadingVersion);
+        self.version_installer()
+            .install(target, progress, cancel)
+            .await?;
+        progress.stage(Stage::DownloadingJava);
         self.runtime_installer()
             .install(runtime_target(target), progress, cancel)
             .await?;
+        Ok(())
+    }
+
+    /// Unpacks the natives and copies the assets of a `virtual` index.
+    async fn unpack(
+        &self,
+        target: InstallTarget<'_>,
+        index: Option<&AssetIndex>,
+    ) -> Result<(), LaunchGameError> {
         let archives = native_archives(target.version, target.environment)?;
         let natives = layout::natives(&target.version.id)?;
         self.ports.natives.extract(&archives, &natives)?;
-        if let Some(index) = &index {
+        if let Some(index) = index {
             self.mirror_virtual_assets(target.version, index).await?;
         }
-        Ok(command)
+        Ok(())
     }
 
     async fn asset_index(
         &self,
-        target: LaunchTarget<'_>,
+        target: InstallTarget<'_>,
     ) -> Result<Option<AssetIndex>, LaunchGameError> {
         let plan = InstallPlan::for_version(target.version, target.environment)?;
         let Some(file) = plan.asset_index_file() else {
@@ -238,7 +285,7 @@ fn install_target(target: LaunchTarget<'_>) -> InstallTarget<'_> {
     }
 }
 
-fn runtime_target(target: LaunchTarget<'_>) -> RuntimeTarget<'_> {
+fn runtime_target(target: InstallTarget<'_>) -> RuntimeTarget<'_> {
     RuntimeTarget {
         java: &target.version.java,
         environment: target.environment,

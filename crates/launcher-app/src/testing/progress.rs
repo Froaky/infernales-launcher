@@ -3,7 +3,7 @@
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::ports::{Clock, ProgressEvent, ProgressSink};
+use crate::ports::{Clock, ProgressEvent, ProgressSink, Stage};
 
 /// A progress report, owned so it can be kept after the operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,9 +20,12 @@ pub struct RecordedEvent {
     pub current: Option<String>,
 }
 
-/// A [`ProgressSink`] that keeps every report.
+/// A [`ProgressSink`] that keeps every report and every stage.
 #[derive(Debug, Default)]
-pub struct RecordingProgress(Mutex<Vec<RecordedEvent>>);
+pub struct RecordingProgress {
+    events: Mutex<Vec<RecordedEvent>>,
+    stages: Mutex<Vec<Stage>>,
+}
 
 impl RecordingProgress {
     /// A sink with no reports.
@@ -34,7 +37,16 @@ impl RecordingProgress {
     /// The reports received so far.
     #[must_use]
     pub fn events(&self) -> Vec<RecordedEvent> {
-        self.0
+        self.events
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The stages announced so far, in order.
+    #[must_use]
+    pub fn stages(&self) -> Vec<Stage> {
+        self.stages
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
@@ -42,8 +54,15 @@ impl RecordingProgress {
 }
 
 impl ProgressSink for RecordingProgress {
+    fn stage(&self, stage: Stage) {
+        self.stages
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(stage);
+    }
+
     fn report(&self, event: &ProgressEvent<'_>) {
-        self.0
+        self.events
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(RecordedEvent {

@@ -10,6 +10,25 @@ use launcher_domain::relative_path::RelativePath;
 pub trait ProgressSink: Sync {
     /// Records the current state of the operation.
     fn report(&self, event: &ProgressEvent<'_>);
+
+    /// The operation moved to `stage`; the next reports count the files of that stage.
+    /// Sinks that do not show stages ignore it.
+    fn stage(&self, stage: Stage) {
+        let _ = stage;
+    }
+}
+
+/// A step of preparing and starting the game, in the order they happen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// Downloading the files of the Minecraft version.
+    DownloadingVersion,
+    /// Downloading the Java runtime the version needs.
+    DownloadingJava,
+    /// Unpacking the native libraries and placing the legacy assets.
+    ExtractingNatives,
+    /// Starting the game process.
+    Starting,
 }
 
 /// How far an installation has gone.
@@ -38,5 +57,9 @@ impl ProgressEvent<'_> {
 impl<S: ProgressSink + ?Sized> ProgressSink for &S {
     fn report(&self, event: &ProgressEvent<'_>) {
         (**self).report(event);
+    }
+
+    fn stage(&self, stage: Stage) {
+        (**self).stage(stage);
     }
 }

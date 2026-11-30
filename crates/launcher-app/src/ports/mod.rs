@@ -33,7 +33,7 @@ pub use instance_repository::{InstanceEntry, InstanceRepository, InstanceStoreEr
 pub use java_runtime_source::{JavaRuntimeSource, RuntimeSourceError};
 pub use md5_hasher::Md5Hasher;
 pub use natives_extractor::{NativesError, NativesExtractor};
-pub use progress_sink::{ProgressEvent, ProgressSink};
+pub use progress_sink::{ProgressEvent, ProgressSink, Stage};
 pub use runtime_files::RuntimeFiles;
 pub use sha1_hasher::Sha1Hasher;
 pub use sleeper::Sleeper;

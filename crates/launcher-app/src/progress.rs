@@ -3,13 +3,14 @@
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::ports::{Clock, ProgressEvent, ProgressSink};
+use crate::ports::{Clock, ProgressEvent, ProgressSink, Stage};
 
 /// Shortest time between two forwarded reports: about ten per second.
 pub const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
 /// A [`ProgressSink`] that forwards at most one report per [`PROGRESS_INTERVAL`] to another
-/// sink. The report that completes the operation is always forwarded.
+/// sink. Stage changes, the first report of each stage and the report that completes the
+/// operation are always forwarded.
 #[derive(Debug)]
 pub struct ThrottledProgress<S, C> {
     sink: S,
@@ -48,6 +49,14 @@ impl<S: ProgressSink, C: Clock> ProgressSink for ThrottledProgress<S, C> {
         if self.claim_slot(self.clock.elapsed(), event.is_complete()) {
             self.sink.report(event);
         }
+    }
+
+    fn stage(&self, stage: Stage) {
+        *self
+            .last_forwarded
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
+        self.sink.stage(stage);
     }
 }
 
@@ -96,6 +105,26 @@ mod tests {
         throttled.report(&event(10));
 
         assert_eq!(throttled.sink.events().len(), 2);
+    }
+
+    #[test]
+    fn forwards_stage_changes_and_the_first_report_of_each_stage() {
+        let clock = ManualClock::new();
+        let throttled = ThrottledProgress::new(RecordingProgress::new(), &clock);
+
+        throttled.report(&event(1));
+        throttled.stage(Stage::DownloadingJava);
+        throttled.report(&event(2));
+        throttled.report(&event(3));
+
+        let forwarded: Vec<usize> = throttled
+            .sink
+            .events()
+            .iter()
+            .map(|event| event.files_done)
+            .collect();
+        assert_eq!(forwarded, [1, 2]);
+        assert_eq!(throttled.sink.stages(), [Stage::DownloadingJava]);
     }
 
     #[test]
