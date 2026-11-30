@@ -1,5 +1,6 @@
 //! Shape of the chosen account as the UI sees it.
 
+use launcher_domain::account::OfflineAccount;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -11,4 +12,13 @@ pub struct AccountDto {
     pub name: String,
     /// UUID Minecraft derives for this name offline, with dashes.
     pub uuid: String,
+}
+
+impl From<OfflineAccount> for AccountDto {
+    fn from(account: OfflineAccount) -> Self {
+        Self {
+            name: account.name().as_str().to_owned(),
+            uuid: account.uuid().to_string(),
+        }
+    }
 }

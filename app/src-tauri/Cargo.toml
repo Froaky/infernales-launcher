@@ -17,6 +17,10 @@ launcher-infra = { workspace = true }
 tauri = { workspace = true }
 # Justification: serialises DTOs and errors across the IPC boundary (already in the tree).
 serde = { workspace = true }
+# Justification: follows the running game (`select!` over its output, a stop signal and the
+# batch timer) with `macros`, `sync` and `time`. Already in the tree: tauri runs on tokio and
+# launcher-infra uses the same features, so this adds no crate.
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
 # Justification: generates the TypeScript types from the Rust DTOs (AGENTS.md section 6).
 # Only a derive and a trait: it adds almost nothing to the shipped binary.
 ts-rs = { workspace = true }
