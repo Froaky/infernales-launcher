@@ -24,7 +24,7 @@ const RELEASE_DIRECTORY = "target/release";
 const INSTALLER_DIRECTORY = join(RELEASE_DIRECTORY, "bundle/nsis");
 const UI_DIST_DIRECTORY = "app/ui/dist";
 // The CLI (`infernales-cli`) is not shipped in the installer, so it is not measured.
-const EXECUTABLE_NAMES = ["infernales.exe", "infernales"];
+const EXECUTABLE_NAMES = ["infernales-app.exe", "infernales-app"];
 
 /**
  * Decides whether a measured size fits its budget.
