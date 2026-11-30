@@ -6,3 +6,6 @@
 *.ico binary
 *.icns binary
 *.woff2 binary
+
+# Version fixtures are byte-exact copies whose SHA-1 is checked by the tests.
+crates/launcher-infra/tests/fixtures/**/*.json -text
