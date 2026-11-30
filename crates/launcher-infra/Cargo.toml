@@ -23,6 +23,9 @@ sha1 = { workspace = true }
 # computes it. Same digest 0.10 family as `sha1`, so it shares all of its dependencies.
 md-5 = { workspace = true }
 thiserror = { workspace = true }
+# Justification: reads the native libraries out of the jars of old versions. Only the
+# decompressor of deflate in pure Rust (no compression, encryption, bzip2, zstd or C code).
+zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 # Justification: the waits between download retries. Only the `time` driver; the runtime
 # itself comes from the composition root.
 tokio = { workspace = true, features = ["time"] }
