@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infernales — el launcher de Minecraft que podés leer entero</title>
+<meta name="description" content="Launcher de Minecraft Java de código abierto. Sin publicidad, sin telemetría, descarga solo de los servidores de Mojang.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 var(--f-body); }
+  a { color: inherit; }
+  h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 800; line-height: .95; }
+  p { margin: 0; max-width: 62ch; }
+  .wrap { width: min(1160px, 100% - 48px); margin-inline: auto; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--f-mono); font-size: 14px; }
+
+  .aviso { background: var(--carbon); color: var(--muted); font-size: 14px; text-align: center; padding: 8px 16px; }
+
+  /* Botones */
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 4px; border: 2px solid transparent; text-decoration: none; font-weight: 700; font-size: 17px; }
+  .btn--lana { background: var(--lana); color: var(--carbon); }
+  .btn--lana:hover { background: #fff; }
+  .btn--borde { border-color: rgba(233,227,217,.6); color: var(--lana); }
+  .btn--borde:hover { border-color: var(--lana); }
+  .btn--rojo { background: var(--poncho); color: var(--lana); }
+  .btn--rojo:hover { background: var(--poncho-hi); }
+
+  /* Héroe */
+  .hero { background: var(--poncho); color: var(--lana); position: relative; overflow: hidden; }
+  .hero :focus-visible { outline-color: var(--carbon); }
+  .top { display: flex; align-items: center; gap: 28px; padding: 18px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-display); font-weight: 900; font-size: 30px; }
+  .logo img { width: 34px; height: 34px; }
+  .top nav { display: flex; gap: 22px; margin-left: auto; font-weight: 600; font-size: 16px; }
+  .top nav a { text-decoration: none; opacity: .88; }
+  .top nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: center; padding: 48px 0 70px; }
+  .hero h1 { font-size: clamp(56px, 8.6vw, 124px); font-weight: 900; line-height: .86; }
+  .hero .sub { margin-top: 24px; font-size: 20px; line-height: 1.45; color: rgba(233,227,217,.94); }
+  .hero .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .hero .fine { margin-top: 16px; font-size: 14.5px; color: rgba(233,227,217,.82); }
+  .shot { position: relative; width: 100%; aspect-ratio: 1240 / 800; background: var(--bg); border-radius: 10px; overflow: hidden;
+          box-shadow: 0 26px 60px rgba(40,0,3,.55), 0 0 0 1px rgba(0,0,0,.4); }
+  .shot iframe { position: absolute; left: 0; top: 0; width: 1240px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .hero .franja { transform-origin: left; animation: tejer 1s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes tejer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* Secciones */
+  section { padding: 84px 0; }
+  .titulo { font-size: clamp(40px, 5.4vw, 72px); font-weight: 900; max-width: 14ch; }
+  .intro { margin-top: 18px; color: var(--muted); font-size: 18px; }
+
+  /* Hace / no hace */
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 44px; }
+  .dos h3 { font-size: 36px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 3px solid var(--poncho); }
+  .dos ul { list-style: none; margin: 0; padding: 0; }
+  .dos li { padding: 14px 0 14px 34px; border-bottom: 1px solid var(--line); position: relative; }
+  .dos li::before { position: absolute; left: 0; top: 14px; font-weight: 800; }
+  .si li::before { content: "\2713"; color: var(--ok); }
+  .no li::before { content: "\00D7"; color: var(--poncho-hi); font-size: 22px; top: 8px; }
+
+  /* Verificalo: banda de lana */
+  .lana { background: var(--lana); color: var(--carbon); }
+  .lana .intro { color: #5B524B; }
+  .verif { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; align-items: start; margin-top: 40px; }
+  .term { background: var(--carbon); color: var(--text); border-radius: 8px; padding: 20px; overflow-x: auto; }
+  .term .c { color: var(--muted); }
+  .term .h { color: var(--ok); }
+  .term pre { margin: 0; font: 400 14px/1.7 var(--f-mono); white-space: pre-wrap; word-break: break-all; }
+  .pasos { margin: 0; padding: 0; list-style: none; display: grid; gap: 18px; counter-reset: p; }
+  .pasos li { padding-left: 46px; position: relative; counter-increment: p; }
+  .pasos li::before { content: counter(p); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; display: grid; place-items: center;
+                      background: var(--poncho); color: var(--lana); font-family: var(--f-display); font-weight: 900; font-size: 20px; border-radius: 4px; }
+  .dominios { width: 100%; border-collapse: collapse; margin-top: 44px; background: var(--carbon); color: var(--text); border-radius: 8px; overflow: hidden; }
+  .dominios th, .dominios td { padding: 12px 18px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+  .dominios th { border-top: 0; color: var(--muted); font-weight: 600; font-size: 14px; }
+  .dominios td:first-child { font-family: var(--f-mono); font-size: 14px; white-space: nowrap; }
+
+  /* Funciones */
+  .funcs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 56px; margin-top: 44px; }
+  .func { padding: 22px 0 26px; border-top: 1px solid var(--line); position: relative; }
+  .func::before { content: ""; position: absolute; top: -1px; left: 0; width: 56px; height: 5px; background: var(--poncho); }
+  .func h3 { font-size: 38px; margin-bottom: 8px; }
+  .func p { color: var(--muted); }
+  .vers { display: inline-block; margin-top: 10px; padding: 2px 9px; border-radius: 3px; font-size: 13px; font-weight: 600; background: var(--s2); color: var(--text); }
+
+  /* Con cuenta / sin cuenta */
+  .tabla { width: 100%; border-collapse: collapse; margin-top: 40px; }
+  .tabla th, .tabla td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+  .tabla th { font-family: var(--f-display); font-weight: 800; font-size: 26px; border-bottom: 3px solid var(--poncho); }
+  .tabla td.ok { color: var(--ok); font-weight: 700; }
+  .tabla td.x { color: var(--muted); }
+  .compra { margin-top: 28px; padding: 18px 22px; border-left: 5px solid var(--poncho); background: var(--s1); max-width: 70ch; }
+
+  /* Origen del nombre */
+  .origen { background: var(--poncho); color: var(--lana); padding: 0; }
+  .origen .in { padding: 84px 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+  .origen h2 { font-size: clamp(44px, 6vw, 84px); font-weight: 900; }
+  .origen p { font-size: 20px; line-height: 1.5; }
+  .origen p + p { margin-top: 16px; font-size: 17px; opacity: .9; }
+
+  /* Preguntas */
+  details { border-top: 1px solid var(--line); padding: 4px 0; max-width: 820px; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 18px 0; font-family: var(--f-display); font-weight: 800; font-size: 30px; line-height: 1.05; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--poncho-hi); font-size: 34px; line-height: .9; }
+  details[open] summary::after { content: "\2212"; }
+  details p { padding: 0 0 20px; color: var(--muted); }
+
+  footer { background: var(--carbon); padding: 0 0 36px; color: var(--muted); font-size: 14.5px; }
+  footer .franja { margin-bottom: 36px; }
+  .fgrid { display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between; }
+  footer a { text-underline-offset: 3px; }
+  footer .legal { margin-top: 28px; max-width: 80ch; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .dos, .verif, .funcs, .origen .in { grid-template-columns: 1fr; }
+    .hero-grid { padding: 32px 0 48px; }
+    .shot { display: none; }
+    .top nav a:not(.keep) { display: none; }
+    section { padding: 56px 0; }
+    .origen .in { padding: 56px 0; gap: 24px; }
+    .dominios td:first-child { white-space: normal; word-break: break-all; }
+    .tabla th, .tabla td { padding: 12px 8px; font-size: 15px; }
+    .tabla th { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aviso">Vista previa de diseño. Infernales todavía está en desarrollo.</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <a class="logo" href="#"><img src="logo.svg" alt="">Infernales</a>
+      <nav aria-label="Principal">
+        <a href="#que-hace">Qué hace</a>
+        <a href="#verificar">Verificalo</a>
+        <a href="#preguntas">Preguntas</a>
+        <a class="keep" href="https://github.com/" rel="noopener">Código</a>
+      </nav>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <h1>El launcher que podés leer entero.</h1>
+        <p class="sub">Infernales es un launcher de Minecraft Java de código abierto. Descarga el juego de los servidores de Mojang, no tiene publicidad y no manda tus datos a ningún lado.</p>
+        <div class="acts">
+          <a class="btn btn--lana" href="#descargar">Descargar para Windows</a>
+          <a class="btn btn--borde" href="https://github.com/" rel="noopener">Ver el código</a>
+        </div>
+        <p class="fine">Windows 10 y 11 · Linux y macOS próximamente · Licencia GPL-3.0</p>
+      </div>
+      <div class="shot" id="shot" aria-hidden="true">
+        <iframe src="app.html?embed" title="Vista previa de la app" tabindex="-1" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
+  <div class="franja"></div>
+</header>
+
+<main>
+  <section id="que-hace">
+    <div class="wrap">
+      <h2 class="titulo">Qué hace y qué no hace</h2>
+      <p class="intro">Lo importante en una lista corta, sin letra chica.</p>
+      <div class="dos">
+        <div class="si">
+          <h3>Qué hace</h3>
+          <ul>
+            <li>Descarga el juego, las librerías y los recursos desde los servidores oficiales de Mojang.</li>
+            <li>Comprueba el hash de cada archivo antes de usarlo.</li>
+            <li>Instala el Java que pide cada versión, en una carpeta propia.</li>
+            <li>Te deja jugar con un nombre, sin cuenta, o con tu cuenta Microsoft.</li>
+            <li>Instala Fabric y mods de Modrinth con dependencias.</li>
+          </ul>
+        </div>
+        <div class="no">
+          <h3>Qué no hace</h3>
+          <ul>
+            <li>No incluye ni redistribuye el juego.</li>
+            <li>No muestra publicidad ni instala programas de terceros.</li>
+            <li>No envía datos tuyos: no tiene telemetría.</li>
+            <li>No te deja entrar a servidores premium sin cuenta premium. Esos servidores verifican la cuenta con Mojang.</li>
+            <li>No oculta ni ofusca el código. No hay partes cerradas.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lana" id="verificar">
+    <div class="wrap">
+      <h2 class="titulo">Verificalo vos</h2>
+      <p class="intro">Cada versión se compila en GitHub, a la vista de todos, y publica su hash. Comprobar que lo que bajaste es lo mismo lleva un minuto.</p>
+      <div class="verif">
+        <ol class="pasos">
+          <li><b>Bajá el instalador</b> desde la página de la versión en GitHub.</li>
+          <li><b>Calculá su hash</b> con el comando de la derecha, en PowerShell.</li>
+          <li><b>Compará</b> el resultado con el que aparece en la página de la versión. Si no coinciden, no lo abras.</li>
+        </ol>
+        <div class="term">
+<pre><span class="c"># PowerShell</span>
+Get-FileHash .\Infernales-0.1.0-setup.exe -Algorithm SHA256
+
+<span class="c"># Resultado de ejemplo. El real está en la página de la versión.</span>
+<span class="h">3B7E…C91A</span>  Infernales-0.1.0-setup.exe</pre>
+        </div>
+      </div>
+      <table class="dominios">
+        <caption class="muted" style="text-align:left;padding:0 0 12px;color:#5B524B;font-weight:600;caption-side:top">Con quién habla Infernales. Cualquier otro dominio se bloquea.</caption>
+        <thead><tr><th>Dominio</th><th>Para qué</th></tr></thead>
+        <tbody>
+          <tr><td>piston-meta.mojang.com</td><td>Lista de versiones y datos de cada una</td></tr>
+          <tr><td>piston-data.mojang.com</td><td>Archivo principal del juego y Java</td></tr>
+          <tr><td>libraries.minecraft.net</td><td>Librerías del juego</td></tr>
+          <tr><td>resources.download.minecraft.net</td><td>Sonidos, texturas e idiomas</td></tr>
+          <tr><td>meta.fabricmc.net · maven.fabricmc.net</td><td>Instalación de Fabric</td></tr>
+          <tr><td>api.modrinth.com · cdn.modrinth.com</td><td>Búsqueda y descarga de mods</td></tr>
+          <tr><td>Servicios de Microsoft y Xbox</td><td>Solo si iniciás sesión con tu cuenta Microsoft</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="funciones">
+    <div class="wrap">
+      <h2 class="titulo">Elegís la versión y jugás</h2>
+      <div class="funcs">
+        <div class="func"><h3>Versiones</h3><p>Desde la 1.8.9 hasta la última. Estables, snapshots y antiguas. Se baja solo lo que falta.</p><span class="vers">Desde la 0.1</span></div>
+        <div class="func"><h3>Java automático</h3><p>No instalás nada aparte. Infernales baja el Java que pide cada versión y lo guarda por separado.</p><span class="vers">Desde la 0.1</span></div>
+        <div class="func"><h3>Instancias</h3><p>Cada mundo con sus mods y su configuración. Nada se mezcla.</p><span class="vers">Desde la 0.5</span></div>
+        <div class="func"><h3>Mods</h3><p>Fabric y Modrinth integrados. Buscás, instalás y las dependencias se resuelven solas.</p><span class="vers">Desde la 1.0</span></div>
+        <div class="func"><h3>Servidores</h3><p>Guardá tus favoritos y mirá cuánta gente hay conectada antes de entrar.</p><span class="vers">Después de la 1.0</span></div>
+        <div class="func"><h3>Registro de red</h3><p>Una pantalla que muestra cada archivo que se descarga, de qué dominio y si el hash coincidió.</p><span class="vers">Desde la 0.5</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:var(--s1)">
+    <div class="wrap">
+      <h2 class="titulo">Con cuenta y sin cuenta</h2>
+      <p class="intro">Infernales funciona con los dos tipos de cuenta. Esto es lo que cambia.</p>
+      <table class="tabla">
+        <thead><tr><th scope="col"></th><th scope="col">Sin cuenta premium</th><th scope="col">Cuenta Microsoft</th></tr></thead>
+        <tbody>
+          <tr><td>Jugar solo</td><td class="ok">Sí</td><td class="ok">Sí</td></tr>
+          <tr><td>Red local (LAN)</td><td class="ok">Sí</td><td class="ok">Sí</td></tr>
+          <tr><td>Servidores que no verifican la cuenta</td><td class="ok">Sí</td><td class="ok">Sí</td></tr>
+          <tr><td>Servidores premium, como Hypixel</td><td class="x">No</td><td class="ok">Sí</td></tr>
+          <tr><td>Tu skin de Mojang</td><td class="x">No</td><td class="ok">Sí</td></tr>
+          <tr><td>Fabric y mods</td><td class="ok">Sí</td><td class="ok">Sí</td></tr>
+        </tbody>
+      </table>
+      <p class="compra">Si podés, comprá el juego. Es lo que mantiene vivo a Minecraft, y con la cuenta Microsoft vas a poder entrar a todos los servidores.</p>
+    </div>
+  </section>
+
+  <section class="origen" id="nombre">
+    <div class="wrap in">
+      <h2>Por qué se llama Infernales</h2>
+      <div>
+        <p>Los Infernales de Güemes fueron los gauchos que, bajo el mando de Martín Miguel de Güemes, defendieron la frontera norte durante la guerra de la Independencia. Se los recuerda por sus ponchos rojos.</p>
+        <p>Este launcher nace en Salta y lleva su nombre como homenaje.</p>
+      </div>
+    </div>
+    <div class="franja"></div>
+  </section>
+
+  <section id="descargar">
+    <div class="wrap">
+      <h2 class="titulo">Descargar</h2>
+      <p class="intro">Versión 0.1 para Windows 10 y 11. Es gratis y de código abierto.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:28px">
+        <a class="btn btn--rojo" href="#">Descargar para Windows</a>
+        <a class="btn btn--borde" style="color:var(--text);border-color:var(--line)" href="https://github.com/" rel="noopener">Ver todas las versiones</a>
+      </div>
+      <p class="mono muted" style="margin-top:16px">SHA256 publicado junto a cada versión. Compilada en GitHub Actions.</p>
+    </div>
+  </section>
+
+  <section id="preguntas" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="titulo" style="margin-bottom:36px">Preguntas</h2>
+      <details><summary>¿Es seguro?</summary><p>El código es público y cada versión se compila en GitHub, no en la computadora de una persona. Publicamos el hash de cada instalador y la lista completa de dominios con los que habla. Podés leer el código o compilarlo vos.</p></details>
+      <details><summary>¿Puedo entrar a Hypixel?</summary><p>No con una cuenta sin conexión. Hypixel y otros servidores premium verifican la cuenta con Mojang. Si iniciás sesión con tu cuenta Microsoft, sí.</p></details>
+      <details><summary>¿Qué pasa con la licencia del juego?</summary><p>Minecraft es de Mojang y se vende. Infernales no incluye ni redistribuye el juego, y no modifica la verificación de ningún servidor. La licencia del juego la define Mojang, y si podés, te recomendamos comprarlo.</p></details>
+      <details><summary>¿Cuánto cuesta?</summary><p>Nada. Es gratis y de código abierto, con licencia GPL-3.0.</p></details>
+      <details><summary>¿Mandan mis datos a algún lado?</summary><p>No. Infernales no tiene telemetría. Podés ver todo lo que descarga en el registro de red de la app.</p></details>
+      <details><summary>¿Por qué solo para Windows?</summary><p>Empezamos por Windows. Linux y macOS llegan antes de la versión 1.0.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="franja"></div>
+  <div class="wrap">
+    <div class="fgrid">
+      <a class="logo" href="#" style="color:var(--text)"><img src="logo.svg" alt="">Infernales</a>
+      <div><a href="https://github.com/" rel="noopener">Código en GitHub</a> · <a href="#verificar">Cómo verificar una versión</a> · <a href="#preguntas">Preguntas</a></div>
+    </div>
+    <p class="legal">Infernales no está afiliado a Mojang AB ni a Microsoft. Minecraft es una marca de Mojang AB. Este proyecto no incluye ni distribuye archivos del juego: todo se descarga de los servidores oficiales en tu computadora.</p>
+  </div>
+</footer>
+
+<script>
+  /* Escala la maqueta de la app para que entre en el recuadro del héroe */
+  (function () {
+    const box = document.getElementById('shot');
+    const frame = box && box.querySelector('iframe');
+    if (!frame) return;
+    const fit = () => { frame.style.transform = 'scale(' + (box.clientWidth / 1240) + ')'; };
+    fit();
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(box); else window.addEventListener('resize', fit);
+  })();
+</script>
+</body>
+</html>

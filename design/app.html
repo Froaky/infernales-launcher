@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infernales — maqueta de la app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+         background: #0F0C0D; color: var(--text); font: 15px/1.45 var(--f-body); }
+  body.embed { padding: 0; display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 800; }
+
+  /* Ventana */
+  .window { width: min(1240px, 100%); height: min(800px, calc(100vh - 48px)); min-height: 640px;
+            background: var(--bg); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px var(--line); }
+  .embed .window { width: 1240px; height: 800px; border-radius: 0; box-shadow: none; }
+  .titlebar { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; padding-left: 14px;
+              background: var(--carbon); color: var(--muted); font-size: 13px; }
+  .titlebar img { width: 18px; height: 18px; }
+  .wc { margin-left: auto; display: flex; }
+  .wc span { width: 46px; height: 40px; display: grid; place-items: center; font-size: 15px; }
+  .shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr; }
+
+  /* Barra lateral */
+  .side { background: var(--s1); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px;
+           font-family: var(--f-display); font-weight: 900; font-size: 28px; letter-spacing: .01em; }
+  .brand img { width: 30px; height: 30px; }
+  .nav { display: grid; gap: 2px; }
+  .nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 6px;
+                background: none; color: var(--muted); text-align: left; font-weight: 500; }
+  .nav button:hover { background: var(--s2); color: var(--text); }
+  .nav button[aria-current="page"] { background: var(--s2); color: var(--text); box-shadow: inset 3px 0 0 var(--poncho); }
+  .nav svg, .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .acct { margin-top: auto; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; text-align: left;
+          background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  .acct:hover { border-color: var(--muted); }
+  .avatar { width: 34px; height: 34px; border-radius: 4px; background: var(--poncho); display: grid; place-items: center;
+            font-family: var(--f-display); font-weight: 900; font-size: 20px; color: var(--lana); flex: none; }
+  .acct small { display: block; color: var(--muted); font-size: 12px; }
+
+  /* Contenido */
+  main { overflow: auto; padding: 26px 32px 32px; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .head h1 { font-size: 44px; line-height: 1; }
+  .head p { margin: 6px 0 0; color: var(--muted); }
+  .btn { padding: 9px 16px; border: 1px solid var(--line); background: var(--s2); border-radius: 4px; font-weight: 600; }
+  .btn:hover { border-color: var(--muted); }
+  .btn--red { background: var(--poncho); border-color: var(--poncho); color: var(--lana); }
+  .btn--red:hover { background: var(--poncho-hi); border-color: var(--poncho-hi); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .panel { background: var(--s1); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+  .panel h2 { font-size: 24px; margin-bottom: 12px; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 3px; font-size: 12.5px; font-weight: 600;
+          background: rgba(0,0,0,.28); color: inherit; }
+  .chip--ok { background: rgba(111,191,115,.14); color: var(--ok); }
+  .chip--warn { background: rgba(227,174,63,.14); color: var(--warn); }
+  .mono { font-family: var(--f-mono); font-size: 12.5px; }
+  .muted { color: var(--muted); }
+
+  /* Inicio: héroe rojo */
+  .hero { position: relative; overflow: hidden; background: var(--poncho); color: var(--lana); border-radius: 10px; padding: 30px 34px 0; }
+  .hero .mark { position: absolute; right: -30px; top: -40px; width: 330px; opacity: .55; pointer-events: none; }
+  .hero h1 { font-weight: 900; font-size: 92px; line-height: .88; position: relative; }
+  .hero .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; position: relative; }
+  .hero .row { display: flex; align-items: center; gap: 16px; margin-top: 26px; position: relative; min-height: 76px; }
+  .hero .franja { margin: 30px -34px 0; }
+  .play { padding: 6px 54px 8px; border: 0; border-radius: 4px; background: var(--lana); color: var(--carbon);
+          font-family: var(--f-display); font-weight: 900; font-size: 40px; line-height: 1; }
+  .play:hover { background: #fff; }
+  .hero :focus-visible { outline-color: var(--carbon); }
+  .ghost { padding: 10px 16px; border: 2px solid rgba(233,227,217,.55); border-radius: 4px; background: none; color: var(--lana); font-weight: 600; }
+  .ghost:hover { border-color: var(--lana); }
+  .st-idle { display: flex; align-items: center; gap: 16px; }
+  .st-prog, .st-play { display: none; flex: 1; position: relative; }
+  .hero[data-state="bajando"] .st-idle, .hero[data-state="jugando"] .st-idle { display: none; }
+  .hero[data-state="bajando"] .st-prog { display: block; }
+  .hero[data-state="jugando"] .st-play { display: flex; align-items: center; gap: 16px; }
+  .bar { height: 10px; background: rgba(0,0,0,.35); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--lana); transition: width .25s linear; }
+  .prog-txt { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); margin-right: 8px; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 20px; }
+  .rec { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .rec:first-of-type { border-top: 0; }
+  .tile { width: 40px; height: 40px; border-radius: 4px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--lana); }
+  .log { display: grid; gap: 6px; max-height: 214px; overflow: auto; }
+  .log div { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; white-space: nowrap; }
+  .log span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+  .log .host { color: var(--text); }
+  .log .okc { color: var(--ok); }
+
+  /* Instancias */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
+  .card { background: var(--s1); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .card .franja--fina { background: var(--poncho); height: 6px; }
+  .card .in { padding: 16px; }
+  .card h3 { font-size: 28px; line-height: 1; }
+  .card .meta { margin: 8px 0 14px; color: var(--muted); font-size: 13.5px; }
+  .card .acts { display: flex; gap: 8px; }
+  .create { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+  .seg button { padding: 7px 14px; border: 0; background: none; color: var(--muted); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--s2); color: var(--text); box-shadow: inset 0 -2px 0 var(--poncho); }
+  .vers { display: grid; max-height: 250px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .ver { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; width: 100%; }
+  .ver:first-child { border-top: 0; }
+  .ver:hover { background: var(--s2); }
+  .ver[aria-checked="true"] { background: var(--s2); box-shadow: inset 3px 0 0 var(--poncho); }
+  .ver b { font-family: var(--f-display); font-weight: 800; font-size: 22px; min-width: 64px; }
+  .ver .note { color: var(--muted); font-size: 13px; flex: 1; }
+  .field { display: grid; gap: 6px; margin-bottom: 14px; }
+  .field label { font-weight: 600; font-size: 14px; }
+  input[type="text"], input[type="search"] { width: 100%; padding: 10px 12px; background: var(--bg); color: var(--text);
+        border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+  input[type="text"]:focus, input[type="search"]:focus { border-color: var(--poncho-hi); outline: none; }
+  input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--poncho); }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; }
+
+  /* Mods y servidores: listas */
+  .list { display: grid; border: 1px solid var(--line); border-radius: 8px; background: var(--s1); overflow: hidden; }
+  .li { display: grid; grid-template-columns: 48px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .li:first-child { border-top: 0; }
+  .li h3 { font-size: 24px; line-height: 1; margin-bottom: 4px; }
+  .li p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .li--lock { opacity: .75; }
+  .search { margin-bottom: 14px; display: flex; gap: 10px; }
+  .srv { grid-template-columns: 14px 1fr 140px 160px auto; }
+  .srv .mono { white-space: nowrap; }
+  .srv .st { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+  .srv .st.off { background: var(--muted); }
+  .callout { display: flex; gap: 10px; padding: 12px 14px; margin-top: 14px; border-radius: 6px; background: rgba(227,174,63,.1);
+          border: 1px solid rgba(227,174,63,.3); font-size: 14px; }
+
+  /* Ajustes */
+  .set { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .set .wide { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 9px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); border-top: 0; font-size: 13px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .toggle:first-of-type { border-top: 0; }
+
+  /* Barra de estado */
+  .status { flex: none; display: flex; gap: 22px; align-items: center; padding: 0 16px; height: 32px; background: var(--carbon);
+            color: var(--muted); font-size: 12.5px; }
+  .status .r { margin-left: auto; }
+
+  /* Cuenta (diálogo) */
+  dialog { width: min(520px, 92vw); padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--s1); color: var(--text); }
+  dialog::backdrop { background: rgba(10,7,8,.72); }
+  dialog .in { padding: 22px; }
+  dialog h2 { font-size: 34px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .tabs button { padding: 10px 14px; border: 0; background: none; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--poncho); }
+  .tabpanel[hidden] { display: none; }
+  .hint { font-size: 13.5px; color: var(--muted); margin: 6px 0 0; }
+  .hint.bad { color: var(--poncho-hi); }
+  .hint.good { color: var(--ok); }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  @media (max-width: 1000px) {
+    .shell { grid-template-columns: 72px 1fr; }
+    .brand span, .nav button span, .acct div { display: none; }
+    .cols, .create, .set { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 64px; }
+    .srv { grid-template-columns: 14px 1fr auto; }
+    .srv .hide-s { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <img src="logo.svg" alt="">
+    <span>Infernales</span>
+    <div class="wc" aria-hidden="true"><span>&minus;</span><span>&#9633;</span><span>&times;</span></div>
+  </div>
+  <div class="franja"></div>
+
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><img src="logo.svg" alt=""><span>Infernales</span></div>
+      <nav class="nav" aria-label="Secciones">
+        <button data-go="inicio" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z"/></svg><span>Inicio</span></button>
+        <button data-go="instancias"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Instancias</span></button>
+        <button data-go="mods"><svg viewBox="0 0 24 24"><path d="M9 4h6v4h3v6h-3v6H9v-4H6V8h3z"/></svg><span>Mods</span></button>
+        <button data-go="servidores"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M7 17h.01"/></svg><span>Servidores</span></button>
+        <button data-go="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button>
+      </nav>
+      <button class="acct" id="abrir-cuenta" aria-label="Cambiar de cuenta">
+        <span class="avatar" id="acct-inicial">S</span>
+        <div><b id="acct-nombre">Steve</b><small id="acct-tipo">Sin cuenta premium</small></div>
+      </button>
+    </aside>
+
+    <main>
+      <!-- INICIO -->
+      <section class="view on" id="v-inicio" aria-label="Inicio">
+        <div class="hero" id="hero" data-state="idle">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+            <polygon points="32,4 56,18 32,32 8,18" fill="#000" fill-opacity=".1"/>
+            <polygon points="8,18 32,32 32,60 8,46" fill="#000" fill-opacity=".2"/>
+            <polygon points="32,32 56,18 56,46 32,60" fill="#000" fill-opacity=".32"/>
+          </svg>
+          <h1>Survival<br>1.21.4</h1>
+          <div class="chips">
+            <span class="chip">Fabric 0.16.9</span>
+            <span class="chip">Java 21, se instala solo</span>
+            <span class="chip">4 GB de memoria</span>
+          </div>
+          <div class="row">
+            <div class="st-idle">
+              <button class="play" id="jugar">Jugar</button>
+              <button class="ghost">Ajustes de la instancia</button>
+            </div>
+            <div class="st-prog" aria-live="polite">
+              <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i></i></div>
+              <div class="prog-txt"><span id="prog-a">Preparando…</span><span class="mono" id="prog-b"></span></div>
+            </div>
+            <div class="st-play">
+              <button class="play" disabled style="opacity:.75;cursor:default">Jugando</button>
+              <span id="tiempo" class="mono"></span>
+              <button class="ghost" id="cerrar" style="margin-left:auto">Cerrar el juego</button>
+            </div>
+          </div>
+          <div class="franja"></div>
+        </div>
+
+        <div class="cols">
+          <div class="panel">
+            <h2>Instancias recientes</h2>
+            <div class="rec"><span class="tile" style="background:var(--poncho)">S</span><div><b>Survival</b><div class="muted">1.21.4 · Fabric · hace 2 horas</div></div><button class="btn">Jugar</button></div>
+            <div class="rec"><span class="tile" style="background:#3E6FA3">C</span><div><b>Con amigos</b><div class="muted">1.20.4 · Vanilla · ayer</div></div><button class="btn">Jugar</button></div>
+            <div class="rec"><span class="tile" style="background:#5B8A4E">P</span><div><b>PvP</b><div class="muted">1.8.9 · Vanilla · hace 3 días</div></div><button class="btn">Jugar</button></div>
+          </div>
+          <div class="panel">
+            <h2>Registro de red</h2>
+            <p class="muted" style="margin:-4px 0 12px;font-size:13.5px">Cada archivo que baja Infernales, de dónde y si el hash coincide.</p>
+            <div class="log mono" id="log">
+              <div><span class="muted">12:04:11</span><span class="host">piston-meta.mojang.com/version_manifest_v2.json</span><span class="okc">200</span></div>
+              <div><span class="muted">12:04:12</span><span class="host">piston-meta.mojang.com/…/1.21.4.json</span><span class="okc">sha1 ok</span></div>
+              <div><span class="muted">12:04:12</span><span class="host">meta.fabricmc.net/v2/versions/loader/1.21.4</span><span class="okc">200</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSTANCIAS -->
+      <section class="view" id="v-instancias" aria-label="Instancias">
+        <div class="head">
+          <div><h1>Instancias</h1><p>Cada una tiene sus propios mundos, mods y ajustes. No se mezclan.</p></div>
+        </div>
+        <div class="cards">
+          <article class="card"><div class="franja--fina"></div><div class="in"><h3>Survival</h3><p class="meta">1.21.4 · Fabric 0.16.9<br>Java 21 · 4 GB · 38 h jugadas</p><div class="acts"><button class="btn btn--red">Jugar</button><button class="btn">Mods</button><button class="btn" aria-label="Más opciones">&hellip;</button></div></div></article>
+          <article class="card"><div class="franja--fina" style="background:#3E6FA3"></div><div class="in"><h3>Con amigos</h3><p class="meta">1.20.4 · Vanilla<br>Java 17 · 2 GB · 12 h jugadas</p><div class="acts"><button class="btn btn--red">Jugar</button><button class="btn">Mods</button><button class="btn" aria-label="Más opciones">&hellip;</button></div></div></article>
+          <article class="card"><div class="franja--fina" style="background:#5B8A4E"></div><div class="in"><h3>PvP</h3><p class="meta">1.8.9 · Vanilla<br>Java 8 · 2 GB · 71 h jugadas</p><div class="acts"><button class="btn btn--red">Jugar</button><button class="btn">Mods</button><button class="btn" aria-label="Más opciones">&hellip;</button></div></div></article>
+          <article class="card"><div class="franja--fina" style="background:#B07A2A"></div><div class="in"><h3>Shaders</h3><p class="meta">1.21.1 · Fabric 0.16.9<br>Java 21 · 6 GB · 5 h jugadas</p><div class="acts"><button class="btn btn--red">Jugar</button><button class="btn">Mods</button><button class="btn" aria-label="Más opciones">&hellip;</button></div></div></article>
+        </div>
+
+        <div class="create">
+          <div class="panel">
+            <h2>Elegí la versión</h2>
+            <div class="seg" role="group" aria-label="Tipo de versión">
+              <button aria-pressed="true">Estables</button><button aria-pressed="false">Snapshots</button><button aria-pressed="false">Antiguas</button>
+            </div>
+            <div class="vers" role="radiogroup" aria-label="Versiones">
+              <button class="ver" role="radio" aria-checked="true"><b>1.21.4</b><span class="note">Estable</span><span class="chip">Java 21</span></button>
+              <button class="ver" role="radio" aria-checked="false"><b>1.21.1</b><span class="note">Estable</span><span class="chip">Java 21</span></button>
+              <button class="ver" role="radio" aria-checked="false"><b>1.20.4</b><span class="note">Estable</span><span class="chip">Java 17</span></button>
+              <button class="ver" role="radio" aria-checked="false"><b>1.18.2</b><span class="note">Estable</span><span class="chip">Java 17</span></button>
+              <button class="ver" role="radio" aria-checked="false"><b>1.16.5</b><span class="note">Muchos mods</span><span class="chip">Java 8</span></button>
+              <button class="ver" role="radio" aria-checked="false"><b>1.12.2</b><span class="note">Mods clásicos</span><span class="chip">Java 8</span></button>
+              <button class="ver" role="radio" aria-checked="false"><b>1.8.9</b><span class="note">Muy usada en PvP</span><span class="chip">Java 8</span></button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Nueva instancia</h2>
+            <div class="field"><label for="n-nombre">Nombre</label><input type="text" id="n-nombre" value="Survival nuevo"></div>
+            <div class="field"><label>Cargador de mods</label>
+              <div class="opts">
+                <label><input type="radio" name="ld" checked> Ninguno (Vanilla)</label>
+                <label><input type="radio" name="ld"> Fabric</label>
+                <label class="muted"><input type="radio" name="ld" disabled> Forge, próximamente</label>
+              </div>
+            </div>
+            <div class="field"><label for="n-ram">Memoria: <span id="ram-v">4 GB</span></label><input type="range" id="n-ram" min="1" max="16" value="4"><p class="hint">Tu equipo tiene 16 GB. Con más de 8 GB el juego no rinde mejor.</p></div>
+            <button class="btn btn--red">Crear instancia</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODS -->
+      <section class="view" id="v-mods" aria-label="Mods">
+        <div class="head">
+          <div><h1>Mods</h1><p>Para la instancia <b>Survival</b> · 1.21.4 · Fabric. Los mods vienen de Modrinth.</p></div>
+        </div>
+        <div class="search"><input type="search" placeholder="Buscar mods, por ejemplo “minimapa”" aria-label="Buscar mods"><button class="btn">Buscar</button></div>
+        <div class="list">
+          <div class="li"><span class="tile" style="background:#3E8A6B">S</span><div><h3>Sodium</h3><p>Hace que el juego corra más fluido. Solo en el cliente.</p></div><div style="text-align:right"><button class="btn" disabled>Instalado</button><div class="mono muted" style="margin-top:4px">sha512 ok</div></div></div>
+          <div class="li"><span class="tile" style="background:#A3503E">L</span><div><h3>Lithium</h3><p>Optimiza la lógica del juego y el servidor integrado.</p></div><div style="text-align:right"><button class="btn btn--red">Instalar</button></div></div>
+          <div class="li"><span class="tile" style="background:#7E5BA3">I</span><div><h3>Iris Shaders</h3><p>Agrega shaders. Necesita Sodium; se instala junto con él.</p></div><div style="text-align:right"><button class="btn btn--red">Instalar</button><div class="muted" style="font-size:12.5px;margin-top:4px">1 dependencia</div></div></div>
+          <div class="li"><span class="tile" style="background:#3E6FA3">M</span><div><h3>Mod Menu</h3><p>Una pantalla para ver y configurar los mods instalados.</p></div><div style="text-align:right"><button class="btn btn--red">Instalar</button></div></div>
+          <div class="li"><span class="tile" style="background:#B07A2A">X</span><div><h3>Xaero’s Minimap</h3><p>Minimapa en pantalla mientras jugás.</p></div><div style="text-align:right"><button class="btn btn--red">Instalar</button></div></div>
+        </div>
+      </section>
+
+      <!-- SERVIDORES -->
+      <section class="view" id="v-servidores" aria-label="Servidores">
+        <div class="head">
+          <div><h1>Servidores</h1><p>Tus favoritos. Infernales consulta cuánta gente hay conectada sin entrar.</p></div>
+          <button class="btn btn--red">Agregar servidor</button>
+        </div>
+        <div class="list">
+          <div class="li srv"><span class="st"></span><div><h3>Mundo Salta</h3><p class="mono">mundo.ejemplo.net</p></div><span class="hide-s">1.21.4 · Paper</span><span class="hide-s mono">128 / 300 · 41 ms</span><button class="btn btn--red">Entrar</button></div>
+          <div class="li srv"><span class="st"></span><div><h3>Survival Norte</h3><p class="mono">norte.ejemplo.net</p></div><span class="hide-s">1.20.4 · Vanilla</span><span class="hide-s mono">17 / 50 · 63 ms</span><button class="btn btn--red">Entrar</button></div>
+          <div class="li srv"><span class="st off"></span><div><h3>Server de los pibes</h3><p class="mono">192.168.0.14:25565</p></div><span class="hide-s">1.21.4 · Vanilla</span><span class="hide-s mono muted">sin respuesta</span><button class="btn" disabled>Entrar</button></div>
+          <div class="li srv li--lock"><span class="st"></span><div><h3>Hypixel</h3><p class="mono">mc.hypixel.net</p></div><span class="hide-s"><span class="chip chip--warn">Solo premium</span></span><span class="hide-s mono">en línea</span><button class="btn" disabled>Entrar</button></div>
+        </div>
+        <div class="callout"><span aria-hidden="true">&#9888;</span><div><b>Hypixel verifica la cuenta con Mojang.</b> Con una cuenta sin conexión no vas a poder entrar. Para hacerlo, iniciá sesión con tu cuenta Microsoft.</div></div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="view" id="v-ajustes" aria-label="Ajustes">
+        <div class="head"><div><h1>Ajustes</h1></div></div>
+        <div class="set">
+          <div class="panel">
+            <h2>Java</h2>
+            <div class="toggle"><span>Instalar el Java de cada versión automáticamente</span><input type="checkbox" checked aria-label="Java automático"></div>
+            <div class="toggle"><span>Usar mi propio Java</span><input type="checkbox" aria-label="Java propio"></div>
+            <p class="hint">Infernales guarda su Java en una carpeta propia. No toca el que tengas instalado.</p>
+          </div>
+          <div class="panel">
+            <h2>Al jugar</h2>
+            <div class="toggle"><span>Minimizar el launcher cuando abre el juego</span><input type="checkbox" checked aria-label="Minimizar"></div>
+            <div class="toggle"><span>Mostrar la consola del juego</span><input type="checkbox" aria-label="Consola"></div>
+            <div class="toggle"><span>Idioma</span><span>Español</span></div>
+          </div>
+          <div class="panel wide">
+            <h2>Con quién habla Infernales</h2>
+            <p class="muted" style="margin:-4px 0 10px">Es una lista cerrada. Cualquier otro dominio se bloquea y queda anotado en el registro.</p>
+            <table>
+              <thead><tr><th>Dominio</th><th>Para qué</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">piston-meta.mojang.com</td><td>Lista de versiones y datos de cada una</td></tr>
+                <tr><td class="mono">piston-data.mojang.com</td><td>Archivo principal del juego y Java</td></tr>
+                <tr><td class="mono">libraries.minecraft.net</td><td>Librerías del juego</td></tr>
+                <tr><td class="mono">resources.download.minecraft.net</td><td>Sonidos, texturas e idiomas</td></tr>
+                <tr><td class="mono">meta.fabricmc.net · maven.fabricmc.net</td><td>Instalación de Fabric</td></tr>
+                <tr><td class="mono">api.modrinth.com · cdn.modrinth.com</td><td>Búsqueda y descarga de mods</td></tr>
+              </tbody>
+            </table>
+            <div class="toggle" style="margin-top:8px"><span>Bloquear cualquier otro dominio <span class="chip chip--ok" style="margin-left:6px">Siempre activo</span></span><input type="checkbox" checked disabled aria-label="Bloqueo de dominios"></div>
+            <div class="toggle"><span>Telemetría <span class="muted">(no existe en Infernales)</span></span><span class="chip">No hay nada que activar</span></div>
+          </div>
+          <div class="panel wide">
+            <h2>Mantenimiento</h2>
+            <div class="opts"><button class="btn">Verificar los archivos de una instancia</button><button class="btn">Abrir la carpeta de datos</button><button class="btn">Ver los registros del launcher</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="status">
+    <span><span class="dot"></span>Solo conectado a dominios de la lista</span>
+    <span>Sin telemetría</span>
+    <span class="r">Maqueta con datos de ejemplo · v0.1.0</span>
+  </div>
+</div>
+
+<dialog id="cuenta" aria-labelledby="cuenta-t">
+  <div class="in">
+    <h2 id="cuenta-t">Cuenta</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="tp-off" id="t-off">Sin cuenta premium</button>
+      <button role="tab" aria-selected="false" aria-controls="tp-ms" id="t-ms">Cuenta Microsoft</button>
+    </div>
+    <div class="tabpanel" id="tp-off" role="tabpanel" aria-labelledby="t-off">
+      <div class="field"><label for="nombre">Nombre de jugador</label><input type="text" id="nombre" value="Steve" autocomplete="off" maxlength="20"><p class="hint" id="nombre-h">3 a 16 caracteres: letras, números y guion bajo.</p></div>
+      <p class="hint" style="margin-top:0">Con esta cuenta podés jugar solo, en red local y en servidores que no verifican la cuenta. No se ven las skins de Mojang.</p>
+    </div>
+    <div class="tabpanel" id="tp-ms" role="tabpanel" aria-labelledby="t-ms" hidden>
+      <p style="margin-top:0">Iniciá sesión con tu cuenta Microsoft para entrar a servidores premium y usar tu skin.</p>
+      <button class="btn btn--red">Iniciar sesión con Microsoft</button>
+      <p class="hint">Vas a escribir tu contraseña en la página de Microsoft, no en Infernales. El launcher nunca la ve.</p>
+    </div>
+    <div class="dlg-actions"><button class="btn" id="c-cancel">Cancelar</button><button class="btn btn--red" id="c-ok">Guardar</button></div>
+  </div>
+</dialog>
+
+<script>
+  if (location.search.includes('embed')) document.body.classList.add('embed');
+
+  /* Navegación entre vistas */
+  const navBtns = [...document.querySelectorAll('[data-go]')];
+  function go(v) {
+    document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+    navBtns.forEach(b => b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    document.querySelector('main').scrollTop = 0;
+  }
+  navBtns.forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+  const initial = location.hash.slice(1);
+  if (initial && document.getElementById('v-' + initial)) go(initial);
+
+  /* Selector de versión */
+  document.querySelectorAll('.ver').forEach(v => v.addEventListener('click', () => {
+    document.querySelectorAll('.ver').forEach(o => o.setAttribute('aria-checked', String(o === v)));
+  }));
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  }));
+  const ram = document.getElementById('n-ram');
+  ram.addEventListener('input', () => document.getElementById('ram-v').textContent = ram.value + ' GB');
+
+  /* Simulación de “Jugar”: descarga con verificación, luego juego abierto */
+  const hero = document.getElementById('hero');
+  const bar = document.getElementById('bar');
+  const log = document.getElementById('log');
+  const hosts = [
+    ['libraries.minecraft.net', 'org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar'],
+    ['resources.download.minecraft.net', '3f/3f8a1c2e90b7d44e1a6b'],
+    ['piston-data.mojang.com', 'client.jar'],
+    ['resources.download.minecraft.net', 'a1/a17be30c55e29d0f3c18'],
+    ['libraries.minecraft.net', 'com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar'],
+    ['maven.fabricmc.net', 'net/fabricmc/fabric-loader/0.16.9/fabric-loader-0.16.9.jar'],
+    ['resources.download.minecraft.net', '07/07c4d9be1a3358f6e2a0'],
+    ['piston-data.mojang.com', 'java-runtime/21/bin/java.exe']
+  ];
+  let timer = null, clock = null;
+  function hora() { return new Date().toTimeString().slice(0, 8); }
+  function addLog(i) {
+    const [h, p] = hosts[i % hosts.length];
+    const d = document.createElement('div');
+    d.innerHTML = '<span class="muted">' + hora() + '</span><span class="host">' + h + '/' + p + '</span><span class="okc">sha1 ok</span>';
+    log.prepend(d);
+  }
+  function reset() {
+    clearInterval(timer); clearInterval(clock); timer = clock = null;
+    hero.dataset.state = 'idle';
+  }
+  document.getElementById('jugar').addEventListener('click', () => {
+    if (timer) return;
+    hero.dataset.state = 'bajando';
+    let p = 0, n = 0; const total = 3062;
+    timer = setInterval(() => {
+      p = Math.min(100, p + Math.random() * 6 + 2);
+      const files = Math.round(total * p / 100);
+      bar.firstElementChild.style.width = p + '%';
+      bar.setAttribute('aria-valuenow', Math.round(p));
+      document.getElementById('prog-a').textContent = p < 100 ? 'Descargando y verificando archivos…' : 'Iniciando Java 21…';
+      document.getElementById('prog-b').textContent = files + ' de ' + total + ' archivos';
+      if (Math.random() > .45) addLog(n++);
+      if (p >= 100) {
+        clearInterval(timer);
+        setTimeout(() => {
+          hero.dataset.state = 'jugando';
+          const t0 = Date.now();
+          clock = setInterval(() => {
+            const s = Math.floor((Date.now() - t0) / 1000);
+            document.getElementById('tiempo').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+          }, 500);
+          timer = null;
+        }, 700);
+      }
+    }, 260);
+  });
+  document.getElementById('cerrar').addEventListener('click', reset);
+
+  /* Diálogo de cuenta */
+  const dlg = document.getElementById('cuenta');
+  const nombre = document.getElementById('nombre');
+  const hint = document.getElementById('nombre-h');
+  const valido = s => /^[A-Za-z0-9_]{3,16}$/.test(s);
+  document.getElementById('abrir-cuenta').addEventListener('click', () => dlg.showModal());
+  document.getElementById('c-cancel').addEventListener('click', () => dlg.close());
+  nombre.addEventListener('input', () => {
+    const ok = valido(nombre.value);
+    hint.className = 'hint ' + (ok ? 'good' : 'bad');
+    hint.textContent = ok ? 'Nombre disponible para usar.' : 'Usá de 3 a 16 caracteres: solo letras, números y guion bajo.';
+  });
+  document.getElementById('c-ok').addEventListener('click', () => {
+    if (!valido(nombre.value)) { nombre.focus(); return; }
+    document.getElementById('acct-nombre').textContent = nombre.value;
+    document.getElementById('acct-inicial').textContent = nombre.value[0].toUpperCase();
+    dlg.close();
+  });
+  [['t-off', 'tp-off'], ['t-ms', 'tp-ms']].forEach(([t, p]) => document.getElementById(t).addEventListener('click', () => {
+    ['t-off', 't-ms'].forEach(x => document.getElementById(x).setAttribute('aria-selected', String(x === t)));
+    ['tp-off', 'tp-ms'].forEach(x => document.getElementById(x).hidden = x !== p);
+  }));
+</script>
+</body>
+</html>

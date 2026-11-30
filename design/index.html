@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infernales — opciones de diseño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--f-body); }
+  .wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+  header { background: var(--poncho); color: var(--lana); }
+  header .wrap { padding: 34px 0 30px; display: flex; align-items: center; gap: 18px; }
+  header img { width: 52px; }
+  h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: clamp(44px, 6vw, 76px); line-height: .9; }
+  header p { margin: 6px 0 0; max-width: 60ch; opacity: .92; }
+  h2 { margin: 56px 0 6px; font-family: var(--f-display); font-weight: 900; font-size: 46px; line-height: 1; }
+  .sub { margin: 0 0 22px; color: var(--muted); max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+  .card { position: relative; background: var(--s1); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card:hover { border-color: var(--poncho-hi); }
+  .thumb { position: relative; overflow: hidden; background: #0F0C0D; border-bottom: 1px solid var(--line); }
+  .thumb iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .txt { padding: 16px 18px 20px; }
+  .txt h3 { margin: 0 0 6px; font-family: var(--f-display); font-weight: 800; font-size: 28px; line-height: 1; }
+  .txt p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .txt a { color: inherit; text-decoration: none; }
+  .txt a::after { content: ""; position: absolute; inset: 0; }
+  .txt a:focus-visible { outline: none; }
+  .card:has(a:focus-visible) { outline: 3px solid var(--poncho-hi); outline-offset: 2px; }
+  .tag { display: inline-block; margin-bottom: 10px; padding: 2px 9px; border-radius: 3px; background: rgba(200,32,42,.2); color: var(--poncho-hi); font-size: 12.5px; font-weight: 700; }
+  footer { margin-top: 64px; padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <img src="logo.svg" alt="">
+    <div>
+      <h1>Opciones de diseño</h1>
+      <p>La misma paleta de poncho en todas. Lo que cambia es cómo se organiza la interfaz y cómo se cuenta el producto.</p>
+    </div>
+  </div>
+  <div class="franja"></div>
+</header>
+
+<main class="wrap">
+  <h2>La app</h2>
+  <p class="sub">Pantalla principal de cada opción. Todas tienen el botón Jugar funcionando con una descarga simulada.</p>
+  <div class="grid">
+    <article class="card"><div class="thumb" data-w="1240" data-h="800"><iframe src="app.html?embed" title="Vista previa A" tabindex="-1" loading="lazy"></iframe></div>
+      <div class="txt"><span class="tag">La que ya vieron</span><h3><a href="app.html">A · Barra lateral y héroe rojo</a></h3><p>Se navega por secciones y la instancia activa ocupa el centro. Es la más parecida a un launcher clásico.</p></div></article>
+    <article class="card"><div class="thumb" data-w="1240" data-h="800"><iframe src="app-b.html?embed" title="Vista previa B" tabindex="-1" loading="lazy"></iframe></div>
+      <div class="txt"><span class="tag">Nueva</span><h3><a href="app-b.html">B · Poncho completo</a></h3><p>Una sola pantalla: elegís, tocás Jugar y listo. Lo demás sale en una hoja desde abajo. La más simple.</p></div></article>
+    <article class="card"><div class="thumb" data-w="1240" data-h="800"><iframe src="app-c.html?embed" title="Vista previa C" tabindex="-1" loading="lazy"></iframe></div>
+      <div class="txt"><span class="tag">Nueva</span><h3><a href="app-c.html">C · Vitrina</a></h3><p>Las instancias como pósters en una biblioteca, con el detalle a la derecha. Pensada para quien tiene muchas.</p></div></article>
+  </div>
+
+  <h2>La página web</h2>
+  <p class="sub">Cada una cuenta lo mismo con otro protagonista.</p>
+  <div class="grid">
+    <article class="card"><div class="thumb" data-w="1360" data-h="900"><iframe src="landing.html" title="Vista previa web A" tabindex="-1" loading="lazy"></iframe></div>
+      <div class="txt"><span class="tag">La que ya vieron</span><h3><a href="landing.html">A · Héroe rojo con la app</a></h3><p>Titular grande sobre el rojo del poncho y la app a la vista. Directa y llamativa.</p></div></article>
+    <article class="card"><div class="thumb" data-w="1360" data-h="900"><iframe src="landing-b.html" title="Vista previa web B" tabindex="-1" loading="lazy"></iframe></div>
+      <div class="txt"><span class="tag">Nueva</span><h3><a href="landing-b.html">B · Registro en vivo</a></h3><p>El protagonista es el registro de red en acción, con una línea bloqueada incluida. Apunta a la confianza.</p></div></article>
+    <article class="card"><div class="thumb" data-w="1360" data-h="900"><iframe src="landing-c.html" title="Vista previa web C" tabindex="-1" loading="lazy"></iframe></div>
+      <div class="txt"><span class="tag">Nueva</span><h3><a href="landing-c.html">C · Lana</a></h3><p>Fondo claro y el nombre gigante en rojo, con la app grande debajo. Más editorial y menos gamer.</p></div></article>
+  </div>
+</main>
+
+<footer><div class="wrap">Maquetas con datos de ejemplo. Nada de esto es todavía el launcher real.</div></footer>
+
+<script>
+  /* Escala cada vista previa al ancho de su tarjeta */
+  const thumbs = [...document.querySelectorAll('.thumb')];
+  function fit() {
+    thumbs.forEach(t => {
+      const w = +t.dataset.w, h = +t.dataset.h, f = t.firstElementChild;
+      const s = t.clientWidth / w;
+      f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.transform = 'scale(' + s + ')';
+      t.style.height = (h * s) + 'px';
+    });
+  }
+  fit();
+  addEventListener('resize', fit);
+  if ('ResizeObserver' in window) thumbs.forEach(t => new ResizeObserver(fit).observe(t));
+</script>
+</body>
+</html>

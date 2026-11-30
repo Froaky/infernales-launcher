@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infernales — borradores de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--f-body); }
+  .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+  header { background: var(--poncho); color: var(--lana); }
+  header .wrap { padding: 30px 0 26px; }
+  h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: clamp(40px, 6vw, 72px); line-height: .9; }
+  header p { margin: 8px 0 0; max-width: 64ch; opacity: .92; }
+  h2 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: 40px; line-height: 1; }
+  section { padding: 38px 0; border-bottom: 1px solid var(--line); }
+  .desc { margin: 6px 0 20px; color: var(--muted); max-width: 72ch; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 16px; align-items: stretch; }
+  .tile { border-radius: 10px; display: grid; place-items: center; padding: 26px; min-height: 280px; }
+  .tile img { width: min(100%, 260px); height: auto; max-height: 240px; }
+  .tile--light { background: var(--lana); }
+  .tile--dark { background: var(--carbon); }
+  .sizes { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; align-content: center; }
+  .sizes .line { display: flex; align-items: flex-end; gap: 18px; padding: 12px 14px; border-radius: 6px; }
+  .sizes .l { background: var(--lana); }
+  .sizes .d { background: var(--carbon); }
+  .sizes small { display: block; color: var(--muted); font-size: 12px; text-align: center; margin-top: 4px; }
+  .sizes figure { margin: 0; }
+  .sizes img { display: block; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 3px; background: rgba(200,32,42,.2); color: var(--poncho-hi); font-size: 12.5px; font-weight: 700; vertical-align: middle; margin-left: 8px; }
+  @media (max-width: 960px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Borradores de logo</h1>
+    <p>El gorro rojo de Los Infernales de Güemes armado con cubos, en 3D isométrico como el logo actual. Cada opción se ve sobre fondo claro y oscuro, y en tamaños chicos para probar si se entiende.</p>
+  </div>
+  <div class="franja"></div>
+</header>
+
+<main class="wrap">
+  <section data-logo="logo.svg">
+    <h2>Actual <span class="tag">referencia</span></h2>
+    <p class="desc">El cubo de poncho con la franja. Es la base sobre la que se construyen las demás.</p>
+  </section>
+  <section data-logo="logo-lab/a-cap.svg">
+    <h2>A · Solo el gorro</h2>
+    <p class="desc">El gorro rojo alto, con la punta caída y la borla, la franja dorada y el ribete blanco de la base. Es el ícono más directo, pero pierde el resto del uniforme.</p>
+  </section>
+  <section data-logo="logo-lab/b-uniform.svg">
+    <h2>B · Gorro y uniforme</h2>
+    <p class="desc">El gorro sobre la chaqueta roja con la fila de botones dorados y la faja blanca. Cuenta al soldado completo.</p>
+  </section>
+  <section data-logo="logo-lab/c-cube.svg">
+    <h2>C · El cubo con gorro</h2>
+    <p class="desc">El cubo del logo actual, con la franja del poncho, ahora con el gorro puesto. Conserva lo que ya tenemos y se lee como un bloque de juego.</p>
+  </section>
+</main>
+
+<script>
+  /* Arma, para cada sección, el logo en fondo claro y oscuro y la escala de tamaños. */
+  const SIZES = [16, 24, 32, 48, 96];
+  const strip = (src, cls) => '<div class="line ' + cls + '">' + SIZES.map(s =>
+    '<figure><img src="' + src + '" height="' + s + '" alt=""><small>' + s + '</small></figure>').join('') + '</div>';
+  document.querySelectorAll('[data-logo]').forEach(section => {
+    const src = section.dataset.logo;
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML =
+      '<div class="tile tile--light"><img src="' + src + '" alt="Logo sobre fondo claro"></div>' +
+      '<div class="tile tile--dark"><img src="' + src + '" alt="Logo sobre fondo oscuro"></div>' +
+      '<div class="sizes">' + strip(src, 'l') + strip(src, 'd') + '</div>';
+    section.appendChild(row);
+  });
+</script>
+</body>
+</html>

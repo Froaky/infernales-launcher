@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infernales — app, opción B (poncho completo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #0F0C0D; color: var(--text); font: 15px/1.45 var(--f-body); }
+  body.embed { padding: 0; display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 800; }
+  .mono { font-family: var(--f-mono); font-size: 12.5px; }
+  .muted { color: var(--muted); }
+
+  .window { position: relative; width: min(1240px, 100%); height: min(800px, calc(100vh - 48px)); min-height: 640px; background: var(--poncho);
+            border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; color: var(--lana);
+            box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px var(--line); }
+  .embed .window { width: 1240px; height: 800px; border-radius: 0; box-shadow: none; }
+  .titlebar { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; padding-left: 14px; background: var(--carbon); color: var(--muted); font-size: 13px; }
+  .titlebar img { width: 18px; height: 18px; }
+  .wc { margin-left: auto; display: flex; }
+  .wc span { width: 46px; height: 40px; display: grid; place-items: center; font-size: 15px; }
+
+  .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; position: relative; overflow: hidden; }
+  .mark { position: absolute; width: 760px; left: -170px; bottom: -250px; opacity: .55; pointer-events: none; }
+  .mark2 { position: absolute; width: 420px; right: -110px; top: -120px; opacity: .55; pointer-events: none; }
+  .stage > * { position: relative; }
+  .stage > .mark, .stage > .mark2 { position: absolute; }
+  .pick { width: min(560px, 90%); background: var(--carbon); border-radius: 8px; padding: 20px 22px; display: grid; grid-template-columns: 68px 1fr auto; gap: 18px; align-items: center; }
+  .tile { width: 68px; height: 68px; border-radius: 4px; background: var(--poncho); display: grid; place-items: center; font-family: var(--f-display); font-weight: 900; font-size: 42px; }
+  .pick h1 { font-size: 58px; line-height: .85; color: var(--lana); }
+  .pick .meta { margin-top: 6px; color: var(--muted); font-size: 14px; }
+  .cambiar { padding: 8px 14px; border: 1px solid var(--line); background: var(--s1); border-radius: 4px; font-weight: 600; }
+  .cambiar:hover { border-color: var(--muted); }
+
+  .play { position: relative; overflow: hidden; width: min(560px, 90%); height: 108px; border: 0; border-radius: 4px; background: var(--lana); color: var(--carbon);
+          font-family: var(--f-display); font-weight: 900; font-size: 76px; line-height: 1; }
+  .play:hover:not(:disabled) { background: #fff; }
+  .play:disabled { cursor: default; }
+  .play .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #C9BDAB; transition: width .25s linear; }
+  .play span { position: relative; }
+  .play .sub { display: block; font-family: var(--f-body); font-weight: 600; font-size: 15px; margin-top: -6px; }
+  .play--idle .sub { display: none; }
+  .play:focus-visible, .dock button:focus-visible, .cambiar:focus-visible { outline: 3px solid var(--carbon); outline-offset: 3px; }
+
+  .dock { display: flex; gap: 8px; }
+  .dock button { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border: 0; border-radius: 4px; background: rgba(0,0,0,.26); font-weight: 600; }
+  .dock button:hover { background: rgba(0,0,0,.42); }
+  .dock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .net { font-size: 13.5px; display: flex; align-items: center; gap: 8px; opacity: .92; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #9BE39F; }
+
+  .foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--carbon); color: var(--muted); font-size: 13px; }
+  .foot .acct { display: flex; align-items: center; gap: 10px; color: var(--text); background: none; border: 0; padding: 0; }
+  .avatar { width: 28px; height: 28px; border-radius: 4px; background: var(--poncho); display: grid; place-items: center; font-family: var(--f-display); font-weight: 900; font-size: 17px; color: var(--lana); }
+  .foot .r { margin-left: auto; }
+
+  /* Hoja inferior */
+  .scrim { position: absolute; inset: 0; z-index: 5; background: rgba(23,19,20,.55); }
+  .sheet { position: absolute; z-index: 6; inset: auto 0 0 0; margin: 0 auto; width: min(840px, 100%); max-height: 80%;
+           border-radius: 12px 12px 0 0; background: var(--bg); color: var(--text); overflow: hidden; animation: sube .22s ease-out; }
+  .scrim[hidden], .sheet[hidden] { display: none; }
+  @keyframes sube { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet .hd { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 14px; }
+  .sheet h2 { font-size: 38px; }
+  .sheet .bd { padding: 0 24px 24px; overflow: auto; max-height: 440px; }
+  .x { border: 1px solid var(--line); background: var(--s1); border-radius: 4px; padding: 6px 12px; font-weight: 600; }
+  .rows { border: 1px solid var(--line); border-radius: 8px; background: var(--s1); overflow: hidden; }
+  .rw { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .rw:first-child { border-top: 0; }
+  .rw b { font-family: var(--f-display); font-weight: 800; font-size: 22px; display: block; line-height: 1; }
+  .rw .tl { width: 40px; height: 40px; border-radius: 4px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--lana); }
+  .b { padding: 8px 14px; border: 1px solid var(--line); background: var(--s2); border-radius: 4px; font-weight: 600; }
+  .b--r { background: var(--poncho); border-color: var(--poncho); color: var(--lana); }
+  .b[disabled] { opacity: .5; cursor: not-allowed; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 3px; font-size: 12.5px; font-weight: 600; background: rgba(227,174,63,.14); color: var(--warn); }
+  .log div { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; padding: 6px 0; }
+  .ok { color: var(--ok); }
+  .bad { color: var(--poncho-hi); }
+  .tg { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); }
+  .tg:first-child { border-top: 0; }
+  input[type="checkbox"] { accent-color: var(--poncho); }
+
+  @media (max-width: 760px) { .pick h1 { font-size: 40px; } .play { font-size: 56px; height: 88px; } .dock span { display: none; } }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar"><img src="logo.svg" alt=""><span>Infernales</span><div class="wc" aria-hidden="true"><span>&minus;</span><span>&#9633;</span><span>&times;</span></div></div>
+  <div class="franja"></div>
+
+  <div class="stage">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 56,18 32,32 8,18" fill="#000" fill-opacity=".08"/><polygon points="8,18 32,32 32,60 8,46" fill="#000" fill-opacity=".16"/><polygon points="32,32 56,18 56,46 32,60" fill="#000" fill-opacity=".26"/></svg>
+    <svg class="mark2" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 56,18 32,32 8,18" fill="#000" fill-opacity=".08"/><polygon points="8,18 32,32 32,60 8,46" fill="#000" fill-opacity=".16"/><polygon points="32,32 56,18 56,46 32,60" fill="#000" fill-opacity=".26"/></svg>
+
+    <div class="pick">
+      <div class="tile" id="p-tile">S</div>
+      <div><h1 id="p-nombre">Survival</h1><div class="meta" id="p-meta">1.21.4 · Fabric 0.16.9 · Java 21 · 4 GB</div></div>
+      <button class="cambiar" data-sheet="instancias">Cambiar</button>
+    </div>
+
+    <button class="play play--idle" id="jugar"><div class="fill" id="fill"></div><span id="play-txt">Jugar</span><span class="sub" id="play-sub"></span></button>
+
+    <div class="dock" role="toolbar" aria-label="Secciones">
+      <button data-sheet="instancias"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Instancias</span></button>
+      <button data-sheet="mods"><svg viewBox="0 0 24 24"><path d="M9 4h6v4h3v6h-3v6H9v-4H6V8h3z"/></svg><span>Mods</span></button>
+      <button data-sheet="servidores"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M7 17h.01"/></svg><span>Servidores</span></button>
+      <button data-sheet="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button>
+    </div>
+    <div class="net"><span class="dot"></span>Solo conectado a dominios de Mojang, Fabric y Modrinth</div>
+  </div>
+
+  <div class="franja"></div>
+  <div class="foot">
+    <button class="acct" aria-label="Cuenta"><span class="avatar">S</span><span><b>Steve</b> · Sin cuenta premium</span></button>
+    <button class="b" data-sheet="registro" style="margin-left:6px">Registro de red</button>
+    <span class="r">Maqueta con datos de ejemplo · v0.1.0</span>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="sheet" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-t" hidden>
+    <div class="hd"><h2 id="hoja-t"></h2><button class="x" id="cerrar-hoja">Cerrar</button></div>
+    <div class="bd" id="hoja-b"></div>
+  </div>
+</div>
+
+<script>
+  if (location.search.includes('embed')) document.body.classList.add('embed');
+
+  const hojas = {
+    instancias: { t: 'Instancias', h: `<div class="rows">
+      <div class="rw"><span class="tl" style="background:var(--poncho)">S</span><div><b>Survival</b><span class="muted">1.21.4 · Fabric · 38 h</span></div><button class="b b--r" data-pick="Survival|S|#C8202A|1.21.4 · Fabric 0.16.9 · Java 21 · 4 GB">Elegir</button></div>
+      <div class="rw"><span class="tl" style="background:#3E6FA3">C</span><div><b>Con amigos</b><span class="muted">1.20.4 · Vanilla · 12 h</span></div><button class="b" data-pick="Con amigos|C|#3E6FA3|1.20.4 · Vanilla · Java 17 · 2 GB">Elegir</button></div>
+      <div class="rw"><span class="tl" style="background:#5B8A4E">P</span><div><b>PvP</b><span class="muted">1.8.9 · Vanilla · 71 h</span></div><button class="b" data-pick="PvP|P|#5B8A4E|1.8.9 · Vanilla · Java 8 · 2 GB">Elegir</button></div>
+      <div class="rw"><span class="tl" style="background:#B07A2A">S</span><div><b>Shaders</b><span class="muted">1.21.1 · Fabric · 5 h</span></div><button class="b" data-pick="Shaders|S|#B07A2A|1.21.1 · Fabric 0.16.9 · Java 21 · 6 GB">Elegir</button></div>
+    </div><p style="margin-top:14px"><button class="b b--r">Nueva instancia</button></p>` },
+    mods: { t: 'Mods', h: `<p class="muted" style="margin:0 0 12px">Para Survival · 1.21.4 · Fabric. Vienen de Modrinth.</p><div class="rows">
+      <div class="rw"><span class="tl" style="background:#3E8A6B">S</span><div><b>Sodium</b><span class="muted">Más fluidez. Solo en el cliente.</span></div><button class="b" disabled>Instalado</button></div>
+      <div class="rw"><span class="tl" style="background:#A3503E">L</span><div><b>Lithium</b><span class="muted">Optimiza la lógica del juego.</span></div><button class="b b--r">Instalar</button></div>
+      <div class="rw"><span class="tl" style="background:#7E5BA3">I</span><div><b>Iris Shaders</b><span class="muted">Shaders. Necesita Sodium.</span></div><button class="b b--r">Instalar</button></div>
+    </div>` },
+    servidores: { t: 'Servidores', h: `<div class="rows">
+      <div class="rw"><span class="tl" style="background:#2E7D4F">&#9679;</span><div><b>Mundo Salta</b><span class="muted mono">mundo.ejemplo.net · 128 / 300 · 41 ms</span></div><button class="b b--r">Entrar</button></div>
+      <div class="rw"><span class="tl" style="background:#2E7D4F">&#9679;</span><div><b>Survival Norte</b><span class="muted mono">norte.ejemplo.net · 17 / 50 · 63 ms</span></div><button class="b b--r">Entrar</button></div>
+      <div class="rw" style="opacity:.75"><span class="tl" style="background:#5B5352">&#9679;</span><div><b>Hypixel</b><span class="muted">Verifica la cuenta con Mojang. <span class="chip">Solo premium</span></span></div><button class="b" disabled>Entrar</button></div>
+    </div>` },
+    ajustes: { t: 'Ajustes', h: `<div class="rows" style="padding:4px 16px">
+      <div class="tg"><span>Instalar el Java de cada versión automáticamente</span><input type="checkbox" checked aria-label="Java automático"></div>
+      <div class="tg"><span>Minimizar el launcher al abrir el juego</span><input type="checkbox" checked aria-label="Minimizar"></div>
+      <div class="tg"><span>Bloquear cualquier dominio fuera de la lista</span><span class="chip" style="background:rgba(111,191,115,.14);color:var(--ok)">Siempre activo</span></div>
+      <div class="tg"><span>Telemetría</span><span class="muted">No existe en Infernales</span></div>
+    </div>` },
+    registro: { t: 'Registro de red', h: `<p class="muted" style="margin:0 0 12px">Cada archivo que baja Infernales y si el hash coincide.</p><div class="rows" style="padding:8px 16px"><div class="log mono">
+      <div><span class="muted">12:04:11</span><span>piston-meta.mojang.com/version_manifest_v2.json</span><span class="ok">200</span></div>
+      <div><span class="muted">12:04:12</span><span>piston-data.mojang.com/…/client.jar</span><span class="ok">sha1 ok</span></div>
+      <div><span class="muted">12:04:13</span><span>libraries.minecraft.net/org/lwjgl/lwjgl-3.3.3.jar</span><span class="ok">sha1 ok</span></div>
+      <div><span class="muted">12:04:13</span><span>resources.download.minecraft.net/3f/3f8a1c2e…</span><span class="ok">sha1 ok</span></div>
+      <div><span class="muted">12:04:14</span><span>tracker.ejemplo.com</span><span class="bad">bloqueado</span></div>
+    </div></div>` }
+  };
+  const hoja = document.getElementById('hoja');
+  const scrim = document.getElementById('scrim');
+  function cerrar() { hoja.hidden = true; scrim.hidden = true; }
+  function abrir(k) {
+    document.getElementById('hoja-t').textContent = hojas[k].t;
+    document.getElementById('hoja-b').innerHTML = hojas[k].h;
+    hoja.hidden = false; scrim.hidden = false;
+    document.getElementById('cerrar-hoja').focus();
+  }
+  document.querySelectorAll('[data-sheet]').forEach(b => b.addEventListener('click', () => abrir(b.dataset.sheet)));
+  document.getElementById('cerrar-hoja').addEventListener('click', cerrar);
+  scrim.addEventListener('click', cerrar);
+  addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+  document.getElementById('hoja-b').addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    const [n, l, c, m] = b.dataset.pick.split('|');
+    document.getElementById('p-nombre').textContent = n;
+    document.getElementById('p-tile').textContent = l;
+    document.getElementById('p-tile').style.background = c;
+    document.getElementById('p-meta').textContent = m;
+    cerrar();
+  });
+
+  /* Jugar: el botón mismo se llena como barra de progreso */
+  const btn = document.getElementById('jugar'), fill = document.getElementById('fill');
+  const txt = document.getElementById('play-txt'), sub = document.getElementById('play-sub');
+  let t = null, clock = null;
+  btn.addEventListener('click', () => {
+    if (t || clock) { clearInterval(clock); clock = null; fill.style.width = '0'; txt.textContent = 'Jugar'; btn.classList.add('play--idle'); return; }
+    btn.classList.remove('play--idle'); btn.disabled = true;
+    let p = 0; const total = 3062;
+    t = setInterval(() => {
+      p = Math.min(100, p + Math.random() * 6 + 2);
+      fill.style.width = p + '%';
+      txt.textContent = 'Descargando ' + Math.round(p) + ' %';
+      sub.textContent = Math.round(total * p / 100) + ' de ' + total + ' archivos verificados';
+      if (p >= 100) {
+        clearInterval(t); t = null;
+        setTimeout(() => {
+          btn.disabled = false; fill.style.width = '100%'; txt.textContent = 'Jugando';
+          sub.textContent = 'Tocá para cerrar el juego';
+          clock = true;
+        }, 600);
+      }
+    }, 260);
+  });
+</script>
+</body>
+</html>

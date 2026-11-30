@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infernales — web, opción B (registro en vivo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="landing-shared.css">
+<style>
+  .head { background: var(--carbon); }
+  .head .logo { color: var(--text); }
+  .head nav { color: var(--text); }
+  .hero { padding: 64px 0 84px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 52px; align-items: center; }
+  .hero h1 { font-size: clamp(54px, 7.4vw, 108px); font-weight: 900; line-height: .86; color: var(--lana); }
+  .hero .sub { margin-top: 24px; font-size: 20px; line-height: 1.45; color: var(--mu); }
+  .hero .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .hero .ley { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14.5px; color: var(--mu); }
+  .hero .ley b { color: var(--text); font-weight: 600; }
+
+  /* Terminal: el momento memorable */
+  .reg { background: var(--carbon); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .reg-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: var(--s1); border-bottom: 1px solid var(--line); font-weight: 600; }
+  .reg-body { padding: 16px 18px; min-height: 318px; display: grid; align-content: start; gap: 7px; font: 400 13.5px/1.4 var(--f-mono); }
+  .reg-body div { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; white-space: nowrap; animation: entra .3s ease-out; }
+  .reg-body span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .reg .ok { color: var(--ok); }
+  .reg .bad { color: var(--poncho-hi); font-weight: 500; }
+  .reg-bar { height: 6px; background: var(--s2); }
+  .reg-bar i { display: block; height: 100%; width: 0; background: var(--poncho); transition: width .5s linear; }
+  .reg-foot { display: flex; justify-content: space-between; padding: 10px 18px; background: var(--s1); font: 400 13px var(--f-mono); color: var(--muted); }
+
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } .hero { padding: 40px 0 56px; } }
+</style>
+</head>
+<body>
+<div class="aviso">Vista previa de diseño. Infernales todavía está en desarrollo.</div>
+
+<header class="head">
+  <div class="wrap top">
+    <a class="logo" href="#"><img src="logo.svg" alt="">Infernales</a>
+    <nav aria-label="Principal"><a href="#que-hace">Qué hace</a><a href="#verificar">Verificalo</a><a href="#preguntas">Preguntas</a><a class="keep" href="https://github.com/" rel="noopener">Código</a></nav>
+  </div>
+  <div class="franja"></div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Cada archivo que baja, a la vista.</h1>
+        <p class="sub">Infernales es un launcher de Minecraft de código abierto. Descarga solo de los servidores de Mojang, comprueba cada archivo y te muestra el registro completo, sin esconder nada.</p>
+        <div class="acts">
+          <a class="btn btn--rojo" href="#descargar">Descargar para Windows</a>
+          <a class="btn btn--linea" href="https://github.com/" rel="noopener">Ver el código</a>
+        </div>
+        <div class="ley"><span><b>GPL-3.0</b> código abierto</span><span><b>Sin telemetría</b></span><span><b>Sin publicidad</b></span></div>
+      </div>
+      <div class="reg" role="img" aria-label="Ejemplo del registro de red mientras se instala una versión">
+        <div class="reg-top"><span>Registro de red</span><span class="mono muted">Survival 1.21.4</span></div>
+        <div class="reg-body" id="reg"></div>
+        <div class="reg-bar"><i id="regbar"></i></div>
+        <div class="reg-foot"><span id="regn">0 de 3062 archivos</span><span class="ok" id="regok">Verificando</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="que-hace" style="background:var(--cd)">
+    <div class="wrap">
+      <h2 class="titulo">Qué hace y qué no hace</h2>
+      <div class="dos">
+        <div class="si"><h3>Qué hace</h3><ul>
+          <li>Descarga el juego de los servidores oficiales de Mojang.</li>
+          <li>Comprueba el hash de cada archivo antes de usarlo.</li>
+          <li>Instala el Java que pide cada versión.</li>
+          <li>Te deja jugar con un nombre o con tu cuenta Microsoft.</li>
+        </ul></div>
+        <div class="no"><h3>Qué no hace</h3><ul>
+          <li>No incluye ni redistribuye el juego.</li>
+          <li>No muestra publicidad ni instala programas de terceros.</li>
+          <li>No envía datos tuyos: no tiene telemetría.</li>
+          <li>No entra a servidores premium sin cuenta premium.</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="verificar">
+    <div class="wrap">
+      <h2 class="titulo">Verificalo vos</h2>
+      <p class="intro">Cada versión se compila en GitHub y publica su hash. Comprobar que lo que bajaste es lo mismo lleva un minuto.</p>
+      <div class="verif">
+        <ol class="pasos">
+          <li><b>Bajá el instalador</b> desde la página de la versión en GitHub.</li>
+          <li><b>Calculá su hash</b> con el comando de la derecha.</li>
+          <li><b>Compará</b> con el de la página. Si no coinciden, no lo abras.</li>
+        </ol>
+        <div class="term"><pre><span class="c"># PowerShell</span>
+Get-FileHash .\Infernales-0.1.0-setup.exe -Algorithm SHA256
+
+<span class="c"># Resultado de ejemplo. El real está en la página de la versión.</span>
+<span class="h">3B7E…C91A</span>  Infernales-0.1.0-setup.exe</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="origen" id="nombre">
+    <div class="wrap in">
+      <h2>Por qué se llama Infernales</h2>
+      <div>
+        <p>Los Infernales de Güemes fueron los gauchos que, bajo el mando de Martín Miguel de Güemes, defendieron la frontera norte durante la guerra de la Independencia. Se los recuerda por sus ponchos rojos.</p>
+        <p>Este launcher nace en Salta y lleva su nombre como homenaje.</p>
+      </div>
+    </div>
+    <div class="franja"></div>
+  </section>
+
+  <section id="preguntas">
+    <div class="wrap">
+      <h2 class="titulo" style="margin-bottom:36px">Preguntas</h2>
+      <details><summary>¿Puedo entrar a Hypixel?</summary><p>No con una cuenta sin conexión. Hypixel y otros servidores premium verifican la cuenta con Mojang. Con tu cuenta Microsoft, sí.</p></details>
+      <details><summary>¿Mandan mis datos a algún lado?</summary><p>No. Infernales no tiene telemetría, y el registro de red de la app muestra todo lo que descarga.</p></details>
+      <details><summary>¿Qué pasa con la licencia del juego?</summary><p>Minecraft es de Mojang y se vende. Infernales no lo incluye ni lo redistribuye, y no modifica la verificación de ningún servidor. Si podés, comprá el juego.</p></details>
+    </div>
+  </section>
+
+  <section id="descargar" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="titulo">Descargar</h2>
+      <p class="intro">Versión 0.1 para Windows 10 y 11. Gratis y de código abierto.</p>
+      <p style="margin-top:26px"><a class="btn btn--rojo" href="#">Descargar para Windows</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="franja"></div>
+  <div class="wrap">
+    <div class="fgrid"><a class="logo" href="#"><img src="logo.svg" alt="">Infernales</a><div><a href="https://github.com/" rel="noopener">Código en GitHub</a> · <a href="#verificar">Cómo verificar una versión</a></div></div>
+    <p class="legal">Infernales no está afiliado a Mojang AB ni a Microsoft. Minecraft es una marca de Mojang AB. Este proyecto no incluye ni distribuye archivos del juego: todo se descarga de los servidores oficiales en tu computadora.</p>
+  </div>
+</footer>
+
+<script>
+  /* El registro se escribe solo, una línea por vez, y vuelve a empezar */
+  (function () {
+    const L = [
+      ['piston-meta.mojang.com/version_manifest_v2.json', '200'],
+      ['piston-meta.mojang.com/…/1.21.4.json', 'sha1 ok'],
+      ['piston-data.mojang.com/…/client.jar', 'sha1 ok'],
+      ['libraries.minecraft.net/org/lwjgl/lwjgl-3.3.3.jar', 'sha1 ok'],
+      ['tracker.ejemplo.com/collect', 'bloqueado'],
+      ['resources.download.minecraft.net/3f/3f8a1c2e90b7…', 'sha1 ok'],
+      ['meta.fabricmc.net/v2/versions/loader/1.21.4', '200'],
+      ['maven.fabricmc.net/…/fabric-loader-0.16.9.jar', 'sha1 ok'],
+      ['resources.download.minecraft.net/a1/a17be30c55e2…', 'sha1 ok'],
+      ['libraries.minecraft.net/com/mojang/brigadier-1.3.10.jar', 'sha1 ok'],
+      ['cdn.modrinth.com/…/sodium-fabric.jar', 'sha512 ok'],
+      ['piston-data.mojang.com/…/java-runtime-21/java.exe', 'sha1 ok']
+    ];
+    const box = document.getElementById('reg'), bar = document.getElementById('regbar');
+    const n = document.getElementById('regn'), okEl = document.getElementById('regok');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, sec = 11 * 3600 + 4 * 60 + 11;
+    const hh = s => [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map(x => String(x).padStart(2, '0')).join(':');
+    function add() {
+      const [path, st] = L[i % L.length];
+      const d = document.createElement('div');
+      const cls = st === 'bloqueado' ? 'bad' : 'ok';
+      d.innerHTML = '<span class="muted">' + hh(sec) + '</span><span>' + path + '</span><span class="' + cls + '">' + st + '</span>';
+      if (reduce) d.style.animation = 'none';
+      box.appendChild(d);
+      while (box.children.length > 10) box.removeChild(box.firstChild);
+      sec += 1; i++;
+      const p = Math.min(100, (i % (L.length + 1)) / L.length * 100);
+      bar.style.width = p + '%';
+      n.textContent = Math.round(3062 * p / 100) + ' de 3062 archivos';
+      okEl.textContent = p >= 100 ? 'Todos verificados' : 'Verificando';
+    }
+    if (reduce) { for (let k = 0; k < L.length; k++) add(); bar.style.width = '100%'; n.textContent = '3062 de 3062 archivos'; okEl.textContent = 'Todos verificados'; return; }
+    add(); setInterval(add, 800);
+  })();
+</script>
+</body>
+</html>
