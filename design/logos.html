@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Infernales — borradores de logo</title>
+<title>Infernales — logos y mascota</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -14,67 +14,128 @@
   header { background: var(--poncho); color: var(--lana); }
   header .wrap { padding: 30px 0 26px; }
   h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: clamp(40px, 6vw, 72px); line-height: .9; }
-  header p { margin: 8px 0 0; max-width: 64ch; opacity: .92; }
+  header p { margin: 8px 0 0; max-width: 66ch; opacity: .92; }
   h2 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: 40px; line-height: 1; }
-  section { padding: 38px 0; border-bottom: 1px solid var(--line); }
+  .group { margin: 0; padding: 34px 0 0; font-family: var(--f-display); font-weight: 900; font-size: 24px; color: var(--poncho-hi); }
+  section { padding: 24px 0 36px; border-bottom: 1px solid var(--line); }
   .desc { margin: 6px 0 20px; color: var(--muted); max-width: 72ch; }
   .row { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 16px; align-items: stretch; }
-  .tile { border-radius: 10px; display: grid; place-items: center; padding: 26px; min-height: 280px; }
-  .tile img { width: min(100%, 260px); height: auto; max-height: 240px; }
+  .tile { border-radius: 10px; display: grid; place-items: center; padding: 26px; min-height: 260px; }
+  .tile img { width: min(100%, 240px); height: auto; max-height: 220px; }
   .tile--light { background: var(--lana); }
   .tile--dark { background: var(--carbon); }
   .sizes { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; align-content: center; }
-  .sizes .line { display: flex; align-items: flex-end; gap: 18px; padding: 12px 14px; border-radius: 6px; }
+  .sizes .line { display: flex; align-items: flex-end; gap: 18px; padding: 12px 14px; border-radius: 6px; overflow: hidden; }
   .sizes .l { background: var(--lana); }
   .sizes .d { background: var(--carbon); }
   .sizes small { display: block; color: var(--muted); font-size: 12px; text-align: center; margin-top: 4px; }
   .sizes figure { margin: 0; }
   .sizes img { display: block; }
   .tag { display: inline-block; padding: 2px 9px; border-radius: 3px; background: rgba(200,32,42,.2); color: var(--poncho-hi); font-size: 12.5px; font-weight: 700; vertical-align: middle; margin-left: 8px; }
-  @media (max-width: 960px) { .row { grid-template-columns: 1fr; } }
+  .lockup { display: inline-flex; align-items: center; gap: .18em; font-family: var(--f-display); font-weight: 900; line-height: 1; white-space: nowrap; }
+  .lockup img { height: 1.25em; width: auto; max-height: none; }
+  .tile .lockup { font-size: 64px; }
+  .tile .lockup img { width: auto; max-height: none; }
+  .lockup--red { color: var(--poncho); }
+  .lockup--bone { color: var(--lana); }
+  @media (max-width: 960px) { .row { grid-template-columns: 1fr; } .tile .lockup { font-size: 48px; } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>Borradores de logo</h1>
-    <p>El gorro rojo de Los Infernales de Güemes armado con cubos, en 3D isométrico como el logo actual. Cada opción se ve sobre fondo claro y oscuro, y en tamaños chicos para probar si se entiende.</p>
+    <h1>Logos y mascota</h1>
+    <p>La S4 queda guardada. Debajo, ejemplos planos para comparar: la misma idea del gorro y la cabeza, pero dibujada con formas simples en lugar de cubos en 3D.</p>
   </div>
   <div class="franja"></div>
 </header>
 
 <main class="wrap">
-  <section data-logo="logo.svg">
-    <h2>Actual <span class="tag">referencia</span></h2>
-    <p class="desc">El cubo de poncho con la franja. Es la base sobre la que se construyen las demás.</p>
+  <h3 class="group">Cabeza con gorro corto</h3>
+  <section data-logo="logo-lab/s4-head-voxel-short.svg">
+    <h2>S4 corta <span class="tag">nueva</span></h2>
+    <p class="desc">La cabeza de bloque con el gorro de tres escalones y la punta caída más corta. Queda más compacta y se apoya mejor sobre la cabeza.</p>
   </section>
-  <section data-logo="logo-lab/a-cap.svg">
-    <h2>A · Solo el gorro</h2>
-    <p class="desc">El gorro rojo alto, con la punta caída y la borla, la franja dorada y el ribete blanco de la base. Es el ícono más directo, pero pierde el resto del uniforme.</p>
+  <section data-logo="logo-lab/flat-head-short.svg">
+    <h2>F2 corta <span class="tag">nueva</span></h2>
+    <p class="desc">La cabeza plana con el gorro al 62 % de su altura. Es la más compacta, pero con el gorro corto y la borla se parece bastante a un gorro de Papá Noel. La versión en 3D se aleja más de eso por los escalones.</p>
   </section>
-  <section data-logo="logo-lab/b-uniform.svg">
-    <h2>B · Gorro y uniforme</h2>
-    <p class="desc">El gorro sobre la chaqueta roja con la fila de botones dorados y la faja blanca. Cuenta al soldado completo.</p>
+
+  <h3 class="group">Guardada (la larga)</h3>
+  <section data-logo="logo-lab/s4-head-voxel.svg">
+    <h2>S4 · Cabeza con gorro <span class="tag">guardada</span></h2>
+    <p class="desc">La cabeza de bloque con dos ojos y el gorro escalonado, en 3D. Es la que gustó; queda guardada mientras comparamos.</p>
   </section>
-  <section data-logo="logo-lab/c-cube.svg">
-    <h2>C · El cubo con gorro</h2>
-    <p class="desc">El cubo del logo actual, con la franja del poncho, ahora con el gorro puesto. Conserva lo que ya tenemos y se lee como un bloque de juego.</p>
+
+  <h3 class="group">Ejemplos planos</h3>
+  <section data-logo="logo-lab/logo-flat.svg">
+    <h2>F1 · Gorro</h2>
+    <p class="desc">Una sola silueta roja con la borla más oscura. Es lo más simple y se dibuja de memoria. Pesa menos de 300 bytes.</p>
+  </section>
+  <section data-logo="logo-lab/flat-head.svg">
+    <h2>F2 · Cabeza con gorro</h2>
+    <p class="desc">La S4 en plano: una cara cuadrada con dos ojos y el gorro. Mantiene el personaje, con muchos menos detalles.</p>
+  </section>
+  <section data-logo="logo-lab/flat-badge.svg">
+    <h2>F3 · Emblema</h2>
+    <p class="desc">El gorro en color lana sobre un círculo rojo. Funciona muy bien como sello, avatar redondo y favicon.</p>
+  </section>
+  <section data-lockup>
+    <h2>F4 · Con el nombre</h2>
+    <p class="desc">El gorro junto a la palabra Infernales en la tipografía de la marca. Es el formato para la cabecera de la web y la app. En producción el texto se convierte a curvas.</p>
+  </section>
+  <section data-logo="logo-lab/flat-mono-dark.svg" data-logo-alt="logo-lab/flat-mono-light.svg">
+    <h2>F5 · Un solo color</h2>
+    <p class="desc">El gorro en un único tono, oscuro sobre claro y claro sobre oscuro. Sirve para sellos, bordado, estampado y cualquier impresión de una tinta.</p>
+  </section>
+  <section data-logo="logo-lab/flat-cube.svg">
+    <h2>F6 · Cubo con gorro</h2>
+    <p class="desc">El cubo de poncho con la franja, plano, con el gorro apoyado arriba. Es el puente con el logo que ya teníamos.</p>
+  </section>
+
+  <h3 class="group">Pixel</h3>
+  <section data-logo="logo-lab/logo-pixel.svg">
+    <h2>P1 · Gorro pixel</h2>
+    <p class="desc">La misma silueta en pixel art plano, con un borde claro a la izquierda y uno oscuro a la derecha.</p>
+  </section>
+  <section data-logo="logo-lab/icon-pixel-dark.svg" data-logo-alt="logo-lab/icon-pixel-light.svg">
+    <h2>P2 · Ícono de la app</h2>
+    <p class="desc">El gorro pixel sobre un cuadrado de esquinas redondeadas, en versión oscura y clara.</p>
+  </section>
+
+  <h3 class="group">Mascota</h3>
+  <section data-logo="logo-lab/mascot.svg">
+    <h2>Mascota <span class="tag">se queda</span></h2>
+    <p class="desc">El personaje detallado. Va en las pantallas vacías, la carga, los errores y la web, no como logo.</p>
   </section>
 </main>
 
 <script>
-  /* Arma, para cada sección, el logo en fondo claro y oscuro y la escala de tamaños. */
   const SIZES = [16, 24, 32, 48, 96];
   const strip = (src, cls) => '<div class="line ' + cls + '">' + SIZES.map(s =>
     '<figure><img src="' + src + '" height="' + s + '" alt=""><small>' + s + '</small></figure>').join('') + '</div>';
-  document.querySelectorAll('[data-logo]').forEach(section => {
-    const src = section.dataset.logo;
+  const lockup = (color, size) =>
+    '<span class="lockup lockup--' + color + '" style="font-size:' + size + 'px"><img src="logo-lab/logo-flat.svg" alt="">Infernales</span>';
+
+  document.querySelectorAll('section').forEach(section => {
     const row = document.createElement('div');
     row.className = 'row';
-    row.innerHTML =
-      '<div class="tile tile--light"><img src="' + src + '" alt="Logo sobre fondo claro"></div>' +
-      '<div class="tile tile--dark"><img src="' + src + '" alt="Logo sobre fondo oscuro"></div>' +
-      '<div class="sizes">' + strip(src, 'l') + strip(src, 'd') + '</div>';
+    if (section.hasAttribute('data-lockup')) {
+      /* El nombre va como texto de la página para que use la tipografía de la marca. */
+      const small = [20, 28, 40].map(s => '<figure>' + lockup('red', s) + '<small>' + s + '</small></figure>').join('');
+      const smallDark = [20, 28, 40].map(s => '<figure>' + lockup('bone', s) + '<small>' + s + '</small></figure>').join('');
+      row.innerHTML =
+        '<div class="tile tile--light">' + lockup('red', 64) + '</div>' +
+        '<div class="tile tile--dark">' + lockup('bone', 64) + '</div>' +
+        '<div class="sizes"><div class="line l">' + small + '</div><div class="line d">' + smallDark + '</div></div>';
+    } else {
+      const src = section.dataset.logo;
+      const alt = section.dataset.logoAlt || src;
+      row.innerHTML =
+        '<div class="tile tile--light"><img src="' + src + '" alt="Logo sobre fondo claro"></div>' +
+        '<div class="tile tile--dark"><img src="' + alt + '" alt="Logo sobre fondo oscuro"></div>' +
+        '<div class="sizes">' + strip(src, 'l') + strip(alt, 'd') + '</div>';
+    }
     section.appendChild(row);
   });
 </script>
