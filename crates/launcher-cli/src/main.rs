@@ -4,6 +4,8 @@
 //! prints the result. It contains no business rules.
 
 mod args;
+mod install;
+mod progress_printer;
 
 use std::process::ExitCode;
 
@@ -26,6 +28,11 @@ USAGE:
 COMMANDS:
     versions [--all]    List the available Minecraft versions (releases only by default)
     version <ID>        Resolve a Minecraft version and summarise it for this system
+    install <ID>        Download every file of a Minecraft version, verified
+        --dir <PATH>        Data folder (default: the system's application data folder)
+        --dry-run           Only show how many files and bytes would be downloaded
+        --repair            Check the hash of every file and download the damaged ones
+        --concurrency <N>   Most downloads at once (default: 8)
     help                Show this message
     --version           Show the version of this program
 ";
@@ -43,6 +50,7 @@ async fn main() -> ExitCode {
         }
         Ok(Command::Versions { all }) => list_versions(all).await,
         Ok(Command::ShowVersion { id }) => show_version(&id).await,
+        Ok(Command::Install(command)) => install::run(&command).await,
         Err(error) => {
             eprintln!("error: {}\n\n{HELP}", error.0);
             ExitCode::from(2)
