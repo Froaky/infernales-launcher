@@ -6,5 +6,7 @@
 #![deny(missing_docs)]
 
 pub mod account;
+pub mod integrity;
 pub mod network;
+pub mod relative_path;
 pub mod version;
