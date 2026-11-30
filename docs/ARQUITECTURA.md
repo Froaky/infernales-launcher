@@ -1,0 +1,228 @@
+# Arquitectura
+
+Infernales sigue **arquitectura limpia** (también llamada hexagonal o de puertos y adaptadores). Este documento **reemplaza el resumen** de la sección 6 de `PLANIFICACION.md`.
+
+La idea en una frase: **las reglas del negocio no saben nada de la red, del disco ni de la pantalla.** Eso las hace fáciles de probar, de reutilizar y de mantener livianas.
+
+## 1. La regla de dependencia
+
+Las flechas significan "depende de". **Nunca** apuntan hacia afuera.
+
+```
+        launcher-cli          app/src-tauri            (raíces de composición)
+              │                     │
+              └──────────┬──────────┘
+                         ▼
+                  launcher-infra        (adaptadores: red, disco, SO)
+                         │
+                         ▼
+                   launcher-app         (casos de uso y puertos)
+                         │
+                         ▼
+                  launcher-domain       (reglas puras)
+```
+
+Las falsificaciones de los puertos (por ejemplo `InMemoryVersionCatalog`) viven en `launcher-app`, en el módulo `testing`, que solo se compila para pruebas o con la *feature* `testing`. Los demás crates la activan como `dev-dependency`. No hay un crate `testkit` aparte: crearía una dependencia circular con las pruebas del propio `app`.
+
+La interfaz `app/ui` (Svelte) habla con Tauri únicamente a través de `lib/api`.
+
+## 2. Qué hay en cada crate
+
+| Crate | Capa | Contiene | Puede depender de | No puede depender de |
+|---|---|---|---|---|
+| `launcher-domain` | Reglas | `version`, `instance`, `account` (`PlayerName`), `mods`, `hardware` (`HardwareProfile`, `PcTier`), `tuning` (reglas puras: perfil → recomendaciones), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
+| `launcher-app` | Casos de uso | `usecases/` (instalar versión, lanzar, crear instancia, instalar mods, escanear PC, aplicar y deshacer configuración), `ports/` (traits), `events` (progreso), `testing/` (falsificaciones de los puertos; solo para pruebas). | `launcher-domain` | `reqwest`, `sysinfo`, `tauri`, `std::fs` directo |
+| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `fabric`, `forge`, `modrinth`, `auth_microsoft`, `hardware_probe`, `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
+| `launcher-cli` | Entrega | Comandos de terminal y composición. Sirve de banco de pruebas del núcleo. | Todos | — |
+| `app/src-tauri` | Entrega | Comandos de Tauri **delgados**, DTOs, eventos hacia la UI y composición. | Todos | Lógica de negocio |
+| `app/ui` | Interfaz | Pantallas, estado de la vista, i18n. | Solo `lib/api` para hablar con el núcleo | Rutas del disco, red directa |
+
+Una verificación en CI (`scripts/check-layers`) falla si `domain` o `app` incorporan un crate prohibido.
+
+## 3. Puertos y adaptadores: un ejemplo completo
+
+**Puerto** (en `launcher-app`): describe lo que el caso de uso necesita, sin decir cómo.
+
+```rust
+//! Port for fetching files safely.
+
+/// Downloads a file and verifies its integrity.
+pub trait Downloader {
+    /// Downloads `request` to its destination and checks its hash.
+    ///
+    /// # Errors
+    /// [`DownloadError::HashMismatch`] if the content does not match the expected hash.
+    async fn fetch(
+        &self,
+        request: &DownloadRequest,
+        progress: &impl ProgressSink,
+    ) -> Result<(), DownloadError>;
+}
+```
+
+**Caso de uso** (en `launcher-app`): depende del puerto, no de una implementación.
+
+```rust
+pub struct InstallVersion<D, V> {
+    downloader: D,
+    versions: V,
+}
+
+impl<D: Downloader, V: VersionRepository> InstallVersion<D, V> {
+    pub fn new(downloader: D, versions: V) -> Self { Self { downloader, versions } }
+
+    /// Installs every file of a version.
+    pub async fn execute(
+        &self,
+        id: &VersionId,
+        progress: &impl ProgressSink,
+    ) -> Result<InstalledVersion, InstallError> {
+        let plan = self.versions.plan(id).await?;      // what is missing
+        for file in plan.missing_files() {
+            self.downloader.fetch(&file.into(), progress).await?;
+        }
+        Ok(plan.into_installed())
+    }
+}
+```
+
+**Adaptador** (en `launcher-infra`): la implementación real.
+
+```rust
+pub struct HttpDownloader { client: reqwest::Client, allowed: AllowedHosts }
+
+impl Downloader for HttpDownloader {
+    async fn fetch(&self, request: &DownloadRequest, progress: &impl ProgressSink)
+        -> Result<(), DownloadError>
+    {
+        self.allowed.ensure(&request.url)?;   // closed list of domains
+        // stream the body, hash incrementally, write to a temp file, then atomic rename
+    }
+}
+```
+
+**Composición** (en `launcher-cli` y `src-tauri`, el único lugar que conoce las implementaciones):
+
+```rust
+let downloader = HttpDownloader::new(client, AllowedHosts::official());
+let install = InstallVersion::new(downloader, MojangVersions::new(cache));
+```
+
+**Prueba** (sin red ni disco):
+
+```rust
+let install = InstallVersion::new(FakeDownloader::succeeding(), InMemoryVersions::with(fixture_1_21()));
+```
+
+> **Por qué genéricos y no `dyn`:** el despacho estático evita asignaciones, quita la dependencia de `async-trait` y deja el binario más chico. Se usa `dyn` solo donde la implementación se elige en tiempo de ejecución (por ejemplo, el registro de cargadores de mods).
+
+## 4. Errores
+
+- **Un tipo de error por capa**, con `thiserror`. Los adaptadores convierten sus errores técnicos (HTTP, E/S) en errores del puerto en el límite del adaptador.
+- `domain` define errores de valores inválidos; `app` define errores de casos de uso (`InstallError`, `LaunchError`).
+- `src-tauri` convierte cada error en un `UiError { code, params }`. El `code` es una **clave de traducción** (`download.hash_mismatch`) y la UI la traduce. Nunca viaja texto de error en español dentro del núcleo.
+
+## 5. Progreso, eventos y cancelación
+
+- Los casos de uso reportan avance por el puerto `ProgressSink`. Tauri lo implementa emitiendo eventos a la UI; la CLI lo implementa imprimiendo; las pruebas lo implementan acumulando.
+- Toda operación larga recibe un **token de cancelación** y lo respeta en cada iteración.
+- Los eventos son pocos y agrupados (máximo unos 10 por segundo) para no recargar la interfaz.
+
+## 6. Interfaz (`app/ui`)
+
+```
+app/ui/src/
+├─ lib/
+│  ├─ api/            # ÚNICO lugar que llama a Tauri. Usa los tipos generados.
+│  │  └─ generated/   # tipos creados desde Rust con ts-rs. No se editan a mano.
+│  ├─ i18n/           # es.json, en.json
+│  ├─ stores/         # estado compartido mínimo
+│  └─ ui/             # componentes de presentación reutilizables (sin lógica)
+├─ features/          # una carpeta por pantalla
+│  ├─ library/  mods/  servers/  my-pc/  settings/  new-instance/  account/
+│  │   ├─ README.md       # qué es, qué NO es
+│  │   ├─ components/
+│  │   ├─ <feature>.store.ts
+│  │   └─ <feature>.test.ts
+├─ styles/            # tokens.css, global.css
+└─ main.ts
+```
+
+Reglas de la interfaz:
+
+- Los componentes **presentan**; el estado y las reglas viven en los `store` de la feature o en el núcleo.
+- Un componente no supera unas 150 líneas. Si crece, se divide.
+- Estilos con las variables de `tokens.css`. Sin colores sueltos en los componentes.
+- Cero textos fijos: todo pasa por `i18n`.
+- TypeScript en modo estricto, sin `any`.
+
+## 7. Estructura final del repositorio
+
+```
+infernales-launcher/
+├─ AGENTS.md  CLAUDE.md  CONTRIBUTING.md  CHANGELOG.md  SECURITY.md  README.md  LICENSE
+├─ justfile  lefthook.yml  deny.toml  rustfmt.toml  clippy.toml  .editorconfig  Cargo.toml
+├─ crates/
+│  ├─ launcher-domain/    ├─ launcher-app/    ├─ launcher-infra/
+│  └─ launcher-cli/
+├─ app/
+│  ├─ src-tauri/          └─ ui/
+├─ site/                  # página web (Astro)
+├─ recipes/               # recetas de mods y packs sugeridos (JSON, revisables por PR)
+├─ scripts/               # check-layers, medición de tamaño y arranque
+├─ docs/
+│  ├─ PLANIFICACION.md  ARQUITECTURA.md  RENDIMIENTO.md  VERIFICAR-RELEASE.md
+│  └─ decisiones/
+├─ design/                # maquetas HTML: referencia visual
+└─ .github/               # workflows, plantilla de PR, plantillas de issues
+```
+
+## 8. Recetas: dónde va cada cambio
+
+**Agregar un cargador de mods (por ejemplo, Quilt)**
+1. `domain`: nueva variante en `mods::Loader`.
+2. `infra/loaders/quilt.rs`: implementa `ModLoaderInstaller`.
+3. Registrarlo en la raíz de composición.
+4. Pruebas: pasa la batería de contrato de `ModLoaderInstaller` con datos de ejemplo.
+5. Documentar y agregar al `CHANGELOG.md`. **No se toca el módulo de lanzamiento.**
+
+**Agregar una recomendación nueva a "Mi PC"**
+1. `domain/tuning/rules/`: regla pura (perfil → recomendación con su "por qué" como clave de traducción).
+2. Prueba con perfiles de ejemplo (básico, medio, alto, GPU desconocida).
+3. Si requiere escribir una clave nueva de `options.txt`, ampliar el adaptador `infra/options_file`.
+4. Textos en `es.json` y `en.json`.
+
+**Agregar una fuente de mods (por ejemplo, CurseForge)**
+1. Implementar `ModSource` en `infra/`.
+2. Decisión registrada si suma un dominio de red; actualizar `AllowedHosts` y el README.
+
+**Agregar una pantalla**
+1. Carpeta nueva en `ui/src/features/` con su `README.md`.
+2. Solo usa `lib/api`; estilos con tokens; textos en `i18n`.
+3. Si necesita un dato nuevo del núcleo: caso de uso en `app`, comando delgado en `src-tauri`, tipo generado con `ts-rs`.
+
+**Agregar un comando de Tauri**
+1. DTO en `src-tauri/src/dto` con `ts-rs`.
+2. El comando solo convierte datos y llama a un caso de uso.
+3. Permiso mínimo en las *capabilities*.
+
+## 9. Anti-patrones (se rechazan en la revisión)
+
+- Lógica de negocio dentro de un comando de Tauri o de un componente.
+- `domain` o `app` importando `reqwest`, `tokio`, `sysinfo` o `std::fs`.
+- Módulos `utils`, `helpers` o `common`.
+- Estado global o *singletons* ocultos: todo entra por parámetros o por la raíz de composición.
+- Un puerto gigante (`Storage`) en lugar de varios chicos.
+- Duplicar un tipo en Rust y en TypeScript a mano.
+- Escribir una clase de error con un `String`.
+- Hacer red o leer el disco desde una prueba unitaria.
+
+## 10. Pruebas por capa
+
+| Capa | Tipo de prueba | Con qué |
+|---|---|---|
+| `domain` | Unitarias, rápidas, puras | Datos de ejemplo en el propio test |
+| `app` | Unitarias del caso de uso | Falsificaciones de `launcher_app::testing` |
+| `infra` | De integración | Servidor HTTP falso (`wiremock`) y carpetas temporales |
+| Puertos | De contrato | Una batería que corre contra **todas** las implementaciones, incluida la falsa |
+| `ui` | De componentes y de flujo principal | Vitest; Playwright solo para el camino principal |
