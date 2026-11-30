@@ -1539,6 +1539,7 @@ dependencies = [
  "launcher-domain",
  "launcher-infra",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "ts-rs",

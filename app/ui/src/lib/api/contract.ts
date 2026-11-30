@@ -1,0 +1,72 @@
+/**
+ * The contract with the Rust core: every command with its arguments and result, and every
+ * event with its payload. Shapes come from `./generated` (ts-rs); this file only ties each
+ * command and event name to them. It must match `app/src-tauri/src/commands*` and the README
+ * of `src-tauri`.
+ */
+import type { AccountDto } from './generated/AccountDto';
+import type { EventName } from './generated/EventName';
+import type { GameLogEvent } from './generated/GameLogEvent';
+import type { GameStateEvent } from './generated/GameStateEvent';
+import type { InstanceDto } from './generated/InstanceDto';
+import type { InstanceEntryDto } from './generated/InstanceEntryDto';
+import type { InstanceLimitsDto } from './generated/InstanceLimitsDto';
+import type { LogLineDto } from './generated/LogLineDto';
+import type { NewInstanceDto } from './generated/NewInstanceDto';
+import type { OperationFinishedEvent } from './generated/OperationFinishedEvent';
+import type { OperationId } from './generated/OperationId';
+import type { OperationProgressEvent } from './generated/OperationProgressEvent';
+import type { VersionDto } from './generated/VersionDto';
+import type { VersionKindDto } from './generated/VersionKindDto';
+
+/** Arguments and result of every command, keyed by the command name Tauri registers. */
+export interface Commands {
+  list_versions: { args: { kinds: readonly VersionKindDto[] | null }; result: VersionDto[] };
+  instance_limits: { args: Record<string, never>; result: InstanceLimitsDto };
+  list_instances: { args: Record<string, never>; result: InstanceEntryDto[] };
+  create_instance: { args: { request: NewInstanceDto }; result: InstanceDto };
+  delete_instance: {
+    args: { instance_id: string; confirm_deleting_worlds: boolean };
+    result: null;
+  };
+  get_account: { args: Record<string, never>; result: AccountDto | null };
+  set_account: { args: { name: string }; result: AccountDto };
+  install_instance: { args: { instance_id: string }; result: OperationId };
+  play_instance: { args: { instance_id: string }; result: OperationId };
+  cancel_operation: { args: { operation_id: OperationId }; result: null };
+  stop_game: { args: { instance_id: string }; result: null };
+  get_game_log: { args: { instance_id: string }; result: LogLineDto[] };
+}
+
+/** A command name. */
+export type CommandName = keyof Commands;
+
+/** The event names, checked against the ones Rust emits (`EventName`). */
+export const EVENTS = {
+  operationProgress: 'infernales://operation-progress',
+  operationFinished: 'infernales://operation-finished',
+  gameState: 'infernales://game-state',
+  gameLog: 'infernales://game-log',
+} as const satisfies Record<string, EventName>;
+
+/** The payload of every event, keyed by its name. */
+export interface EventPayloads {
+  'infernales://operation-progress': OperationProgressEvent;
+  'infernales://operation-finished': OperationFinishedEvent;
+  'infernales://game-state': GameStateEvent;
+  'infernales://game-log': GameLogEvent;
+}
+
+/** Stops listening to an event. */
+export type Unlisten = () => void;
+
+/**
+ * Something that runs commands and delivers events: the Tauri core, or the in-memory
+ * simulation used to build screens in a plain browser.
+ */
+export interface Backend {
+  /** Runs `command`. Rejects with a `UiError` when the core reports one. */
+  invoke<C extends CommandName>(command: C, args: Commands[C]['args']): Promise<Commands[C]['result']>;
+  /** Calls `handler` with the payload of every `event` until the returned function is called. */
+  listen<E extends EventName>(event: E, handler: (payload: EventPayloads[E]) => void): Promise<Unlisten>;
+}

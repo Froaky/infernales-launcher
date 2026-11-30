@@ -21,6 +21,11 @@ serde = { workspace = true }
 # Only a derive and a trait: it adds almost nothing to the shipped binary.
 ts-rs = { workspace = true }
 
+[dev-dependencies]
+# Justification: checks the JSON shape of DTOs and events in tests (already in the tree
+# through tauri; never in the release binary as a direct dependency).
+serde_json = { workspace = true }
+
 [build-dependencies]
 tauri-build = { workspace = true }
 

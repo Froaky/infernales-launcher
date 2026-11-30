@@ -17,7 +17,8 @@ pub struct UiError {
 }
 
 impl UiError {
-    fn plain(code: &str) -> Self {
+    /// An error without placeholders.
+    pub(crate) fn plain(code: &str) -> Self {
         Self {
             code: code.to_owned(),
             params: BTreeMap::new(),

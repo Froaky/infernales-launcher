@@ -26,7 +26,20 @@ fn main() -> ExitCode {
             app.manage(VersionLister::new(catalog));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::list_versions])
+        .invoke_handler(tauri::generate_handler![
+            commands::list_versions,
+            commands::instances::instance_limits,
+            commands::instances::list_instances,
+            commands::instances::create_instance,
+            commands::instances::delete_instance,
+            commands::account::get_account,
+            commands::account::set_account,
+            commands::operations::install_instance,
+            commands::operations::play_instance,
+            commands::operations::cancel_operation,
+            commands::operations::stop_game,
+            commands::operations::get_game_log,
+        ])
         .run(tauri::generate_context!());
 
     match result {
