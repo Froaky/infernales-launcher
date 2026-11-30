@@ -1,0 +1,21 @@
+[package]
+name = "launcher-infra"
+description = "Adapters that implement the ports of launcher-app: network, disk, system."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+launcher-app = { workspace = true }
+launcher-domain = { workspace = true }
+# Justification: the only HTTP client; rustls avoids shipping OpenSSL.
+reqwest = { workspace = true, features = ["rustls"] }
+# Justification: parsing the Mojang manifest.
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

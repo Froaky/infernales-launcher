@@ -1,0 +1,22 @@
+[package]
+name = "launcher-cli"
+description = "Command-line entry point and composition root of the launcher core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "infernales-cli"
+path = "src/main.rs"
+
+[dependencies]
+launcher-app = { workspace = true }
+launcher-domain = { workspace = true }
+launcher-infra = { workspace = true }
+# Justification: runs the async use cases; the current-thread runtime keeps it light.
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+[lints]
+workspace = true

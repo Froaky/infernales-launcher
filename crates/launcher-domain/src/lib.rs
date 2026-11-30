@@ -1,0 +1,10 @@
+//! Pure business rules of Infernales.
+//!
+//! This crate is the innermost layer: it must not perform I/O, use `async`, read the clock
+//! or depend on any infrastructure crate. See `docs/ARQUITECTURA.md`.
+
+#![deny(missing_docs)]
+
+pub mod account;
+pub mod network;
+pub mod version;

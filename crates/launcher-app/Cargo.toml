@@ -1,0 +1,22 @@
+[package]
+name = "launcher-app"
+description = "Use cases and ports of Infernales. Knows what to do, not how."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Exposes in-memory fakes of every port (`launcher_app::testing`) for tests in other crates.
+testing = []
+
+[dependencies]
+launcher-domain = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+[lints]
+workspace = true
