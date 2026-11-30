@@ -2,7 +2,7 @@
 
 use launcher_domain::launch::LaunchCommand;
 
-use crate::game_log::GameLog;
+use crate::game_log::SharedGameLog;
 use crate::ports::{GameEvent, GameLauncher, GameProcess, ProcessError};
 
 /// Starts `command` with `launcher`.
@@ -15,7 +15,7 @@ pub fn start_game<L: GameLauncher>(
 ) -> Result<RunningGame<L::Process>, ProcessError> {
     Ok(RunningGame {
         process: launcher.start(command)?,
-        log: GameLog::new(),
+        log: SharedGameLog::new(),
     })
 }
 
@@ -23,7 +23,7 @@ pub fn start_game<L: GameLauncher>(
 #[derive(Debug)]
 pub struct RunningGame<P> {
     process: P,
-    log: GameLog,
+    log: SharedGameLog,
 }
 
 impl<P: GameProcess> RunningGame<P> {
@@ -47,9 +47,10 @@ impl<P: GameProcess> RunningGame<P> {
         self.process.kill().await
     }
 
-    /// The last lines the game wrote, at most [`crate::game_log::GAME_LOG_LINES`].
+    /// The last lines the game wrote, at most [`crate::game_log::GAME_LOG_LINES`]. Clone it
+    /// to read the lines from elsewhere while the game runs.
     #[must_use]
-    pub fn log(&self) -> &GameLog {
+    pub fn log(&self) -> &SharedGameLog {
         &self.log
     }
 }
@@ -80,9 +81,9 @@ mod tests {
         }
 
         assert_eq!(exit, Some(ExitStatus { code: Some(0) }));
-        let kept: Vec<(OutputStream, &str)> = game
-            .log()
-            .lines()
+        let lines = game.log().lines();
+        let kept: Vec<(OutputStream, &str)> = lines
+            .iter()
             .map(|line| (line.stream, line.text.as_str()))
             .collect();
         assert_eq!(
