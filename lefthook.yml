@@ -1,0 +1,20 @@
+# Git hooks (AGENTS.md, "Herramientas que lo hacen cumplir"). Install with `lefthook install`.
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.rs"
+      run: cargo fmt --all -- --check
+    layers:
+      glob: "{Cargo.toml,crates/**/Cargo.toml,app/src-tauri/Cargo.toml,scripts/check-layers.mjs}"
+      run: node scripts/check-layers.mjs
+
+commit-msg:
+  commands:
+    no-tool-signatures:
+      run: node scripts/check-commit-message.mjs {1}
+
+pre-push:
+  commands:
+    check:
+      run: just check
