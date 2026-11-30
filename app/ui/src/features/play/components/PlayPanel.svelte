@@ -40,7 +40,9 @@
       oncancel={() => store.cancel(instanceId)}
     />
   {:else if playState.phase === 'running'}
-    <button type="button" class="btn" onclick={() => store.closeGame(instanceId)}>{t('play.close_game')}</button>
+    <button type="button" class="btn" disabled={playState.isClosing} onclick={() => store.closeGame(instanceId)}>
+      {playState.isClosing ? t('play.closing') : t('play.close_game')}
+    </button>
   {:else if playState.phase === 'exited' || playState.phase === 'failed'}
     <PlayResult result={playState} onretry={() => store.play(instanceId)} ondismiss={() => store.dismiss(instanceId)} />
   {/if}

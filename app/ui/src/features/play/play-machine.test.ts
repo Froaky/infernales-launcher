@@ -113,12 +113,25 @@ describe('reducePlay', () => {
     expect(reducePlay(running, { type: 'dismissed' })).toBe(running);
   });
 
+  it('remembers when the player closed the game themself', () => {
+    const state = run([
+      { type: 'game-state', event: { instance_id: INSTANCE, state: 'running', exit_code: null } },
+      { type: 'close-requested' },
+      { type: 'game-state', event: { instance_id: INSTANCE, state: 'exited', exit_code: 1 } },
+    ]);
+    expect(state).toEqual({ phase: 'exited', exitCode: 1, wasClosedByPlayer: true });
+  });
+
+  it('ignores a close request when the game is not running', () => {
+    expect(run([{ type: 'close-requested' }])).toEqual(IDLE);
+  });
+
   it('reports the exit code of a game that ended', () => {
     const state = run([
       { type: 'game-state', event: { instance_id: INSTANCE, state: 'running', exit_code: null } },
       { type: 'game-state', event: { instance_id: INSTANCE, state: 'exited', exit_code: 0 } },
     ]);
-    expect(state).toEqual({ phase: 'exited', exitCode: 0 });
+    expect(state).toEqual({ phase: 'exited', exitCode: 0, wasClosedByPlayer: false });
     expect(canRequestPlay(state)).toBe(true);
   });
 });
@@ -127,9 +140,9 @@ describe('isBusy', () => {
   it('blocks installing and deleting while preparing, launching or running', () => {
     expect(isBusy(run([{ type: 'requested' }]))).toBe(true);
     expect(isBusy({ phase: 'launching' })).toBe(true);
-    expect(isBusy({ phase: 'running' })).toBe(true);
+    expect(isBusy({ phase: 'running', isClosing: false })).toBe(true);
     expect(isBusy(IDLE)).toBe(false);
-    expect(isBusy({ phase: 'exited', exitCode: 0 })).toBe(false);
+    expect(isBusy({ phase: 'exited', exitCode: 0, wasClosedByPlayer: false })).toBe(false);
   });
 });
 

@@ -45,7 +45,7 @@ describe('PlayStore', () => {
     expect(store.stateOf('a').phase).toBe('running');
 
     handlers.game({ instance_id: 'a', state: 'exited', exit_code: 0 });
-    expect(store.stateOf('a')).toEqual({ phase: 'exited', exitCode: 0 });
+    expect(store.stateOf('a')).toEqual({ phase: 'exited', exitCode: 0, wasClosedByPlayer: false });
     expect(store.isBusy('a')).toBe(false);
   });
 

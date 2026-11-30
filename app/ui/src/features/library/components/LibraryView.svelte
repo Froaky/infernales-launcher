@@ -71,7 +71,7 @@
   .skeleton { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; }
   .skeleton li { aspect-ratio: 4 / 5; border-radius: 8px; background: var(--s1); border: 1px solid var(--line); }
   @media (max-width: 1100px) {
-    .library.with-detail { grid-template-columns: 1fr; overflow: auto; }
+    .library.with-detail { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow: auto; }
     .list { overflow: visible; }
   }
 </style>

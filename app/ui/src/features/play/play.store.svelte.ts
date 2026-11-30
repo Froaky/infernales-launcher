@@ -104,6 +104,7 @@ export class PlayStore {
 
   /** Ends the game of `instanceId`. The `exited` event that follows settles the state. */
   async closeGame(instanceId: string): Promise<void> {
+    this.dispatch(instanceId, { type: 'close-requested' });
     try {
       await this.api.stopGame(instanceId);
     } catch {

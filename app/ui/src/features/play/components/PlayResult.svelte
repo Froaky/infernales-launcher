@@ -14,11 +14,12 @@
   /** Zero is how a game normally ends; anything else is worth looking into. */
   const exitMessage = $derived(
     result.phase !== 'exited' ? '' :
+    result.wasClosedByPlayer ? t('play.exit_closed') :
     result.exitCode === null ? t('play.exit_unknown') :
     result.exitCode === 0 ? t('play.exit_ok') :
     t('play.exit_code', { code: result.exitCode }),
   );
-  const isAbnormalExit = $derived(result.phase === 'exited' && result.exitCode !== 0);
+  const isAbnormalExit = $derived(result.phase === 'exited' && !result.wasClosedByPlayer && result.exitCode !== 0);
 </script>
 
 <div class="result">

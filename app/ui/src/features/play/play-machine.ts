@@ -20,8 +20,10 @@ export type PlayState =
     }
   /** The game process was created; waiting for it to report that it runs. */
   | { readonly phase: 'launching' }
-  | { readonly phase: 'running' }
-  | { readonly phase: 'exited'; readonly exitCode: number | null }
+  /** `isClosing`: the player asked to close the game and the core has not confirmed it yet. */
+  | { readonly phase: 'running'; readonly isClosing: boolean }
+  /** `wasClosedByPlayer`: the exit followed the player's own request, so its code is no news. */
+  | { readonly phase: 'exited'; readonly exitCode: number | null; readonly wasClosedByPlayer: boolean }
   | { readonly phase: 'failed'; readonly error: UiError };
 
 /** What can happen to the flow. */
@@ -30,6 +32,7 @@ export type PlayEvent =
   | { readonly type: 'accepted'; readonly operationId: string }
   | { readonly type: 'rejected'; readonly error: UiError }
   | { readonly type: 'cancel-requested' }
+  | { readonly type: 'close-requested' }
   | { readonly type: 'dismissed' }
   | { readonly type: 'progress'; readonly event: OperationProgressEvent }
   | { readonly type: 'finished'; readonly event: OperationFinishedEvent }
@@ -79,6 +82,8 @@ export function reducePlay(state: PlayState, event: PlayEvent): PlayState {
       return state.phase === 'preparing' && state.operationId !== null
         ? { ...state, isCancelling: true }
         : state;
+    case 'close-requested':
+      return state.phase === 'running' ? { phase: 'running', isClosing: true } : state;
     case 'dismissed':
       return state.phase === 'running' || state.phase === 'launching' ? state : IDLE;
     case 'progress':
@@ -119,8 +124,12 @@ function reduceGameState(state: PlayState, event: GameStateEvent): PlayState {
     case 'starting':
       return state;
     case 'running':
-      return { phase: 'running' };
+      return state.phase === 'running' ? state : { phase: 'running', isClosing: false };
     case 'exited':
-      return { phase: 'exited', exitCode: event.exit_code };
+      return {
+        phase: 'exited',
+        exitCode: event.exit_code,
+        wasClosedByPlayer: state.phase === 'running' && state.isClosing,
+      };
   }
 }

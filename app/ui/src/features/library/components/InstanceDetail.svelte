@@ -64,5 +64,8 @@
   .stat dd { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 24px; line-height: 1.1; }
   .stat dt { color: var(--muted); font-size: 13px; }
   .danger { display: grid; gap: 6px; justify-items: start; }
-  @media (max-width: 1100px) { .detail { border-left: 0; border-top: 1px solid var(--line); } }
+  @media (max-width: 1100px) {
+    .detail { border-left: 0; border-top: 1px solid var(--line); min-height: auto; }
+    .body { overflow: visible; }
+  }
 </style>

@@ -32,7 +32,7 @@
 
 <style>
   .poster {
-    position: relative; aspect-ratio: 4 / 5; border: 0; border-radius: 8px; overflow: hidden;
+    position: relative; width: 100%; aspect-ratio: 4 / 5; border: 0; border-radius: 8px; overflow: hidden;
     text-align: left; padding: 0; color: var(--lana); background: var(--c); cursor: pointer;
   }
   .poster::before {

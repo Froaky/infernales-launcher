@@ -154,5 +154,7 @@
   "new_instance.name_label": "Nombre de la instancia",
   "new_instance.name_hint": "Es solo una etiqueta: podés repetirla.",
   "new_instance.memory_label": "Memoria máxima (MB)",
-  "new_instance.memory_hint": "Si lo dejás vacío se usa {default}. Entre {min} y {max} MB."
+  "new_instance.memory_hint": "Si lo dejás vacío se usa {default}. Entre {min} y {max} MB.",
+  "play.exit_closed": "Cerraste el juego.",
+  "play.closing": "Cerrando el juego…"
 }

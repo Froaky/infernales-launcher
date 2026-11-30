@@ -154,5 +154,7 @@
   "new_instance.name_label": "Instance name",
   "new_instance.name_hint": "It is only a label: you can repeat it.",
   "new_instance.memory_label": "Maximum memory (MB)",
-  "new_instance.memory_hint": "If you leave it empty, {default} is used. Between {min} and {max} MB."
+  "new_instance.memory_hint": "If you leave it empty, {default} is used. Between {min} and {max} MB.",
+  "play.exit_closed": "You closed the game.",
+  "play.closing": "Closing the game…"
 }

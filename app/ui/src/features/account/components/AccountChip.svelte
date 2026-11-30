@@ -17,7 +17,7 @@
 
 <style>
   .chip-account {
-    display: flex; align-items: center; gap: 10px; border: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px; white-space: nowrap; border: 1px solid var(--line);
     background: var(--bg); border-radius: 6px; padding: 6px 12px 6px 6px; text-align: left; cursor: pointer;
   }
   .chip-account:hover { border-color: var(--muted); }
