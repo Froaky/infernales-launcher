@@ -1,5 +1,9 @@
 //! Minecraft version identity.
 
+pub mod arguments;
+pub mod details;
+pub mod library;
+pub mod maven;
 pub mod rules;
 
 use std::fmt;
