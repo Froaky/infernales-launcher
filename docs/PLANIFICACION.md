@@ -368,7 +368,7 @@ Agregar Forge, CurseForge o un proveedor de skins = implementar un trait y regis
 ## 8. Seguridad y estrategia de confianza
 
 1. **Allowlist de hosts** (única lista, en código y en README):
-   - `piston-meta.mojang.com`, `piston-data.mojang.com`, `launchermeta.mojang.com`
+   - `piston-meta.mojang.com`, `piston-data.mojang.com`, `launchermeta.mojang.com`, `launcher.mojang.com`
    - `libraries.minecraft.net`, `resources.download.minecraft.net`
    - `meta.fabricmc.net`, `maven.fabricmc.net`
    - `api.modrinth.com`, `cdn.modrinth.com`

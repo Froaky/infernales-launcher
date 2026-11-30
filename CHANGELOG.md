@@ -19,4 +19,5 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Seguridad
 
+- Se suma `launcher.mojang.com` (dominio de Mojang) a la lista cerrada de dominios: las versiones viejas, como la 1.7.10, publican ahí su cliente y su configuración de logging. La coincidencia sigue siendo exacta, sin subdominios (decisión 0006).
 - Las redirecciones HTTP se revisan en cada salto: solo se siguen hacia HTTPS y hacia un dominio de la lista cerrada, con un máximo de 5. Antes se seguían las redirecciones sin revisar el destino, así que un dominio permitido podía mandar al launcher a uno que no lo estaba.

@@ -15,9 +15,11 @@ use std::collections::HashSet;
 use launcher_app::testing::InMemoryVersionSource;
 use launcher_app::usecases::ResolveVersion;
 use launcher_domain::install::plan::{ExpectedHash, FileKind, InstallPlan};
+use launcher_domain::network::AllowedHosts;
 use launcher_domain::version::VersionId;
 use launcher_domain::version::details::ResolvedVersion;
 use launcher_domain::version::rules::Environment;
+use launcher_infra::http::ensure_allowed_url;
 use support::{details, systems};
 
 async fn resolve(ids: &[&str]) -> ResolvedVersion {
@@ -138,4 +140,40 @@ async fn every_destination_is_unique_and_stays_under_the_shared_folder() {
             }
         }
     }
+}
+
+#[tokio::test]
+async fn every_url_of_every_plan_is_https_on_an_allowed_host() {
+    let allowed = AllowedHosts::official();
+    for ids in [
+        &["1.7.10"][..],
+        &["1.20.1"],
+        &["26.3"],
+        &["1.20.1", "fabric-loader-0.20.1-1.20.1"],
+    ] {
+        let version = resolve(ids).await;
+        for system in systems() {
+            for file in plan_for(&version, &system).files() {
+                let checksum = match &file.hash {
+                    ExpectedHash::MavenChecksum { url } => Some(url),
+                    ExpectedHash::Published(_) => None,
+                };
+                for url in std::iter::once(&file.url).chain(checksum) {
+                    assert!(ensure_allowed_url(&allowed, url).is_ok(), "{url}");
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_1_7_10_client_comes_from_launcher_mojang_com() {
+    let version = resolve(&["1.7.10"]).await;
+    let [windows, ..] = systems();
+
+    let plan = plan_for(&version, &windows);
+
+    let client = &plan.files()[0];
+    assert_eq!(client.kind, FileKind::Client);
+    assert!(client.url.starts_with("https://launcher.mojang.com/"));
 }

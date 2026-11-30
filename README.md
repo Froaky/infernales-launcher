@@ -36,6 +36,7 @@ Lista cerrada (`AllowedHosts`); cualquier otro host se rechaza. Agregar uno requ
 | `piston-meta.mojang.com` | Manifiestos de versiones de Minecraft |
 | `piston-data.mojang.com` | Archivos del juego (cliente, assets) |
 | `launchermeta.mojang.com` | Metadatos de versiones |
+| `launcher.mojang.com` | Cliente y configuración de logging de versiones viejas (por ejemplo 1.7.10) |
 | `libraries.minecraft.net` | Bibliotecas del juego |
 | `resources.download.minecraft.net` | Recursos (sonidos, idiomas) |
 | `meta.fabricmc.net` | Metadatos del cargador Fabric |

@@ -8,6 +8,7 @@ const OFFICIAL_HOSTS: &[&str] = &[
     "piston-meta.mojang.com",
     "piston-data.mojang.com",
     "launchermeta.mojang.com",
+    "launcher.mojang.com",
     "libraries.minecraft.net",
     "resources.download.minecraft.net",
     "meta.fabricmc.net",
@@ -64,6 +65,14 @@ mod tests {
     #[test]
     fn allows_the_official_mojang_manifest_host() {
         assert!(AllowedHosts::official().is_allowed("piston-meta.mojang.com"));
+    }
+
+    #[test]
+    fn allows_the_host_of_old_client_jars_but_not_its_subdomains() {
+        let allowed = AllowedHosts::official();
+        assert!(allowed.is_allowed("launcher.mojang.com"));
+        assert!(!allowed.is_allowed("evil.launcher.mojang.com"));
+        assert!(!allowed.is_allowed("launcher.mojang.com.evil.net"));
     }
 
     #[test]
