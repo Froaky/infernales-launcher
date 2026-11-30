@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 pub mod accounts;
+pub mod activity;
 pub mod cancellation;
 mod concurrency;
 pub mod game_log;
