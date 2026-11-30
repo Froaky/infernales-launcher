@@ -26,27 +26,27 @@
   onMount(() => store.load());
 
   const selected = $derived(store.selected);
-  const state = $derived(store.state);
+  const listState = $derived(store.state);
 </script>
 
-<section class={['library', state.status === 'ready' && store.entries.length > 0 && 'with-detail']} aria-labelledby="library-title" aria-busy={state.status === 'loading'}>
+<section class={['library', listState.status === 'ready' && store.entries.length > 0 && 'with-detail']} aria-labelledby="library-title" aria-busy={listState.status === 'loading'}>
   <div class="list">
     <header class="head">
       <h1 id="library-title">{t('library.title')}</h1>
-      {#if state.status === 'ready'}
-        <span class="muted">{t(state.entries.length === 1 ? 'library.count_one' : 'library.count_other', { count: state.entries.length })}</span>
+      {#if listState.status === 'ready'}
+        <span class="muted">{t(listState.entries.length === 1 ? 'library.count_one' : 'library.count_other', { count: listState.entries.length })}</span>
       {/if}
     </header>
 
-    {#if state.status === 'loading'}
+    {#if listState.status === 'loading'}
       <ul class="skeleton" aria-hidden="true">{#each [1, 2, 3, 4] as slot (slot)}<li></li>{/each}</ul>
       <p class="sr-only" role="status">{t('library.loading')}</p>
-    {:else if state.status === 'failed'}
-      <ErrorNotice error={state.error} onretry={() => store.load()} />
-    {:else if state.entries.length === 0}
+    {:else if listState.status === 'failed'}
+      <ErrorNotice error={listState.error} onretry={() => store.load()} />
+    {:else if listState.entries.length === 0}
       <EmptyLibrary {onnew} />
     {:else}
-      <PosterGrid entries={state.entries} selectedId={store.selectedId} onselect={(id) => store.select(id)} {onnew} />
+      <PosterGrid entries={listState.entries} selectedId={store.selectedId} onselect={(id) => store.select(id)} {onnew} />
     {/if}
   </div>
 

@@ -3,22 +3,47 @@
 
   import AccountChip from './features/account/components/AccountChip.svelte';
   import AccountDialog from './features/account/components/AccountDialog.svelte';
-  import VersionsView from './features/versions/components/VersionsView.svelte';
-  import { account } from './composition';
+  import DeleteInstanceDialog from './features/delete-instance/components/DeleteInstanceDialog.svelte';
+  import LibraryView from './features/library/components/LibraryView.svelte';
+  import { entryId } from './features/library/selection';
+  import PlayPanel from './features/play/components/PlayPanel.svelte';
+  import { account, deleteInstance, gameConsole, library, play } from './composition';
+  import type { InstanceEntryDto } from './lib/api';
+  import { t } from './lib/i18n';
   import AppHeader from './lib/ui/AppHeader.svelte';
   import StatusBar from './lib/ui/StatusBar.svelte';
 
-  onMount(() => account.load());
+  onMount(() => {
+    void account.load();
+    void play.start();
+    void gameConsole.start();
+  });
+
+  function requestDelete(entry: InstanceEntryDto): void {
+    const label = entry.status === 'ok' ? entry.instance.name : `${t('library.broken_title')} (${entry.id})`;
+    deleteInstance.request({ id: entryId(entry), label });
+  }
+
+  function deleteBlockedReason(id: string): string | null {
+    return play.isBusy(id) ? t('library.delete_blocked') : null;
+  }
 </script>
 
 <div class="window">
   <AppHeader>
     {#snippet trailing()}<AccountChip store={account} />{/snippet}
   </AppHeader>
-  <main><VersionsView /></main>
+  <main>
+    <LibraryView store={library} onnew={() => {}} ondelete={requestDelete} {deleteBlockedReason}>
+      {#snippet playPanel(instance)}
+        <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
+      {/snippet}
+    </LibraryView>
+  </main>
   <StatusBar />
 </div>
 <AccountDialog store={account} />
+<DeleteInstanceDialog store={deleteInstance} />
 
 <style>
   /* The window cannot be narrower than this; the detail panel moves below before that. */

@@ -107,4 +107,14 @@ describe('PlayStore', () => {
     await store.closeGame('a');
     expect(stopGame).toHaveBeenCalledWith('a');
   });
+
+  it('tells when a game opens, once', async () => {
+    const { api, handlers } = fakeCore();
+    const onGameStarted = vi.fn();
+    const store = new PlayStore(() => {}, api, onGameStarted);
+    await store.start();
+    handlers.game({ instance_id: 'a', state: 'running', exit_code: null });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
+    expect(onGameStarted).toHaveBeenCalledTimes(1);
+  });
 });

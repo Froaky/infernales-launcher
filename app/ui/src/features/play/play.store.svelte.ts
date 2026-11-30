@@ -43,10 +43,12 @@ export class PlayStore {
 
   /**
    * @param askForAccount Opens the account dialog; the given action runs once a name is saved.
+   * @param onGameStarted Runs when a game opens, so the list can show its new "last played".
    */
   constructor(
     private readonly askForAccount: (afterSave: () => void) => void,
     private readonly api: PlayApi = realApi,
+    private readonly onGameStarted: () => void = () => {},
   ) {}
 
   /** The flow state of `instanceId`. */
@@ -115,7 +117,9 @@ export class PlayStore {
   }
 
   private dispatch(instanceId: string, event: PlayEvent): void {
-    const next = reducePlay(this.stateOf(instanceId), event);
+    const previous = this.stateOf(instanceId);
+    const next = reducePlay(previous, event);
     this.states = { ...this.states, [instanceId]: next };
+    if (previous.phase !== 'running' && next.phase === 'running') this.onGameStarted();
   }
 }
