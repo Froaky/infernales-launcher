@@ -6,7 +6,7 @@ Raíz de composición de la app de escritorio. Crate `infernales-app`.
 - `commands.rs` y `commands/`: comandos **delgados**: convierten datos, llaman a un caso de uso y devuelven un DTO.
 - `dto.rs` y `dto/`: las formas que ve la interfaz. De acá se generan los tipos de TypeScript (`ts-rs`) en `ui/src/lib/api/generated/`.
 - `error.rs`: `UiError { code, params }`. El `code` es una clave de traducción (`catalog.unreachable`), nunca texto.
-- `capabilities/default.json`: permisos de la ventana. Está vacío a propósito: no hay plugins.
+- `capabilities/default.json`: permisos de la ventana: solo escuchar y dejar de escuchar eventos (`core:event:allow-listen` y `allow-unlisten`). No hay plugins.
 - `tauri.conf.json`: una sola ventana y CSP estricta (solo recursos propios; sin red desde la interfaz).
 
 ## Contrato con la interfaz
@@ -26,8 +26,8 @@ Todos devuelven el resultado o fallan con un `UiError`.
 | `delete_instance` | `instance_id`, `confirm_deleting_worlds: bool` | `null` | **Borra los mundos.** Sin `true` falla con `instance.confirmation_required`. Funciona también con instancias dañadas. Se rechaza si la instancia tiene una operación o un juego activo. |
 | `get_account` | — | `AccountDto \| null` | `null` hasta que se elige un nombre. |
 | `set_account` | `name` | `AccountDto` | Cuenta sin conexión; el UUID se deriva del nombre. No hay tokens. |
-| `install_instance` | `instance_id` | `OperationId` | Vuelve enseguida. Instala versión, Java y natives. |
-| `play_instance` | `instance_id` | `OperationId` | Vuelve enseguida. Instala lo que falta y abre el juego. |
+| `install_instance` | `instance_id` | `OperationId` | Vuelve enseguida. Instala versión, Java y natives. Falla en el acto con `instance.not_found`, `instance.corrupt`, `operation.already_running` o `game.already_running`. |
+| `play_instance` | `instance_id` | `OperationId` | Vuelve enseguida. Instala lo que falta y abre el juego. Falla en el acto por los mismos motivos que `install_instance`; sin cuenta elegida, la operación empieza y termina `failed` con `account.missing` antes de cualquier etapa. |
 | `cancel_operation` | `operation_id` | `null` | Pide que pare; la operación termina con `cancelled`. |
 | `stop_game` | `instance_id` | `null` | Termina el juego; llega `game-state` con `exited`. |
 | `get_game_log` | `instance_id` | `LogLineDto[]` | Las últimas 5000 líneas del juego de esa instancia en esta sesión, la más vieja primero. |
@@ -39,7 +39,7 @@ Todos devuelven el resultado o fallan con un `UiError`.
 - Una operación es una instalación o un "jugar". La identifica un `OperationId` (texto) que crea el núcleo y devuelve **antes** de empezar, así la interfaz puede filtrar los eventos por id.
 - **Una instancia tiene como máximo una operación activa.** Otra llamada falla con `operation.already_running`. Si el juego de la instancia está abierto, `install_instance` y `play_instance` fallan con `game.already_running`.
 - Cada operación emite `operation-progress` mientras avanza y **un solo** `operation-finished` al final. Después de ese evento, la instancia queda libre.
-- **Qué significa que termine `play_instance`:** emite `game-state` con `starting` y después con `running` cuando el proceso del juego existe, y enseguida `operation-finished` con `completed`. De ahí en adelante, la vida del juego se cuenta **solo** con `game-state` y `game-log`. Si algo falla antes de que el proceso exista, termina con `failed` y su error (y no hay `game-state`).
+- **Qué significa que termine `play_instance`:** emite `game-state` con `starting` y después con `running` cuando el proceso del juego existe, y enseguida `operation-finished` con `completed`. De ahí en adelante, la vida del juego se cuenta **solo** con `game-state` y `game-log`. Si algo falla antes de que el proceso exista, termina con `failed` y su error; no hay `running` ni `exited` (si falló al crear el proceso, llegó un `starting` suelto: la interfaz se guía por `operation-finished`).
 
 ### Eventos
 
