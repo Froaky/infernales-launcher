@@ -163,9 +163,9 @@ pub enum InstanceNameError {
     Reserved,
 }
 
-/// The mod loader of an instance.
+/// The mod loader of an instance. Exhaustive on purpose: a new loader must be handled
+/// wherever instances are read, written or launched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum Loader {
     /// Minecraft without mods.
     Vanilla,
