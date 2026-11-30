@@ -5,6 +5,8 @@
 
 #![deny(missing_docs)]
 
+pub mod download;
+pub mod files;
 pub mod hash;
 pub mod http;
 pub mod mojang;

@@ -1,7 +1,9 @@
 //! Test doubles for the adapters of this crate.
 
 use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use reqwest::Url;
@@ -55,6 +57,16 @@ impl FakeReply {
             status,
             retry_after: None,
             body: FakeContent::Literal(body.to_vec()),
+            is_cut: false,
+        }
+    }
+
+    /// `429 Too Many Requests` asking to wait `seconds`.
+    pub fn rate_limited(seconds: u64) -> Self {
+        Self::Respond {
+            status: 429,
+            retry_after: Some(Duration::from_secs(seconds)),
+            body: FakeContent::Literal(Vec::new()),
             is_cut: false,
         }
     }
@@ -201,5 +213,53 @@ impl ResponseBody for FakeBody {
             (true, false) => Ok(false),
             (true, true) => Err(TransportError::Interrupted),
         })
+    }
+}
+
+/// A folder under the system temporary directory, removed when dropped.
+#[derive(Debug)]
+pub struct TempDir(PathBuf);
+
+impl TempDir {
+    /// Creates a new empty folder, unique within this test run.
+    pub fn new() -> Self {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let path =
+            std::env::temp_dir().join(format!("infernales-test-{}-{unique}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+
+    /// The folder.
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
+    /// Every file under the folder, as paths relative to it with `/` separators, sorted.
+    pub fn files(&self) -> Vec<String> {
+        let mut files = Vec::new();
+        collect_files(&self.0, &self.0, &mut files);
+        files.sort();
+        files
+    }
+}
+
+fn collect_files(root: &Path, folder: &Path, files: &mut Vec<String>) {
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            collect_files(root, &path, files);
+        } else {
+            let relative = path.strip_prefix(root).unwrap();
+            files.push(relative.to_string_lossy().replace('\\', "/"));
+        }
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
     }
 }
