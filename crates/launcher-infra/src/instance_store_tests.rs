@@ -210,3 +210,68 @@ fn deleting_never_leaves_the_instances_folder() {
     assert!(outside.exists());
     assert!(folder.path().join("data/instances").is_dir());
 }
+
+#[test]
+fn adopts_the_game_folder_of_the_first_play_command() {
+    let folder = TempDir::new();
+    let world = folder
+        .path()
+        .join("instances/1.7.10/game/saves/World/level.dat");
+    std::fs::create_dir_all(world.parent().unwrap()).unwrap();
+    std::fs::write(&world, b"world").unwrap();
+    let repository = JsonInstanceRepository::new(folder.path());
+    repository.save(&sample_instance(1)).unwrap();
+
+    let id = InstanceId::from_bits(1);
+    assert_eq!(repository.adopt("1.7.10", &id), Ok(true));
+    assert_eq!(
+        repository.adopt("1.7.10", &id),
+        Ok(false),
+        "nothing left to adopt"
+    );
+
+    assert_eq!(
+        folder.files(),
+        [
+            "instances/0000000000000001/game/saves/World/level.dat",
+            "instances/0000000000000001/instance.json",
+        ]
+    );
+}
+
+#[test]
+fn never_adopts_an_instance_or_a_hostile_name() {
+    let folder = TempDir::new();
+    let repository = JsonInstanceRepository::new(folder.path());
+    let other = folder
+        .path()
+        .join("instances/0000000000000002/game/keep.txt");
+    std::fs::create_dir_all(other.parent().unwrap()).unwrap();
+    std::fs::write(&other, b"keep").unwrap();
+    let id = InstanceId::from_bits(1);
+
+    for name in ["0000000000000002", "..", "a/b", "", "C:x"] {
+        assert_eq!(repository.adopt(name, &id), Ok(false), "{name:?}");
+    }
+    assert!(other.exists());
+}
+
+#[test]
+fn does_not_overwrite_an_existing_game_folder() {
+    let folder = TempDir::new();
+    for path in [
+        "instances/1.7.10/game/old.txt",
+        "instances/0000000000000001/game/new.txt",
+    ] {
+        let file = folder.path().join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, b"x").unwrap();
+    }
+    let repository = JsonInstanceRepository::new(folder.path());
+
+    assert_eq!(
+        repository.adopt("1.7.10", &InstanceId::from_bits(1)),
+        Ok(false)
+    );
+    assert!(folder.path().join("instances/1.7.10/game/old.txt").exists());
+}

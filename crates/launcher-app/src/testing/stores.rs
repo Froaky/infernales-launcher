@@ -10,7 +10,7 @@ use launcher_domain::instance::{Instance, InstanceId, Timestamp};
 use super::store_contract::Damage;
 use crate::ports::{
     AccountStore, AccountStoreError, InstanceEntry, InstanceIds, InstanceRepository,
-    InstanceStoreError, WallClock,
+    InstanceStoreError, LegacyGameFolders, WallClock,
 };
 
 /// The format version a planted "newer" file claims.
@@ -205,5 +205,47 @@ impl SequentialIds {
 impl InstanceIds for SequentialIds {
     fn new_id(&self) -> InstanceId {
         InstanceId::from_bits(self.0.fetch_add(1, Ordering::Relaxed) + 1)
+    }
+}
+
+/// [`LegacyGameFolders`] that knows which legacy folders exist and records what it adopts.
+#[derive(Debug, Default)]
+pub struct RecordingLegacyFolders {
+    present: Mutex<Vec<String>>,
+    adopted: Mutex<Vec<(String, InstanceId)>>,
+}
+
+impl RecordingLegacyFolders {
+    /// Legacy folders named after each of `names`.
+    #[must_use]
+    pub fn with(names: &[&str]) -> Self {
+        Self {
+            present: Mutex::new(names.iter().map(|name| (*name).to_owned()).collect()),
+            adopted: Mutex::default(),
+        }
+    }
+
+    /// The folders adopted so far, with the instance that adopted each one.
+    #[must_use]
+    pub fn adopted(&self) -> Vec<(String, InstanceId)> {
+        self.adopted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+impl LegacyGameFolders for RecordingLegacyFolders {
+    fn adopt(&self, legacy_name: &str, id: &InstanceId) -> Result<bool, InstanceStoreError> {
+        let mut present = self.present.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(position) = present.iter().position(|name| name == legacy_name) else {
+            return Ok(false);
+        };
+        present.remove(position);
+        self.adopted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((legacy_name.to_owned(), id.clone()));
+        Ok(true)
     }
 }

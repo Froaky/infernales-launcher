@@ -21,7 +21,9 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use launcher_app::ports::{InstanceEntry, InstanceRepository, InstanceStoreError};
+use launcher_app::ports::{
+    InstanceEntry, InstanceRepository, InstanceStoreError, LegacyGameFolders,
+};
 use launcher_domain::install::layout;
 use launcher_domain::instance::{Instance, InstanceId, InstanceName, Loader, Timestamp};
 use launcher_domain::launch::Memory;
@@ -208,6 +210,32 @@ impl JsonInstanceRepository {
             Ok(folder) if folder.is_dir() => InstanceStoreError::Corrupt,
             _ => InstanceStoreError::NotFound,
         }
+    }
+}
+
+impl LegacyGameFolders for JsonInstanceRepository {
+    fn adopt(&self, legacy_name: &str, id: &InstanceId) -> Result<bool, InstanceStoreError> {
+        if InstanceId::parse(legacy_name).is_ok() {
+            return Ok(false);
+        }
+        let Ok(legacy) = layout::instance_game(legacy_name) else {
+            return Ok(false);
+        };
+        let legacy = resolve(&self.root, &legacy);
+        let relative =
+            layout::instance_game(id.as_str()).map_err(|_| InstanceStoreError::Corrupt)?;
+        let adopted = resolve(&self.root, &relative);
+        if !legacy.is_dir() || adopted.exists() {
+            return Ok(false);
+        }
+        std::fs::create_dir_all(self.folder(id)?)
+            .and_then(|()| std::fs::rename(&legacy, &adopted))
+            .map_err(|_| InstanceStoreError::Storage)?;
+        // The emptied version folder only held the game folder; a leftover is harmless.
+        if let Some(parent) = legacy.parent() {
+            let _ = std::fs::remove_dir(parent);
+        }
+        Ok(true)
     }
 }
 

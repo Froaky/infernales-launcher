@@ -27,7 +27,8 @@ pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use runtime_files::RecordingRuntimeFiles;
 pub use sleeper::FakeSleeper;
 pub use stores::{
-    FixedWallClock, InMemoryAccountStore, InMemoryInstances, NEWER_SCHEMA, SequentialIds,
+    FixedWallClock, InMemoryAccountStore, InMemoryInstances, NEWER_SCHEMA, RecordingLegacyFolders,
+    SequentialIds,
 };
 pub use version_catalog::InMemoryVersionCatalog;
 pub use version_source::InMemoryVersionSource;
