@@ -1,5 +1,7 @@
 //! Minecraft version identity.
 
+pub mod rules;
+
 use std::fmt;
 
 /// The identifier of a Minecraft version, such as `1.21.4` or `24w10a`.
