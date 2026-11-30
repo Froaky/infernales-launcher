@@ -2,6 +2,7 @@
 
 pub mod arguments;
 pub mod details;
+pub mod inheritance;
 pub mod library;
 pub mod maven;
 pub mod rules;
