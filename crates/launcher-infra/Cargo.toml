@@ -13,7 +13,8 @@ launcher-domain = { workspace = true }
 # Justification: the only HTTP client; rustls avoids shipping OpenSSL.
 reqwest = { workspace = true, features = ["rustls"] }
 # Justification: parsing the Mojang manifest.
-serde = { workspace = true }
+# `std` enables the untagged and flattened shapes of the version files (no extra crates).
+serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 # Justification: checks the SHA-1 that Mojang publishes for every file. Reuses the digest 0.10
 # family already in the dependency tree; see the commit that added it for the measurements.
