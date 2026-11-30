@@ -5,11 +5,13 @@
 
 #![deny(missing_docs)]
 
+pub mod app_paths;
 pub mod download;
 pub mod files;
 pub mod hash;
 pub mod http;
 pub mod mojang;
+pub mod time;
 pub mod transport;
 
 #[cfg(test)]

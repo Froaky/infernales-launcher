@@ -20,10 +20,13 @@ serde_json = { workspace = true }
 # family already in the dependency tree; see the commit that added it for the measurements.
 sha1 = { workspace = true }
 thiserror = { workspace = true }
+# Justification: the waits between download retries. Only the `time` driver; the runtime
+# itself comes from the composition root.
+tokio = { workspace = true, features = ["time"] }
 
 [dev-dependencies]
 launcher-app = { workspace = true, features = ["testing"] }
-tokio = { workspace = true, features = ["rt", "macros"] }
+tokio = { workspace = true, features = ["rt", "macros", "test-util"] }
 
 [lints]
 workspace = true
