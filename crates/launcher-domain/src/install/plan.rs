@@ -29,6 +29,8 @@ pub enum FileKind {
     AssetObject,
     /// The logging configuration.
     LogConfig,
+    /// A file of a Java runtime.
+    RuntimeFile,
 }
 
 /// How the content of a file is checked.

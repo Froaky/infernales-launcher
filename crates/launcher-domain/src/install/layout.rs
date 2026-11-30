@@ -18,6 +18,8 @@ pub const ASSET_OBJECTS: &str = "shared/assets/objects";
 pub const LOG_CONFIGS: &str = "shared/assets/log_configs";
 /// One folder per version, with its client jar.
 pub const VERSIONS: &str = "shared/versions";
+/// One folder per Java runtime component.
+pub const RUNTIMES: &str = "shared/runtimes";
 
 /// Number of hexadecimal digits of the hash used as the folder of an asset object.
 const OBJECT_FOLDER_DIGITS: usize = 2;
@@ -80,6 +82,15 @@ pub fn object_path(hash: Sha1Hex) -> String {
 pub fn log_config(file: &str) -> Result<RelativePath, UnsafeName> {
     let file = segment(file)?;
     under(LOG_CONFIGS, file.as_str())
+}
+
+/// `shared/runtimes/<component>`.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `component` is not a plain folder name.
+pub fn runtime(component: &str) -> Result<RelativePath, UnsafeName> {
+    let component = segment(component)?;
+    under(RUNTIMES, component.as_str())
 }
 
 fn segment(name: &str) -> Result<RelativePath, UnsafeName> {
