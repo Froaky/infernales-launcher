@@ -45,6 +45,27 @@ impl Sha1Hex {
     }
 }
 
+/// Reads a checksum file published next to an artifact in a Maven repository (`.sha1`).
+///
+/// Repositories write either the bare digest or the digest followed by the file name
+/// (`<digest>  <name>`), with any surrounding whitespace; only the first word counts.
+///
+/// # Errors
+/// Returns [`Sha1HexError`] when the first word is not a SHA-1 digest.
+///
+/// # Examples
+///
+/// ```
+/// use launcher_domain::integrity::parse_checksum_file;
+///
+/// let digest = parse_checksum_file("ed5d8789ed29872ea2ef1c348302b0c55e3f3468  a.jar\n");
+/// assert!(digest.is_ok());
+/// ```
+pub fn parse_checksum_file(text: &str) -> Result<Sha1Hex, Sha1HexError> {
+    let first_word = text.split_whitespace().next().ok_or(Sha1HexError)?;
+    Sha1Hex::parse(first_word)
+}
+
 fn hex_value(digit: u8) -> Result<u8, Sha1HexError> {
     match digit {
         b'0'..=b'9' => Ok(digit - b'0'),
@@ -106,5 +127,34 @@ mod tests {
     fn formats_raw_bytes_with_leading_zeros() {
         let hash = Sha1Hex::from_bytes([0x0a; SHA1_LENGTH]);
         assert_eq!(hash.to_string(), "0a".repeat(SHA1_LENGTH));
+    }
+
+    #[test]
+    fn reads_a_checksum_file_with_only_the_digest() {
+        let digest = parse_checksum_file(&format!(
+            "{SAMPLE}
+"
+        ))
+        .unwrap();
+        assert_eq!(digest.to_string(), SAMPLE);
+    }
+
+    #[test]
+    fn reads_a_checksum_file_with_the_file_name() {
+        let digest = parse_checksum_file(&format!(
+            "  {SAMPLE}  fabric-loader.jar
+"
+        ))
+        .unwrap();
+        assert_eq!(digest.to_string(), SAMPLE);
+    }
+
+    #[test]
+    fn rejects_a_checksum_file_without_a_digest() {
+        assert_eq!(parse_checksum_file(""), Err(Sha1HexError));
+        assert_eq!(
+            parse_checksum_file("<html>not found</html>"),
+            Err(Sha1HexError)
+        );
     }
 }

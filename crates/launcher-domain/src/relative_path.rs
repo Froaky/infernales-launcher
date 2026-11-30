@@ -44,6 +44,24 @@ impl RelativePath {
         Ok(Self(raw.to_owned()))
     }
 
+    /// Validates `raw` as a single segment: a file or folder name with no `/`.
+    ///
+    /// # Errors
+    /// Returns [`RelativePathError::NotASingleSegment`] when `raw` has a `/`, or the error of
+    /// [`RelativePath::parse`].
+    pub fn parse_segment(raw: &str) -> Result<Self, RelativePathError> {
+        if raw.contains('/') {
+            return Err(RelativePathError::NotASingleSegment);
+        }
+        Self::parse(raw)
+    }
+
+    /// This path followed by `other`. Two valid relative paths always make a valid one.
+    #[must_use]
+    pub fn join(&self, other: &RelativePath) -> RelativePath {
+        Self(format!("{}/{}", self.0, other.0))
+    }
+
     /// The validated path, with `/` separators.
     #[must_use]
     pub fn as_str(&self) -> &str {
@@ -72,6 +90,9 @@ pub enum RelativePathError {
     /// The path has an empty, `.` or `..` segment.
     #[error("the path has an empty, `.` or `..` segment")]
     InvalidSegment,
+    /// A single name was expected, but the text has a `/`.
+    #[error("the name must not contain a `/`")]
+    NotASingleSegment,
 }
 
 #[cfg(test)]
@@ -122,6 +143,36 @@ mod tests {
         assert_eq!(
             RelativePath::parse("a/"),
             Err(RelativePathError::InvalidSegment)
+        );
+    }
+
+    #[test]
+    fn joins_two_paths() {
+        let base = RelativePath::parse("shared/libraries").unwrap();
+        let file = RelativePath::parse("org/a/1/a-1.jar").unwrap();
+        assert_eq!(
+            base.join(&file).as_str(),
+            "shared/libraries/org/a/1/a-1.jar"
+        );
+    }
+
+    #[test]
+    fn accepts_a_single_segment_and_rejects_nested_or_unsafe_ones() {
+        assert_eq!(
+            RelativePath::parse_segment("1.20.1").unwrap().as_str(),
+            "1.20.1"
+        );
+        assert_eq!(
+            RelativePath::parse_segment("a/b"),
+            Err(RelativePathError::NotASingleSegment)
+        );
+        assert_eq!(
+            RelativePath::parse_segment(".."),
+            Err(RelativePathError::InvalidSegment)
+        );
+        assert_eq!(
+            RelativePath::parse_segment("C:"),
+            Err(RelativePathError::ForbiddenCharacter)
         );
     }
 }
