@@ -14,3 +14,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Verificación que rechaza firmas de herramientas automáticas en commits y PR.
 - Lectura del JSON de cada versión de Minecraft (formato viejo y moderno), evaluación de las reglas por sistema, arquitectura y opciones, y herencia de perfiles como los de Fabric. El JSON se verifica con el SHA-1 que publica Mojang.
 - Comando `infernales-cli version <id>`: muestra la clase principal, la versión de Java, la cantidad de librerías para este sistema y el índice de recursos de una versión.
+
+### Seguridad
+
+- Las redirecciones HTTP se revisan en cada salto: solo se siguen hacia HTTPS y hacia un dominio de la lista cerrada, con un máximo de 5. Antes se seguían las redirecciones sin revisar el destino, así que un dominio permitido podía mandar al launcher a uno que no lo estaba.
