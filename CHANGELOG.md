@@ -19,6 +19,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - Comando `infernales-cli play --user <nombre> --version <id>`: instala lo que falta, baja automáticamente el runtime de Java que pide la versión, prepara los natives y abre el juego con una cuenta sin conexión, mostrando su salida en vivo (Ctrl+C lo cierra). `--memory` fija la memoria máxima, `--print-command` muestra el comando sin lanzarlo (con el token oculto) y `--dry-run` muestra qué bajaría y el comando sin escribir nada.
 - Soporte de las versiones 1.6 a 1.7.2 (assets `virtual`). Las anteriores a 1.6 dan un error claro en lugar de abrirse mal.
+- Pantallas de la app de escritorio: biblioteca de instancias con panel de detalle, asistente de nueva instancia en tres pasos (versiones estables, snapshots y antiguas), cuenta sin conexión, jugar con progreso por etapas y cancelación, consola del juego en vivo y borrado con confirmación. Todo en español e inglés, con teclado y `prefers-reduced-motion`. Por ahora corre contra el backend simulado; el núcleo real de esos comandos todavía no está conectado.
 
 ### Pendiente
 
