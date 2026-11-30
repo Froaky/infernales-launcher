@@ -18,6 +18,24 @@
   --ok: #6FBF73;
   --warn: #E3AE3F;
 
+  /* Washes and overlays built from the colours above */
+  --ok-wash: rgba(111, 191, 115, 0.14);
+  --warn-wash: rgba(227, 174, 63, 0.14);
+  --bad-wash: rgba(229, 67, 74, 0.14);
+  --shade: rgba(0, 0, 0, 0.28);
+  --shade-strong: rgba(23, 19, 20, 0.88);
+  --backdrop: rgba(10, 7, 8, 0.72);
+
+  /* Poster colours: an instance gets one of these, always the same for the same id */
+  --poster-1: #C8202A;
+  --poster-2: #3E6FA3;
+  --poster-3: #5B8A4E;
+  --poster-4: #B07A2A;
+  --poster-5: #7E5BA3;
+  --poster-6: #3E8A6B;
+  --poster-7: #A3503E;
+  --poster-8: #8A6B3E;
+
   --f-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
   --f-body: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
