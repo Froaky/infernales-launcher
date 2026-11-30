@@ -1,7 +1,9 @@
 //! Parsing of the command line into a [`Command`]. Pure, so it is easy to test.
 
+use launcher_domain::version::VersionId;
+
 /// What the user asked the CLI to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     /// Print the usage text.
     Help,
@@ -9,6 +11,8 @@ pub enum Command {
     Version,
     /// List the available game versions. `all` includes snapshots and historical versions.
     Versions { all: bool },
+    /// Resolve one game version and print a summary of it.
+    ShowVersion { id: VersionId },
 }
 
 /// The arguments could not be understood.
@@ -25,6 +29,7 @@ where
         None | Some("help" | "--help" | "-h") => Ok(Command::Help),
         Some("--version" | "-V") => Ok(Command::Version),
         Some("versions") => parse_versions(args),
+        Some("version") => parse_show_version(args),
         Some(other) => Err(UsageError(format!("unknown command `{other}`"))),
     }
 }
@@ -38,6 +43,17 @@ fn parse_versions(args: impl Iterator<Item = String>) -> Result<Command, UsageEr
         }
     }
     Ok(Command::Versions { all })
+}
+
+fn parse_show_version(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
+    let raw = args
+        .next()
+        .ok_or_else(|| UsageError("missing the version id".to_owned()))?;
+    if let Some(extra) = args.next() {
+        return Err(UsageError(format!("unexpected argument `{extra}`")));
+    }
+    let id = VersionId::parse(&raw).map_err(|error| UsageError(error.to_string()))?;
+    Ok(Command::ShowVersion { id })
 }
 
 #[cfg(test)]
@@ -78,6 +94,23 @@ mod tests {
             parse_str(&["versions", "--all"]),
             Ok(Command::Versions { all: true })
         );
+    }
+
+    #[test]
+    fn reads_the_id_of_the_version_to_show() {
+        assert_eq!(
+            parse_str(&["version", "1.20.1"]),
+            Ok(Command::ShowVersion {
+                id: VersionId::parse("1.20.1").unwrap()
+            })
+        );
+    }
+
+    #[test]
+    fn rejects_a_missing_blank_or_repeated_version_id() {
+        assert!(parse_str(&["version"]).is_err());
+        assert!(parse_str(&["version", " "]).is_err());
+        assert!(parse_str(&["version", "1.20.1", "1.21"]).is_err());
     }
 
     #[test]

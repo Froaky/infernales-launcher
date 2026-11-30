@@ -8,11 +8,14 @@ mod args;
 use std::process::ExitCode;
 
 use args::Command;
-use launcher_app::usecases::ListVersions;
+use launcher_app::usecases::{ListVersions, ResolveVersion};
 use launcher_domain::network::AllowedHosts;
-use launcher_domain::version::VersionKind;
+use launcher_domain::version::details::ResolvedVersion;
+use launcher_domain::version::rules::{Arch, Environment, OsName};
+use launcher_domain::version::{VersionId, VersionKind};
+use launcher_infra::hash::RustCryptoSha1;
 use launcher_infra::http::default_client;
-use launcher_infra::mojang::MojangVersionCatalog;
+use launcher_infra::mojang::{MojangVersionCatalog, MojangVersionSource};
 
 const HELP: &str = "\
 Infernales command-line interface
@@ -22,6 +25,7 @@ USAGE:
 
 COMMANDS:
     versions [--all]    List the available Minecraft versions (releases only by default)
+    version <ID>        Resolve a Minecraft version and summarise it for this system
     help                Show this message
     --version           Show the version of this program
 ";
@@ -38,6 +42,7 @@ async fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Ok(Command::Versions { all }) => list_versions(all).await,
+        Ok(Command::ShowVersion { id }) => show_version(&id).await,
         Err(error) => {
             eprintln!("error: {}\n\n{HELP}", error.0);
             ExitCode::from(2)
@@ -74,4 +79,52 @@ async fn list_versions(all: bool) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+async fn show_version(id: &VersionId) -> ExitCode {
+    let Ok(client) = default_client() else {
+        eprintln!("error: the HTTP client could not be initialised");
+        return ExitCode::FAILURE;
+    };
+    let source = MojangVersionSource::new(client, AllowedHosts::official(), RustCryptoSha1);
+
+    match ResolveVersion::new(source).execute(id).await {
+        Ok(version) => {
+            print_summary(&version, &current_environment());
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The system this program runs on. The system version is unknown, so rules that need it
+/// do not apply.
+fn current_environment() -> Environment {
+    Environment::new(
+        OsName::from_rust_target(std::env::consts::OS),
+        Arch::from_name(std::env::consts::ARCH),
+    )
+}
+
+fn print_summary(version: &ResolvedVersion, environment: &Environment) {
+    let asset_index = version
+        .asset_index
+        .as_ref()
+        .map_or("none", |index| index.id.as_str());
+    println!("version      {}", version.id);
+    println!("main class   {}", version.main_class);
+    println!(
+        "java         {} ({})",
+        version.java.major_version, version.java.component
+    );
+    println!(
+        "libraries    {} for {} {}",
+        version.libraries_for(environment).count(),
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
+    println!("asset index  {asset_index}");
 }
