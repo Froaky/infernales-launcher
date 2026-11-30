@@ -102,6 +102,7 @@
     "domains_purpose": "Para qué",
     "domains": [
       { "hosts": "piston-meta.mojang.com · piston-data.mojang.com", "purpose": "Versiones, archivo del juego y Java" },
+      { "hosts": "launchermeta.mojang.com · launcher.mojang.com", "purpose": "Datos y archivos de las versiones más antiguas" },
       { "hosts": "libraries.minecraft.net", "purpose": "Librerías del juego" },
       { "hosts": "resources.download.minecraft.net", "purpose": "Sonidos, texturas e idiomas" },
       { "hosts": "meta.fabricmc.net · maven.fabricmc.net", "purpose": "Instalación de Fabric" },
