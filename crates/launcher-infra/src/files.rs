@@ -8,7 +8,7 @@ use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use launcher_app::ports::{InstalledFiles, RuntimeFiles, StorageError};
+use launcher_app::ports::{FileCopier, InstalledFiles, RuntimeFiles, StorageError};
 use launcher_domain::integrity::Sha1Hex;
 use launcher_domain::java_runtime::RuntimeLink;
 use launcher_domain::relative_path::RelativePath;
@@ -99,6 +99,18 @@ impl RuntimeFiles for LocalFiles {
             Err(_) => return Err(StorageError),
         }
         place_link(&path, link, &self.root).map_err(|_| StorageError)
+    }
+}
+
+impl FileCopier for LocalFiles {
+    fn copy(&self, from: &RelativePath, to: &RelativePath) -> Result<(), StorageError> {
+        let destination = resolve(&self.root, to);
+        if let Some(folder) = destination.parent() {
+            std::fs::create_dir_all(folder).map_err(|_| StorageError)?;
+        }
+        std::fs::copy(resolve(&self.root, from), destination)
+            .map(|_| ())
+            .map_err(|_| StorageError)
     }
 }
 
@@ -208,6 +220,28 @@ mod tests {
         }
         assert_eq!(
             files.mark_executable(&path("rt/bin/missing")),
+            Err(StorageError)
+        );
+    }
+
+    #[test]
+    fn copies_a_file_into_new_folders() {
+        let dir = TempDir::new();
+        let files = LocalFiles::new(dir.path());
+        std::fs::create_dir_all(dir.path().join("objects/bd")).unwrap();
+        std::fs::write(dir.path().join("objects/bd/bdf4"), b"sound").unwrap();
+
+        files
+            .copy(
+                &path("objects/bd/bdf4"),
+                &path("virtual/legacy/sounds/a.ogg"),
+            )
+            .unwrap();
+
+        let copy = std::fs::read(dir.path().join("virtual/legacy/sounds/a.ogg")).unwrap();
+        assert_eq!(copy, b"sound");
+        assert_eq!(
+            files.copy(&path("objects/missing"), &path("x")),
             Err(StorageError)
         );
     }

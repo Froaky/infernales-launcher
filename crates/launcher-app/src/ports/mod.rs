@@ -3,6 +3,7 @@
 mod asset_index_source;
 mod clock;
 mod downloader;
+mod file_copier;
 mod game_process;
 mod installed_files;
 mod java_runtime_source;
@@ -18,6 +19,7 @@ mod version_source;
 pub use asset_index_source::{AssetIndexError, AssetIndexSource};
 pub use clock::Clock;
 pub use downloader::{DownloadError, Downloader};
+pub use file_copier::FileCopier;
 pub use game_process::{
     ExitStatus, GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError,
 };

@@ -28,6 +28,22 @@ pub trait InstalledFiles: Sync {
     ) -> impl Future<Output = Result<Option<Sha1Hex>, StorageError>> + Send;
 }
 
+impl<F: InstalledFiles + ?Sized> InstalledFiles for &F {
+    fn size_of(
+        &self,
+        path: &RelativePath,
+    ) -> impl Future<Output = Result<Option<u64>, StorageError>> + Send {
+        (**self).size_of(path)
+    }
+
+    fn sha1_of(
+        &self,
+        path: &RelativePath,
+    ) -> impl Future<Output = Result<Option<Sha1Hex>, StorageError>> + Send {
+        (**self).sha1_of(path)
+    }
+}
+
 /// The data folder could not be read or written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the data folder could not be read or written")]

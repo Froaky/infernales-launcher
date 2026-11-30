@@ -9,7 +9,9 @@ use launcher_domain::network::AllowedHosts;
 use launcher_domain::relative_path::RelativePath;
 
 use crate::cancellation::CancellationToken;
-use crate::ports::{DownloadError, Downloader, InstalledFiles, Sha1Hasher, StorageError};
+use crate::ports::{
+    DownloadError, Downloader, FileCopier, InstalledFiles, Sha1Hasher, StorageError,
+};
 
 const DIGEST_LENGTH: usize = 20;
 const HTTPS_PREFIX: &str = "https://";
@@ -234,5 +236,13 @@ impl<H: Sha1Hasher + Send + Sync> Downloader for FakeDownloader<H> {
         received: &(dyn Fn(u64) + Sync),
     ) -> impl Future<Output = Result<(), DownloadError>> + Send {
         std::future::ready(self.attempt(file, cancel, received))
+    }
+}
+
+impl<H: Sha1Hasher + Send + Sync> FileCopier for InMemoryDisk<H> {
+    fn copy(&self, from: &RelativePath, to: &RelativePath) -> Result<(), StorageError> {
+        let content = self.read(from).ok_or(StorageError)?;
+        self.write(to, &content);
+        Ok(())
     }
 }

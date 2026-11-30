@@ -31,6 +31,17 @@ pub trait Downloader: Sync {
     ) -> impl Future<Output = Result<(), DownloadError>> + Send;
 }
 
+impl<D: Downloader + ?Sized> Downloader for &D {
+    fn fetch(
+        &self,
+        file: &PlannedFile,
+        cancel: &CancellationToken,
+        received: &(dyn Fn(u64) + Sync),
+    ) -> impl Future<Output = Result<(), DownloadError>> + Send {
+        (**self).fetch(file, cancel, received)
+    }
+}
+
 /// Why a file could not be downloaded.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DownloadError {

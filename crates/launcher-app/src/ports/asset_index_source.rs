@@ -22,6 +22,15 @@ pub trait AssetIndexSource: Sync {
     ) -> impl Future<Output = Result<AssetIndex, AssetIndexError>> + Send;
 }
 
+impl<A: AssetIndexSource + ?Sized> AssetIndexSource for &A {
+    fn fetch(
+        &self,
+        file: &PlannedFile,
+    ) -> impl Future<Output = Result<AssetIndex, AssetIndexError>> + Send {
+        (**self).fetch(file)
+    }
+}
+
 /// Why an asset index could not be read.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AssetIndexError {
