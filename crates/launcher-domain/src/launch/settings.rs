@@ -33,6 +33,12 @@ impl Memory {
         })
     }
 
+    /// The maximum memory, in megabytes.
+    #[must_use]
+    pub const fn maximum_mb(&self) -> u32 {
+        self.maximum_mb
+    }
+
     /// The JVM arguments: `-Xmx<max>M` and `-Xms<min>M`.
     #[must_use]
     pub fn jvm_arguments(&self) -> [String; 2] {
