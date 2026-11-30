@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-only"
+publish = false
+
+# Every external dependency must be justified (see docs/RENDIMIENTO.md, section 7).
+# Always use `default-features = false` and enable only the features that are needed.
+[workspace.dependencies]
+launcher-domain = { path = "crates/launcher-domain" }
+launcher-app = { path = "crates/launcher-app" }
+launcher-infra = { path = "crates/launcher-infra" }
+
+thiserror = "2"
+serde = { version = "1", default-features = false, features = ["derive"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+tokio = { version = "1", default-features = false }
+reqwest = { version = "0.13", default-features = false }
+
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Rules from AGENTS.md section 4: no panics outside tests.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+# Pedantic rules that add noise without adding clarity.
+module_name_repetitions = "allow"
+
+# Size-first release profile (see docs/RENDIMIENTO.md, section 2).
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+incremental = false
