@@ -5,9 +5,10 @@
   import AccountDialog from './features/account/components/AccountDialog.svelte';
   import DeleteInstanceDialog from './features/delete-instance/components/DeleteInstanceDialog.svelte';
   import LibraryView from './features/library/components/LibraryView.svelte';
+  import NewInstanceDialog from './features/new-instance/components/NewInstanceDialog.svelte';
   import { entryId } from './features/library/selection';
   import PlayPanel from './features/play/components/PlayPanel.svelte';
-  import { account, deleteInstance, gameConsole, library, play } from './composition';
+  import { account, deleteInstance, gameConsole, library, newInstance, play } from './composition';
   import type { InstanceEntryDto } from './lib/api';
   import { t } from './lib/i18n';
   import AppHeader from './lib/ui/AppHeader.svelte';
@@ -34,7 +35,7 @@
     {#snippet trailing()}<AccountChip store={account} />{/snippet}
   </AppHeader>
   <main>
-    <LibraryView store={library} onnew={() => {}} ondelete={requestDelete} {deleteBlockedReason}>
+    <LibraryView store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}>
       {#snippet playPanel(instance)}
         <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
       {/snippet}
@@ -44,6 +45,7 @@
 </div>
 <AccountDialog store={account} />
 <DeleteInstanceDialog store={deleteInstance} />
+<NewInstanceDialog store={newInstance} />
 
 <style>
   /* The window cannot be narrower than this; the detail panel moves below before that. */

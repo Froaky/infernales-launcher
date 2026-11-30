@@ -6,7 +6,9 @@ import { AccountStore } from './features/account/account.store.svelte';
 import { DeleteInstanceStore } from './features/delete-instance/delete-instance.store.svelte';
 import { GameConsoleStore } from './features/game-console/game-console.store.svelte';
 import { LibraryStore } from './features/library/library.store.svelte';
+import { NewInstanceStore } from './features/new-instance/new-instance.store.svelte';
 import { PlayStore } from './features/play/play.store.svelte';
+import { t } from './lib/i18n';
 
 /** The offline account and its dialog. */
 export const account = new AccountStore();
@@ -28,4 +30,10 @@ export const play = new PlayStore(
 export const deleteInstance = new DeleteInstanceStore(
   (instanceId) => play.isBusy(instanceId),
   () => void library.refresh(),
+);
+
+/** The new instance wizard; the new instance is selected in the library when it is created. */
+export const newInstance = new NewInstanceStore(
+  () => t('new_instance.default_name'),
+  (instance) => void library.refresh(instance.id),
 );
