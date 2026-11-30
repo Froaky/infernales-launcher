@@ -67,7 +67,7 @@ export class PlayStore {
     this.isListening = true;
     await Promise.all([
       this.api.onOperationProgress((event) => this.dispatch(event.instance_id, { type: 'progress', event })),
-      this.api.onOperationFinished((event) => this.dispatch(event.instance_id, { type: 'finished', event })),
+      this.api.onOperationFinished((event) => this.finish(event)),
       this.api.onGameState((event) => this.dispatch(event.instance_id, { type: 'game-state', event })),
     ]);
   }
@@ -87,6 +87,17 @@ export class PlayStore {
         return;
       }
       this.dispatch(instanceId, { type: 'rejected', error });
+    }
+  }
+
+  // Without an account the core accepts the play and then ends it at once with `account.missing`.
+  private finish(event: OperationFinishedEvent): void {
+    const id = event.instance_id;
+    const wasWaiting = this.stateOf(id).phase === 'preparing';
+    this.dispatch(id, { type: 'finished', event });
+    if (wasWaiting && event.outcome === 'failed' && event.error?.code === MISSING_ACCOUNT) {
+      this.dispatch(id, { type: 'dismissed' });
+      this.askForAccount(() => void this.play(id));
     }
   }
 

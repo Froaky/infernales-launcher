@@ -117,4 +117,26 @@ describe('PlayStore', () => {
     handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
     expect(onGameStarted).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for an account when the core ends the play with account.missing', async () => {
+    const { api, handlers } = fakeCore();
+    let continueAfterSave: () => void = () => {};
+    const store = new PlayStore((afterSave) => { continueAfterSave = afterSave; }, api);
+    await store.start();
+    await store.play('a');
+    handlers.finished({
+      operation_id: 'op-1', instance_id: 'a', outcome: 'failed',
+      error: { code: 'account.missing', params: {} },
+    });
+    expect(store.stateOf('a').phase).toBe('idle');
+    continueAfterSave();
+    await vi.waitFor(() => expect(store.stateOf('a').phase).toBe('preparing'));
+  });
+
+  it('shows the error when playing a damaged instance is refused', async () => {
+    const { api } = fakeCore({ playInstance: async () => { throw new ApiError('instance.corrupt'); } });
+    const store = new PlayStore(() => {}, api);
+    await store.play('a');
+    expect(store.stateOf('a')).toMatchObject({ phase: 'failed', error: { code: 'instance.corrupt' } });
+  });
 });
