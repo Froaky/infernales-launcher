@@ -5,6 +5,7 @@
 
 mod args;
 mod install;
+mod play;
 mod progress_printer;
 
 use std::process::ExitCode;
@@ -33,6 +34,13 @@ COMMANDS:
         --dry-run           Only show how many files and bytes would be downloaded
         --repair            Check the hash of every file and download the damaged ones
         --concurrency <N>   Most downloads at once (default: 8)
+    play --user <NAME> --version <ID>
+                        Install what is missing and start the game without a Microsoft
+                        account, showing its output (Ctrl+C ends the game)
+        --dir <PATH>        Data folder (default: the system's application data folder)
+        --memory <MB>       Maximum memory for the game (default: 2048)
+        --print-command     Install, then show the command instead of starting the game
+        --dry-run           Only show what would be downloaded and the command
     help                Show this message
     --version           Show the version of this program
 ";
@@ -51,6 +59,7 @@ async fn main() -> ExitCode {
         Ok(Command::Versions { all }) => list_versions(all).await,
         Ok(Command::ShowVersion { id }) => show_version(&id).await,
         Ok(Command::Install(command)) => install::run(&command).await,
+        Ok(Command::Play(command)) => play::run(&command).await,
         Err(error) => {
             eprintln!("error: {}\n\n{HELP}", error.0);
             ExitCode::from(2)

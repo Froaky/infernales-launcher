@@ -104,3 +104,82 @@ fn rejects_incomplete_or_wrong_install_commands() {
     assert!(parse_str(&["install", "26.3", "1.20.1"]).is_err());
     assert!(parse_str(&["install", "26.3", "--fast"]).is_err());
 }
+
+fn play(args: &[&str]) -> PlayCommand {
+    match parse_str(args) {
+        Ok(Command::Play(command)) => command,
+        other => panic!("not a play command: {other:?}"),
+    }
+}
+
+#[test]
+fn plays_with_the_defaults() {
+    let command = play(&["play", "--user", "Steve", "--version", "1.12.2"]);
+
+    assert_eq!(command.user.as_str(), "Steve");
+    assert_eq!(command.id, VersionId::parse("1.12.2").unwrap());
+    assert_eq!(command.dir, None);
+    assert_eq!(command.memory, Memory::default());
+    assert_eq!(command.action, PlayAction::Launch);
+}
+
+#[test]
+fn understands_every_play_option_in_any_order() {
+    let command = play(&[
+        "play",
+        "--print-command",
+        "--memory",
+        "4096",
+        "--version",
+        "26.3",
+        "--dir",
+        "C:/tmp/h3",
+        "--user",
+        "Alex",
+    ]);
+
+    assert_eq!(command.memory, Memory::with_maximum(4096).unwrap());
+    assert_eq!(command.dir, Some(PathBuf::from("C:/tmp/h3")));
+    assert_eq!(command.action, PlayAction::PrintCommand);
+}
+
+#[test]
+fn a_dry_run_wins_over_printing_the_command() {
+    let args = ["play", "--user", "Alex", "--version", "26.3"];
+    let both = [&args[..], &["--dry-run", "--print-command"]].concat();
+    assert_eq!(play(&both).action, PlayAction::DryRun);
+    let reversed = [&args[..], &["--print-command", "--dry-run"]].concat();
+    assert_eq!(play(&reversed).action, PlayAction::DryRun);
+}
+
+#[test]
+fn rejects_incomplete_or_wrong_play_commands() {
+    assert!(parse_str(&["play", "--version", "26.3"]).is_err());
+    assert!(parse_str(&["play", "--user", "Steve"]).is_err());
+    assert!(parse_str(&["play", "--user", "no spaces", "--version", "26.3"]).is_err());
+    assert!(
+        parse_str(&[
+            "play",
+            "--user",
+            "Steve",
+            "--version",
+            "26.3",
+            "--memory",
+            "100"
+        ])
+        .is_err()
+    );
+    assert!(
+        parse_str(&[
+            "play",
+            "--user",
+            "Steve",
+            "--version",
+            "26.3",
+            "--memory",
+            "x"
+        ])
+        .is_err()
+    );
+    assert!(parse_str(&["play", "--user", "Steve", "--version", "26.3", "extra"]).is_err());
+}

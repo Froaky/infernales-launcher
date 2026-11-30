@@ -16,7 +16,8 @@ launcher-app = { workspace = true }
 launcher-domain = { workspace = true }
 launcher-infra = { workspace = true }
 # Justification: runs the async use cases; the current-thread runtime keeps it light.
-tokio = { workspace = true, features = ["rt", "macros"] }
+# `signal` lets Ctrl+C end the game, which runs without a console of its own.
+tokio = { workspace = true, features = ["rt", "macros", "signal"] }
 
 [lints]
 workspace = true

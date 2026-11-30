@@ -4,6 +4,8 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
 use launcher_app::usecases::{DEFAULT_CONCURRENCY, Verification};
+use launcher_domain::account::PlayerName;
+use launcher_domain::launch::Memory;
 use launcher_domain::version::VersionId;
 
 /// What the user asked the CLI to do.
@@ -19,6 +21,35 @@ pub enum Command {
     ShowVersion { id: VersionId },
     /// Install the files of one game version.
     Install(InstallCommand),
+    /// Install what is missing and start the game.
+    Play(PlayCommand),
+}
+
+/// What `play` should do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayCommand {
+    /// Who plays, without a Microsoft account.
+    pub user: PlayerName,
+    /// The version to play.
+    pub id: VersionId,
+    /// The data folder; the system's standard one when absent.
+    pub dir: Option<PathBuf>,
+    /// Memory for the game.
+    pub memory: Memory,
+    /// Whether to start the game or only show its command.
+    pub action: PlayAction,
+}
+
+/// What `play` does in the end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayAction {
+    /// Install what is missing and start the game.
+    Launch,
+    /// Install what is missing and print the command, without starting it
+    /// (`--print-command`).
+    PrintCommand,
+    /// Print what would be downloaded and the command, writing nothing (`--dry-run`).
+    DryRun,
 }
 
 /// What `install` should do.
@@ -79,6 +110,7 @@ where
         Some("versions") => parse_versions(args),
         Some("version") => parse_show_version(args),
         Some("install") => parse_install(args),
+        Some("play") => parse_play(args),
         Some(other) => Err(UsageError(format!("unknown command `{other}`"))),
     }
 }
@@ -125,6 +157,48 @@ fn parse_install(mut args: impl Iterator<Item = String>) -> Result<Command, Usag
     }
     let id = id.ok_or_else(|| UsageError("missing the version id".to_owned()))?;
     Ok(Command::Install(InstallCommand { id, options }))
+}
+
+fn parse_play(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
+    let (mut user, mut id, mut dir) = (None, None, None);
+    let mut memory = Memory::default();
+    let mut action = PlayAction::Launch;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--user" => user = Some(parse_user(args.next())?),
+            "--version" => id = Some(parse_version_id("--version", args.next())?),
+            "--dir" => dir = Some(PathBuf::from(value_of("--dir", args.next())?)),
+            "--memory" => memory = parse_memory(args.next())?,
+            "--print-command" if action == PlayAction::Launch => {
+                action = PlayAction::PrintCommand;
+            }
+            "--print-command" => {}
+            "--dry-run" => action = PlayAction::DryRun,
+            other => return Err(UsageError(format!("unexpected argument `{other}`"))),
+        }
+    }
+    Ok(Command::Play(PlayCommand {
+        user: user.ok_or_else(|| UsageError("missing `--user <name>`".to_owned()))?,
+        id: id.ok_or_else(|| UsageError("missing `--version <id>`".to_owned()))?,
+        dir,
+        memory,
+        action,
+    }))
+}
+
+fn parse_user(value: Option<String>) -> Result<PlayerName, UsageError> {
+    PlayerName::parse(&value_of("--user", value)?).map_err(|error| UsageError(error.to_string()))
+}
+
+fn parse_version_id(option: &str, value: Option<String>) -> Result<VersionId, UsageError> {
+    VersionId::parse(&value_of(option, value)?).map_err(|error| UsageError(error.to_string()))
+}
+
+fn parse_memory(value: Option<String>) -> Result<Memory, UsageError> {
+    let megabytes = value_of("--memory", value)?
+        .parse()
+        .map_err(|_| UsageError("`--memory` must be a whole number of megabytes".to_owned()))?;
+    Memory::with_maximum(megabytes).map_err(|error| UsageError(error.to_string()))
 }
 
 fn value_of(option: &str, value: Option<String>) -> Result<String, UsageError> {
