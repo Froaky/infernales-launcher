@@ -10,6 +10,7 @@
 pub mod cancellation;
 pub mod ports;
 pub mod progress;
+pub mod retry;
 pub mod usecases;
 
 #[cfg(any(test, feature = "testing"))]

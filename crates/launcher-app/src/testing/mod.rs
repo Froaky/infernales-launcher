@@ -6,11 +6,13 @@
 pub mod contract;
 mod downloads;
 mod progress;
+mod sleeper;
 mod version_catalog;
 mod version_source;
 
 pub use downloads::{FakeDownloader, FakeSha1, InMemoryDisk};
 pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
+pub use sleeper::FakeSleeper;
 pub use version_catalog::InMemoryVersionCatalog;
 pub use version_source::InMemoryVersionSource;
 

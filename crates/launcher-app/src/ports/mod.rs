@@ -5,6 +5,7 @@ mod downloader;
 mod installed_files;
 mod progress_sink;
 mod sha1_hasher;
+mod sleeper;
 mod version_catalog;
 mod version_source;
 
@@ -13,5 +14,6 @@ pub use downloader::{DownloadError, Downloader};
 pub use installed_files::{InstalledFiles, StorageError};
 pub use progress_sink::{ProgressEvent, ProgressSink};
 pub use sha1_hasher::Sha1Hasher;
+pub use sleeper::Sleeper;
 pub use version_catalog::{CatalogError, VersionCatalog};
 pub use version_source::{VersionSource, VersionSourceError};
