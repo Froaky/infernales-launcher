@@ -279,9 +279,36 @@ infernales-launcher/
 
 **Límites conocidos:**
 
-- No se extraen natives, no se arma `assets/virtual` (índices legacy) ni se baja Java: es H3.
+- Los natives, los assets `virtual` y Java se resuelven al lanzar (sección 13), no al instalar.
 - El índice de assets se lee al planificar (en memoria, sin escribir) y se vuelve a bajar como archivo la primera vez que se instala: unos cientos de KB extra una sola vez.
-- Un perfil que hereda (Fabric) guarda el cliente en `versions/<id del perfil>/`; compartirlo con la versión base queda para H3.
+- Un perfil que hereda (Fabric) guarda el cliente en `versions/<id del perfil>/`; compartirlo con la versión base queda pendiente.
 - La escritura usa `std::fs` desde código `async`: son escrituras de 64 KB a la caché del sistema, más baratas que el salto a un hilo de `tokio::fs`. No se hace `fsync` por archivo.
 - Dos instalaciones a la vez en la misma carpeta pueden pisarse el `.part` de un mismo archivo; no hay bloqueo entre procesos.
 
+## 13. Lanzamiento (H3)
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Cuenta sin conexión | `domain/account.rs`, `app/accounts.rs` | `OfflineAccount`: UUID versión 3 del MD5 de `OfflinePlayer:<nombre>` (el mismo que calculan el juego y los servidores sin conexión), token `0` y tipo `legacy`. El MD5 entra por el puerto `Md5Hasher` (`infra/hash.rs`, crate `md-5`). |
+| Runtime de Java | `domain/java_runtime.rs` y `java_runtime/listing.rs`, `app/usecases/install_runtime.rs`, `infra/mojang/runtime.rs` | Elige la plataforma (`windows-x64`, `mac-os-arm64`…; en ARM cae a x64 si no hay runtime propio, como el oficial), lee `all.json` y el manifiesto del componente (verificado por SHA-1 y tamaño), y baja los archivos `raw` con el mismo `Downloader` a `shared/runtimes/<componente>/`. Carpetas, permisos de ejecución y enlaces van por el puerto `RuntimeFiles` (en Windows un enlace es una copia). Decisión [0007](decisiones/0007-runtime-java-sin-comprimir.md). |
+| Natives | `domain/launch/natives.rs`, puerto `NativesExtractor`, `infra/natives.rs` | Hasta 1.18 se desempaquetan los jars con clasificador de este sistema en `shared/versions/<id>/natives`, sin lo de `extract.exclude`. Desde 1.19 son librerías comunes en el classpath y LWJGL las desempaqueta solo: la carpeta queda vacía. |
+| Assets legacy | `domain/install/assets.rs`, `domain/launch/command.rs`, `app/usecases/launch_game.rs` | Un índice `virtual` (el `legacy` de 1.6 a 1.7.2) se copia por nombre a `shared/assets/virtual/<índice>` (puerto `FileCopier`) y `${game_assets}` apunta ahí. Un índice `map_to_resources` (antes de 1.6) da `UnsupportedAssets` antes de bajar nada. |
+| Comando | `domain/launch/` | `build_launch_command`, función pura: argumentos de JVM de la versión (o los por defecto si no fija el classpath), `-Xmx`/`-Xms`, logging, clase principal y argumentos de juego, con las reglas y *features* del sistema. Rutas como texto del sistema (`HostPath`), separador de classpath por sistema. |
+| Proceso | puerto `GameLauncher`, `infra/process.rs`, `app/usecases/start_game.rs`, `app/game_log.rs` | Lanza con `tokio::process`, argumentos en arreglo, sin consola en Windows (`CREATE_NO_WINDOW`), lee la salida línea por línea y guarda las últimas 5.000 en `GameLog`. |
+| Caso de uso | `app/usecases/launch_game.rs` | `preview` (no escribe) y `prepare`: arma el comando primero, instala versión y runtime, extrae natives, copia assets `virtual` y devuelve el comando. |
+| CLI | `cli/play.rs` | `infernales-cli play --user <nombre> --version <id> [--dir] [--memory <MB>] [--print-command] [--dry-run]`. La carpeta del juego es `instances/<versión>/game`. |
+
+**Variables del comando.** Se sustituyen todas las que usan los JSON reales: `auth_player_name`, `auth_uuid` (32 dígitos sin guiones), `auth_access_token` y `auth_session` (secretas), `auth_xuid` y `clientid` (vacías sin cuenta Microsoft), `user_type`, `user_properties` (`{}`), `version_name`, `version_type` (`release`), `game_directory`, `assets_root`, `game_assets`, `assets_index_name`, `natives_directory`, `library_directory`, `classpath`, `classpath_separator`, `launcher_name`, `launcher_version`, `resolution_width/height` (solo con resolución) y `path` (solo en el argumento de logging). **Un `${nombre}` sin valor es el error `MissingVariable`**: nunca llega texto roto al juego. Los argumentos con el token se muestran como `<hidden>`.
+
+**Seguridad de la extracción.** Cada nombre de entrada pasa por `entry_action`, que usa `RelativePath`: `..`, rutas absolutas, letras de unidad y barras invertidas rechazan **todo** el archivo, igual que una entrada que sea un enlace. Se desempaqueta en `<natives>.part` y solo reemplaza a la carpeta final si todo salió bien. Topes: 64 MB por entrada y 256 MB por archivo.
+
+**Proceso y memoria.** Cada línea se corta a 16 KB; el `GameLog` guarda las últimas 5.000 líneas en un búfer circular. Terminar el proceso es idempotente; después de la salida, `next_event` repite el mismo código.
+
+**Límites conocidos:**
+
+- La versión del sistema no se conoce, así que el par `-Dos.name=Windows 10 -Dos.version=10.0` de las versiones 1.13 a 1.18 no se agrega (solo afecta a cómo LWJGL nombra el sistema en esas versiones).
+- Los argumentos de JVM extra del launcher oficial (G1 y afines) no se agregan: solo `-Xmx` y `-Xms`.
+- Linux y macOS se prueban con los fixtures y en CI, pero no se lanzó el juego de verdad en esos sistemas.
+- Dos juegos de la misma versión a la vez: el segundo no puede reemplazar la carpeta de natives que el primero tiene abierta en Windows.
+- Si el juego deja procesos hijos que heredan su salida, matar el juego no cierra la salida hasta que terminen.
+- El runtime instalado no guarda su versión: si Mojang publica uno nuevo, los archivos cambiados se vuelven a bajar y los que ya no están quedan en disco.
