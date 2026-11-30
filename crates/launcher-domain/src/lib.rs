@@ -9,6 +9,7 @@ pub mod account;
 pub mod install;
 pub mod integrity;
 pub mod java_runtime;
+pub mod launch;
 pub mod network;
 pub mod relative_path;
 pub mod version;

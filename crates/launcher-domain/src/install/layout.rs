@@ -20,6 +20,14 @@ pub const LOG_CONFIGS: &str = "shared/assets/log_configs";
 pub const VERSIONS: &str = "shared/versions";
 /// One folder per Java runtime component.
 pub const RUNTIMES: &str = "shared/runtimes";
+/// Every asset: indexes, objects and logging configurations.
+pub const ASSETS: &str = "shared/assets";
+/// One folder per instance.
+pub const INSTANCES: &str = "instances";
+/// Name of the folder of a version where its native libraries are extracted.
+const NATIVES_FOLDER: &str = "natives";
+/// Name of the folder of an instance where the game keeps its own files.
+const GAME_FOLDER: &str = "game";
 
 /// Number of hexadecimal digits of the hash used as the folder of an asset object.
 const OBJECT_FOLDER_DIGITS: usize = 2;
@@ -93,6 +101,44 @@ pub fn runtime(component: &str) -> Result<RelativePath, UnsafeName> {
     under(RUNTIMES, component.as_str())
 }
 
+/// `shared/assets`, the `--assetsDir` of every version that is not legacy.
+///
+/// # Errors
+/// Never in practice: the path is a constant.
+pub fn assets_root() -> Result<RelativePath, UnsafeName> {
+    constant(ASSETS)
+}
+
+/// `shared/libraries`.
+///
+/// # Errors
+/// Never in practice: the path is a constant.
+pub fn libraries_root() -> Result<RelativePath, UnsafeName> {
+    constant(LIBRARIES)
+}
+
+/// `shared/versions/<id>/natives`, where the native libraries of a version are extracted.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `id` is not a plain folder name.
+pub fn natives(id: &VersionId) -> Result<RelativePath, UnsafeName> {
+    let id = segment(id.as_str())?;
+    under(VERSIONS, &format!("{id}/{NATIVES_FOLDER}"))
+}
+
+/// `instances/<name>/game`, the game folder of an instance (`docs/PLANIFICACION.md` 6.5).
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_game(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{GAME_FOLDER}"))
+}
+
+fn constant(path: &str) -> Result<RelativePath, UnsafeName> {
+    RelativePath::parse(path).map_err(|_| unsafe_name(path))
+}
+
 fn segment(name: &str) -> Result<RelativePath, UnsafeName> {
     RelativePath::parse_segment(name).map_err(|_| unsafe_name(name))
 }
@@ -155,6 +201,25 @@ mod tests {
             log_config("client-1.12.xml").unwrap().as_str(),
             "shared/assets/log_configs/client-1.12.xml"
         );
+    }
+
+    #[test]
+    fn places_natives_runtimes_and_instances() {
+        let id = VersionId::parse("1.12.2").unwrap();
+        assert_eq!(
+            natives(&id).unwrap().as_str(),
+            "shared/versions/1.12.2/natives"
+        );
+        assert_eq!(
+            runtime("jre-legacy").unwrap().as_str(),
+            "shared/runtimes/jre-legacy"
+        );
+        assert_eq!(
+            instance_game("Survival").unwrap().as_str(),
+            "instances/Survival/game"
+        );
+        assert!(instance_game("../x").is_err());
+        assert!(natives(&VersionId::parse("a/b").unwrap()).is_err());
     }
 
     #[test]
