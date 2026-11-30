@@ -1,0 +1,110 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '../../lib/api';
+import type { GameStateEvent, OperationFinishedEvent, OperationProgressEvent } from '../../lib/api';
+import { PlayStore, type PlayApi } from './play.store.svelte';
+
+/** A fake core: records the handlers so a test can send events to the store. */
+function fakeCore(overrides: Partial<PlayApi> = {}) {
+  const handlers = {
+    progress: (_: OperationProgressEvent) => {},
+    finished: (_: OperationFinishedEvent) => {},
+    game: (_: GameStateEvent) => {},
+  };
+  const api: PlayApi = {
+    playInstance: async () => 'op-1',
+    cancelOperation: async () => {},
+    stopGame: async () => {},
+    onOperationProgress: async (handler) => { handlers.progress = handler; return () => {}; },
+    onOperationFinished: async (handler) => { handlers.finished = handler; return () => {}; },
+    onGameState: async (handler) => { handlers.game = handler; return () => {}; },
+    ...overrides,
+  };
+  return { api, handlers };
+}
+
+const progressEvent: OperationProgressEvent = {
+  operation_id: 'op-1', instance_id: 'a', stage: 'downloading_java',
+  files_done: 1, files_total: 2, bytes_done: 10, bytes_total: 20, current: 'x',
+};
+
+describe('PlayStore', () => {
+  it('follows a play from the first byte to the running game', async () => {
+    const { api, handlers } = fakeCore();
+    const store = new PlayStore(() => {}, api);
+    await store.start();
+    await store.play('a');
+    expect(store.stateOf('a')).toMatchObject({ phase: 'preparing', operationId: 'op-1' });
+
+    handlers.progress(progressEvent);
+    expect(store.stateOf('a')).toMatchObject({ progress: { stage: 'downloading_java' } });
+    expect(store.isBusy('a')).toBe(true);
+
+    handlers.game({ instance_id: 'a', state: 'running', exit_code: null });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
+    expect(store.stateOf('a').phase).toBe('running');
+
+    handlers.game({ instance_id: 'a', state: 'exited', exit_code: 0 });
+    expect(store.stateOf('a')).toEqual({ phase: 'exited', exitCode: 0 });
+    expect(store.isBusy('a')).toBe(false);
+  });
+
+  it('keeps the state of each instance apart', async () => {
+    const { api, handlers } = fakeCore();
+    const store = new PlayStore(() => {}, api);
+    await store.start();
+    await store.play('a');
+    handlers.progress({ ...progressEvent, instance_id: 'b', operation_id: 'op-9' });
+    expect(store.stateOf('b').phase).toBe('idle');
+  });
+
+  it('asks for an account when it is missing and plays again once it is saved', async () => {
+    const playInstance = vi.fn()
+      .mockRejectedValueOnce(new ApiError('account.missing'))
+      .mockResolvedValueOnce('op-2');
+    const { api } = fakeCore({ playInstance });
+    let continueAfterSave: () => void = () => {};
+    const store = new PlayStore((afterSave) => { continueAfterSave = afterSave; }, api);
+
+    await store.play('a');
+    expect(store.stateOf('a').phase).toBe('idle');
+
+    continueAfterSave();
+    await vi.waitFor(() => expect(store.stateOf('a')).toMatchObject({ phase: 'preparing', operationId: 'op-2' }));
+    expect(playInstance).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the error when the core rejects the request', async () => {
+    const { api } = fakeCore({ playInstance: async () => { throw new ApiError('game.already_running'); } });
+    const store = new PlayStore(() => {}, api);
+    await store.play('a');
+    expect(store.stateOf('a')).toMatchObject({ phase: 'failed', error: { code: 'game.already_running' } });
+  });
+
+  it('does not start a second play while one is in progress', async () => {
+    const playInstance = vi.fn(async () => 'op-1');
+    const { api } = fakeCore({ playInstance });
+    const store = new PlayStore(() => {}, api);
+    await store.play('a');
+    await store.play('a');
+    expect(playInstance).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the running operation by its id', async () => {
+    const cancelOperation = vi.fn(async () => {});
+    const { api } = fakeCore({ cancelOperation });
+    const store = new PlayStore(() => {}, api);
+    await store.play('a');
+    await store.cancel('a');
+    expect(cancelOperation).toHaveBeenCalledWith('op-1');
+    expect(store.stateOf('a')).toMatchObject({ isCancelling: true });
+  });
+
+  it('stops the game through the core', async () => {
+    const stopGame = vi.fn(async () => {});
+    const { api } = fakeCore({ stopGame });
+    const store = new PlayStore(() => {}, api);
+    await store.closeGame('a');
+    expect(stopGame).toHaveBeenCalledWith('a');
+  });
+});
