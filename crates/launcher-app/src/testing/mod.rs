@@ -1,10 +1,37 @@
-//! In-memory fakes of the ports, for tests.
+//! In-memory fakes of the ports, and the contract tests every implementation must pass.
 //!
 //! Only compiled for this crate's own tests or when the `testing` feature is enabled, so they
 //! never reach a release build.
 
+pub mod contract;
+mod downloads;
+mod progress;
 mod version_catalog;
 mod version_source;
 
+pub use downloads::{FakeDownloader, FakeSha1, InMemoryDisk};
+pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use version_catalog::InMemoryVersionCatalog;
 pub use version_source::InMemoryVersionSource;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_fake_downloader_honours_the_downloader_contract() {
+        contract::check_downloader_contract(&FakeSha1, |served| {
+            let disk = InMemoryDisk::new(FakeSha1);
+            let downloader = served.iter().fold(
+                FakeDownloader::new(disk.clone()),
+                |downloader, (url, content)| downloader.serve(url, content),
+            );
+            contract::Subject {
+                downloader,
+                files: disk,
+                keep_alive: (),
+            }
+        })
+        .await;
+    }
+}

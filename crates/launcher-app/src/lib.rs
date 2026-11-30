@@ -7,7 +7,9 @@
 
 #![deny(missing_docs)]
 
+pub mod cancellation;
 pub mod ports;
+pub mod progress;
 pub mod usecases;
 
 #[cfg(any(test, feature = "testing"))]
