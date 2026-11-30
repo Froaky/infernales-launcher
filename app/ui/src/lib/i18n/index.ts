@@ -24,3 +24,8 @@ export function t(key: string, params: Params = {}): string {
     String(params[name] ?? placeholder),
   );
 }
+
+/** Whether the current language has a translation for `key`. */
+export function hasTranslation(key: string): boolean {
+  return key in DICTIONARIES[currentLocale];
+}
