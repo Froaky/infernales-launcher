@@ -4,6 +4,10 @@
 //! publishes each component per platform as a manifest of files, folders and links. The
 //! runtime is installed under `shared/runtimes/<component>/`, shared by every instance.
 
+mod listing;
+
+pub use listing::{RuntimeListing, RuntimeRelease};
+
 use crate::install::layout::{self, UnsafeName};
 use crate::install::plan::{ExpectedHash, FileKind, PlannedFile};
 use crate::relative_path::RelativePath;
