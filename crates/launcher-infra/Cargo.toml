@@ -15,6 +15,9 @@ reqwest = { workspace = true, features = ["rustls"] }
 # Justification: parsing the Mojang manifest.
 serde = { workspace = true }
 serde_json = { workspace = true }
+# Justification: checks the SHA-1 that Mojang publishes for every file. Reuses the digest 0.10
+# family already in the dependency tree; see the commit that added it for the measurements.
+sha1 = { workspace = true }
 thiserror = { workspace = true }
 
 [lints]

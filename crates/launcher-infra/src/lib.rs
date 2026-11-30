@@ -5,5 +5,6 @@
 
 #![deny(missing_docs)]
 
+pub mod hash;
 pub mod http;
 pub mod mojang;
