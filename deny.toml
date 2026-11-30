@@ -1,5 +1,5 @@
 # cargo-deny configuration (see docs/RENDIMIENTO.md, section 7).
-# Not validated locally: cargo-deny was not installed when this file was written.
+# Run with `cargo deny check`, or as part of `just check`.
 
 [graph]
 all-features = true
@@ -32,6 +32,11 @@ allow-wildcard-paths = true
 [advisories]
 version = 2
 yanked = "deny"
+# Reviewed exceptions. Every entry needs a written reason and a condition to revisit it.
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "Denial of service in quick-xml 0.38.4 (quadratic time on a start tag with many attributes). It is only reached through `plist`, which Tauri uses for Apple property lists. Infernales never parses XML that comes from the network or from a user: its only network data is JSON from Mojang, Fabric and Modrinth. `plist` requires `^0.38`, so it cannot be upgraded until Tauri moves to a newer `plist`. Revisit when Tauri updates `plist`." },
+    { id = "RUSTSEC-2026-0195", reason = "Denial of service in quick-xml 0.38.4 (unbounded namespace declarations in `NsReader`). Same dependency path and same reasoning as RUSTSEC-2026-0194: only reachable through Tauri's `plist`, and Infernales parses no untrusted XML. Revisit when Tauri updates `plist`." },
+]
 
 [sources]
 unknown-registry = "deny"
