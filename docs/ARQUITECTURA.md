@@ -128,6 +128,8 @@ let install = InstallVersion::new(FakeDownloader::succeeding(), InMemoryVersions
 - Toda operación larga recibe un **token de cancelación** y lo respeta en cada iteración.
 - Los eventos son pocos y agrupados (máximo unos 10 por segundo) para no recargar la interfaz.
 
+Implementación (H2): `ProgressSink` y `ProgressEvent` en `app/ports`; `ThrottledProgress` (`app/progress.rs`) deja pasar un evento cada 100 ms y siempre el último, midiendo el tiempo con el puerto `Clock`. El token es `CancellationToken` (`app/cancellation.rs`), una bandera compartida sin dependencias.
+
 ## 6. Interfaz (`app/ui`)
 
 ```
@@ -246,5 +248,40 @@ infernales-launcher/
 **Límites conocidos:**
 
 - Las condiciones `os.version` son expresiones regulares en los archivos de Mojang. Solo se soporta un prefijo anclado y literal (`^10\.`); cualquier otro patrón no aplica nunca. La CLI no conoce la versión del sistema, así que esas reglas no aplican en ella.
-- Algunas librerías de perfiles de cargadores (por ejemplo el propio `fabric-loader`) no publican SHA-1. El descargador (H2) tiene que obtenerlo antes de confiar en el archivo.
+- Algunas librerías de perfiles de cargadores (por ejemplo el propio `fabric-loader`) no publican SHA-1. El descargador las verifica con el `.sha1` de Maven (ver sección 12).
+
+## 12. Instalación de una versión (H2)
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Plan | `domain/install/plan.rs` | `InstallPlan::for_version`: cliente, librerías de este sistema (natives como archivos, sin extraer), índice de assets y configuración de logging. `with_assets` suma los objetos del índice, sin repetidos. Cada archivo lleva URL, destino saneado, tamaño y hash esperado. |
+| Disposición | `domain/install/layout.rs` | Rutas bajo `shared/` (`libraries/`, `assets/{indexes,objects,log_configs}/`, `versions/<id>/<id>.jar`), relativas a la carpeta de datos. Solo se arman con partes validadas. |
+| Assets | `domain/install/assets.rs` | `AssetIndex` guarda solo hash y tamaño; el nombre de cada objeto nunca se vuelve ruta. URL: `https://resources.download.minecraft.net/<2 dígitos>/<hash>`. |
+| Puertos | `app/ports` | `Downloader` (un intento verificado), `InstalledFiles` (tamaño y SHA-1 en flujo de lo que hay en disco), `AssetIndexSource`, `ProgressSink`, `Clock`, `Sleeper`. |
+| Reintentos | `app/retry.rs` | `RetryingDownloader` envuelve cualquier `Downloader` con `RetryPolicy`. |
+| Caso de uso | `app/usecases/install_version.rs` | `plan` (no escribe nada) e `install`: salta lo válido y baja el resto con concurrencia acotada (`app/concurrency.rs`, sin `tokio`). |
+| Adaptadores | `infra/{download,files,app_paths,time}.rs`, `infra/mojang/asset_index.rs`, `infra/transport.rs` | Descarga en flujo, lectura del disco, carpeta de datos por sistema, espera y reloj reales, índice de assets y el transporte HTTP. |
+
+**Seguridad del descargador:**
+
+- Cada URL (también la del `.sha1`) se valida contra `AllowedHosts` y HTTPS **antes** de llegar al transporte. Las redirecciones se revalidan en cada salto, con un máximo de 5 (`http.rs`).
+- El destino sale del plan, nunca de la respuesta del servidor, y es un `RelativePath`: no puede salir de la carpeta de datos.
+- El cuerpo se baja en flujo a `<destino>.part`, con el SHA-1 calculado mientras llega y un búfer de escritura fijo de 64 KB. Si el servidor manda más bytes que el tamaño publicado se corta en el acto. Solo se renombra al destino si tamaño y hash coinciden; si no, o si se cancela, el `.part` se borra.
+- **Librerías sin hash publicado** (Fabric): se baja primero el `.sha1` que el repositorio Maven publica junto al artefacto (máximo 1 KB, primer token, 40 dígitos hex) y se verifica el jar contra él. Si no existe, la instalación falla con `ChecksumUnavailable`: nunca se instala sin verificar. Esto detecta corrupción y cortes, pero **no** protege de un repositorio comprometido, porque el jar y su `.sha1` vienen del mismo servidor.
+
+**Reintentos (`RetryPolicy::default`):** hasta 4 intentos por archivo, con esperas de 0,5 s, 1 s y 2 s (el doble cada vez, tope 8 s). Se reintenta ante errores de red, cortes a mitad del cuerpo, 5xx y 429 (respetando `Retry-After` en segundos, tope 30 s). Un hash o tamaño que no coincide se reintenta **una sola vez**. No se reintenta un 4xx, un dominio o una URL rechazados, una redirección rechazada, un `.sha1` ausente ni un error de disco. La cancelación se revisa antes de cada intento, en cada trozo recibido y antes de cada espera.
+
+**Concurrencia y memoria:** 8 descargas a la vez por defecto (`--concurrency`). Cada una retiene un trozo de la respuesta y el búfer de 64 KB; los metadatos (manifiesto, JSON de versión, índice de assets, `.sha1`) se leen en memoria con un tope (8 MB, 1 KB para el `.sha1`).
+
+**Idempotencia:** ver la decisión [0005](decisiones/0005-archivo-ya-instalado.md). Por defecto un archivo con el tamaño publicado no se vuelve a bajar; `--repair` hashea todo.
+
+**Transporte para pruebas:** `HttpTransport` (`infra/transport.rs`) es un `GET` cuyo cuerpo llega por trozos. `ReqwestTransport` es el real; `FakeTransport` (solo en pruebas) responde de un guion, corta cuerpos a pedido y registra cada pedido, así se prueba que una URL rechazada nunca se pide.
+
+**Límites conocidos:**
+
+- No se extraen natives, no se arma `assets/virtual` (índices legacy) ni se baja Java: es H3.
+- El índice de assets se lee al planificar (en memoria, sin escribir) y se vuelve a bajar como archivo la primera vez que se instala: unos cientos de KB extra una sola vez.
+- Un perfil que hereda (Fabric) guarda el cliente en `versions/<id del perfil>/`; compartirlo con la versión base queda para H3.
+- La escritura usa `std::fs` desde código `async`: son escrituras de 64 KB a la caché del sistema, más baratas que el salto a un hilo de `tokio::fs`. No se hace `fsync` por archivo.
+- Dos instalaciones a la vez en la misma carpeta pueden pisarse el `.part` de un mismo archivo; no hay bloqueo entre procesos.
 

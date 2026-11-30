@@ -14,6 +14,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Verificación que rechaza firmas de herramientas automáticas en commits y PR.
 - Lectura del JSON de cada versión de Minecraft (formato viejo y moderno), evaluación de las reglas por sistema, arquitectura y opciones, y herencia de perfiles como los de Fabric. El JSON se verifica con el SHA-1 que publica Mojang.
 - Comando `infernales-cli version <id>`: muestra la clase principal, la versión de Java, la cantidad de librerías para este sistema y el índice de recursos de una versión.
+- Comando `infernales-cli install <id>`: instala todos los archivos de una versión (cliente, librerías, natives como archivos, índice y objetos de assets, configuración de logging) en la carpeta de datos, con descargas en flujo verificadas por SHA-1 y tamaño, escritura atómica, 8 descargas a la vez, reintentos con espera creciente y progreso. `--dry-run` muestra cuántos archivos y bytes bajaría sin escribir nada; `--repair` verifica el hash de todo y vuelve a bajar lo dañado; `--dir` elige la carpeta de datos.
+- Las librerías sin hash publicado (por ejemplo las de Fabric) se verifican con el `.sha1` que publica su repositorio Maven; si no existe, no se instalan.
 
 ### Seguridad
 
