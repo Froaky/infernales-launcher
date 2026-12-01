@@ -125,7 +125,7 @@ fn check_complete(
         command.program
     );
     let classpath = value_after(command, "-cp");
-    let client = format!("{0}{1}{0}.jar", version.id, data_separator(os));
+    let client = format!("{0}{1}{0}.jar", version.client_version, data_separator(os));
     assert!(classpath.ends_with(&client), "{label}: client not last");
     assert!(classpath.contains(classpath_separator(os)), "{label}");
     check_order_and_flags(command, version, os, label);
@@ -254,7 +254,8 @@ async fn the_fabric_profile_launches_its_loader_over_the_game() {
     );
     let classpath = value_after(&command, "-cp");
     assert!(classpath.contains("fabric-loader-0.20.1.jar"));
-    assert!(classpath.ends_with(r"fabric-loader-0.20.1-1.20.1\fabric-loader-0.20.1-1.20.1.jar"));
+    // The profile plays the client jar of its game version: it has no copy of its own.
+    assert!(classpath.ends_with(r"1.20.1\1.20.1.jar"));
     assert_eq!(
         value_after(&command, "--version"),
         "fabric-loader-0.20.1-1.20.1"

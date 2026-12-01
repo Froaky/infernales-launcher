@@ -50,6 +50,7 @@ fn version(libraries: Vec<Library>) -> ResolvedVersion {
         main_class: "net.minecraft.client.main.Main".to_owned(),
         java: JavaRequirement::legacy(),
         client: Some(download("https://piston-data.mojang.com/client.jar")),
+        client_version: VersionId::parse("1.7.10").unwrap(),
         asset_index: Some(AssetIndexRef {
             id: "1.7.10".to_owned(),
             download: download("https://piston-meta.mojang.com/1.7.10.json"),
@@ -222,7 +223,7 @@ fn finds_the_asset_index_file() {
 #[test]
 fn refuses_a_version_whose_id_would_leave_the_versions_folder() {
     let mut evil = version(Vec::new());
-    evil.id = VersionId::parse("../../outside").unwrap();
+    evil.client_version = VersionId::parse("../../outside").unwrap();
 
     assert!(InstallPlan::for_version(&evil, &windows()).is_err());
 }
@@ -238,4 +239,16 @@ fn plans_nothing_for_a_version_without_files() {
 
     assert_eq!(plan.files(), &[]);
     assert_eq!(plan.asset_index_file(), None);
+}
+
+#[test]
+fn plans_the_client_jar_in_the_folder_of_the_version_it_came_from() {
+    let profile = ResolvedVersion {
+        id: VersionId::parse("fabric-loader-0.20.1-1.7.10").unwrap(),
+        ..version(Vec::new())
+    };
+
+    let plan = InstallPlan::for_version(&profile, &windows()).unwrap();
+
+    assert_eq!(destinations(&plan)[0], "shared/versions/1.7.10/1.7.10.jar");
 }

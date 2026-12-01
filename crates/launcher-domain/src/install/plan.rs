@@ -85,7 +85,7 @@ impl InstallPlan {
     ) -> Result<Self, UnsafeName> {
         let mut plan = Self::default();
         if let Some(client) = &version.client {
-            let destination = layout::client_jar(&version.id)?;
+            let destination = layout::client_jar(&version.client_version)?;
             plan.push(published(FileKind::Client, client, destination));
         }
         for library in version.libraries_for(environment) {

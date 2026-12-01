@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::integrity::Sha1Hex;
 use crate::version::VersionId;
 use crate::version::arguments::Argument;
-use crate::version::details::JavaRequirement;
+use crate::version::details::{Download, JavaRequirement};
 use crate::version::maven::MavenCoordinates;
 
 fn id(raw: &str) -> VersionId {
@@ -46,6 +47,7 @@ fn vanilla() -> VersionDetails {
             major_version: 17,
         }),
         client: None,
+        client_owner: None,
         asset_index: None,
         logging: None,
         libraries: vec![
@@ -67,6 +69,7 @@ fn loader() -> VersionDetails {
         main_class: Some("net.fabricmc.loader.impl.launch.knot.KnotClient".to_owned()),
         java: None,
         client: None,
+        client_owner: None,
         asset_index: None,
         logging: None,
         libraries: vec![
@@ -196,4 +199,71 @@ fn refuses_a_parent_the_child_does_not_name() {
 
     assert_eq!(merge(other, loader()), Err(MergeError::NotTheParent));
     assert_eq!(merge(vanilla(), vanilla()), Err(MergeError::NotTheParent));
+}
+
+fn download(url: &str) -> Download {
+    Download {
+        url: url.to_owned(),
+        sha1: Sha1Hex::parse("0123456789abcdef0123456789abcdef01234567").unwrap(),
+        size: 10,
+    }
+}
+
+#[test]
+fn a_child_without_a_client_plays_the_jar_of_its_parent() {
+    let parent = VersionDetails {
+        client: Some(download("https://example.invalid/1.20.1.jar")),
+        ..vanilla()
+    };
+
+    let merged = merge(parent.clone(), loader()).unwrap();
+
+    assert_eq!(merged.client, parent.client);
+    assert_eq!(merged.client_owner, Some(id("1.20.1")));
+}
+
+#[test]
+fn a_chain_keeps_the_version_that_holds_the_jar() {
+    let parent = VersionDetails {
+        client: Some(download("https://example.invalid/1.20.1.jar")),
+        ..vanilla()
+    };
+    let middle = VersionDetails {
+        id: id("middle"),
+        inherits_from: Some(id("1.20.1")),
+        ..loader()
+    };
+    let top = VersionDetails {
+        id: id("top"),
+        inherits_from: Some(id("middle")),
+        ..loader()
+    };
+
+    let merged = merge(merge(parent, middle).unwrap(), top).unwrap();
+
+    assert_eq!(merged.client_owner, Some(id("1.20.1")));
+}
+
+#[test]
+fn a_child_with_its_own_client_keeps_it_in_its_own_folder() {
+    let parent = VersionDetails {
+        client: Some(download("https://example.invalid/1.20.1.jar")),
+        ..vanilla()
+    };
+    let own = VersionDetails {
+        client: Some(download("https://example.invalid/own.jar")),
+        ..loader()
+    };
+
+    let merged = merge(parent, own).unwrap();
+
+    assert_eq!(merged.client_owner, None);
+}
+
+#[test]
+fn nobody_holds_a_jar_when_no_version_has_one() {
+    let merged = merge(vanilla(), loader()).unwrap();
+
+    assert_eq!(merged.client, None);
+    assert_eq!(merged.client_owner, None);
 }

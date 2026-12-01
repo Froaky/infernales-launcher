@@ -117,7 +117,7 @@ async fn plans_the_fabric_profile_with_checksum_files_for_unhashed_libraries() {
     );
     assert_eq!(
         plan.files()[0].destination.as_str(),
-        "shared/versions/fabric-loader-0.20.1-1.20.1/fabric-loader-0.20.1-1.20.1.jar"
+        "shared/versions/1.20.1/1.20.1.jar"
     );
 }
 

@@ -30,7 +30,7 @@ pub fn classpath(
         }
     }
     if version.client.is_some() {
-        entries.push(layout::client_jar(&version.id)?);
+        entries.push(layout::client_jar(&version.client_version)?);
     }
     Ok(entries)
 }

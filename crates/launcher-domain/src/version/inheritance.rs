@@ -11,6 +11,7 @@
 //!   are a single text in Mojang's format, so a child with legacy arguments replaces the
 //!   parent's instead of extending them.
 
+use super::VersionId;
 use super::arguments::{ArgumentFormat, Arguments};
 use super::details::VersionDetails;
 use super::library::Library;
@@ -24,16 +25,32 @@ pub fn merge(parent: VersionDetails, child: VersionDetails) -> Result<VersionDet
     if child.inherits_from.as_ref() != Some(&parent.id) {
         return Err(MergeError::NotTheParent);
     }
+    let client_owner = inherited_client_owner(&parent, &child);
     Ok(VersionDetails {
         id: child.id,
         inherits_from: parent.inherits_from,
         main_class: child.main_class.or(parent.main_class),
         java: child.java.or(parent.java),
+        client_owner,
         client: child.client.or(parent.client),
         asset_index: child.asset_index.or(parent.asset_index),
         logging: child.logging.or(parent.logging),
         libraries: merge_libraries(parent.libraries, child.libraries),
         arguments: merge_arguments(parent.arguments, child.arguments),
+    })
+}
+
+/// Who holds the client jar of the merge: the child when it brings its own, otherwise the
+/// version the jar comes from (the parent, or the one the parent got it from).
+fn inherited_client_owner(parent: &VersionDetails, child: &VersionDetails) -> Option<VersionId> {
+    if child.client.is_some() {
+        return child.client_owner.clone();
+    }
+    parent.client.as_ref().map(|_| {
+        parent
+            .client_owner
+            .clone()
+            .unwrap_or_else(|| parent.id.clone())
     })
 }
 

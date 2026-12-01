@@ -80,6 +80,10 @@ pub struct VersionDetails {
     pub java: Option<JavaRequirement>,
     /// The client jar.
     pub client: Option<Download>,
+    /// The version whose folder holds the client jar, when it is not this one: set by
+    /// inheritance, so a loader profile plays the jar of its game version instead of keeping
+    /// a second copy.
+    pub client_owner: Option<VersionId>,
     /// The asset index.
     pub asset_index: Option<AssetIndexRef>,
     /// Logging configuration.
@@ -101,6 +105,9 @@ pub struct ResolvedVersion {
     pub java: JavaRequirement,
     /// The client jar. Mod loader profiles always inherit it.
     pub client: Option<Download>,
+    /// The version whose folder holds the client jar: this one, or the one it inherited the
+    /// jar from.
+    pub client_version: VersionId,
     /// The asset index.
     pub asset_index: Option<AssetIndexRef>,
     /// Logging configuration.
@@ -125,6 +132,7 @@ impl ResolvedVersion {
             .main_class
             .ok_or(IncompleteVersion::MissingMainClass)?;
         Ok(Self {
+            client_version: details.client_owner.unwrap_or_else(|| details.id.clone()),
             id: details.id,
             main_class,
             java: details.java.unwrap_or_else(JavaRequirement::legacy),
@@ -169,6 +177,7 @@ mod tests {
             main_class: Some("net.minecraft.client.Minecraft".to_owned()),
             java: None,
             client: None,
+            client_owner: None,
             asset_index: None,
             logging: None,
             libraries: Vec::new(),

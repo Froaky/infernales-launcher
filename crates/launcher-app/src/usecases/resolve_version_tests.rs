@@ -14,6 +14,7 @@ fn details(raw_id: &str, parent: Option<&str>, main_class: Option<&str>) -> Vers
         main_class: main_class.map(str::to_owned),
         java: None,
         client: None,
+        client_owner: None,
         asset_index: None,
         logging: None,
         libraries: Vec::new(),

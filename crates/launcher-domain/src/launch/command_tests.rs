@@ -69,6 +69,7 @@ fn legacy_version() -> ResolvedVersion {
         main_class: "net.minecraft.client.main.Main".to_owned(),
         java: JavaRequirement::legacy(),
         client: Some(download()),
+        client_version: VersionId::parse("1.12.2").unwrap(),
         asset_index: Some(AssetIndexRef {
             id: "1.12".to_owned(),
             download: download(),
@@ -420,4 +421,20 @@ fn modern_version_with_both_sides() -> ResolvedVersion {
         logging: None,
         ..legacy_version()
     }
+}
+
+#[test]
+fn puts_the_client_jar_of_the_version_a_profile_inherits_it_from() {
+    let linux = Environment::new(OsName::Linux, Arch::X86_64);
+    let profile = ResolvedVersion {
+        id: VersionId::parse("fabric-loader-0.20.1-1.12.2").unwrap(),
+        ..legacy_version()
+    };
+
+    let entries = classpath(&profile, &linux).unwrap();
+
+    assert_eq!(
+        entries.last().map(RelativePath::as_str),
+        Some("shared/versions/1.12.2/1.12.2.jar")
+    );
 }

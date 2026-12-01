@@ -59,6 +59,7 @@ pub fn parse_version_json(body: &str) -> Result<VersionDetails, VersionJsonError
             .and_then(|downloads| downloads.client)
             .map(to_download)
             .transpose()?,
+        client_owner: None,
         asset_index: dto.asset_index.map(to_asset_index).transpose()?,
         logging: dto.logging.map(to_logging).transpose()?.flatten(),
         libraries: library::to_libraries(dto.libraries)?,

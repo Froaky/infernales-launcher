@@ -60,6 +60,7 @@ fn version() -> ResolvedVersion {
         main_class: "net.minecraft.client.main.Main".to_owned(),
         java: JavaRequirement::legacy(),
         client: Some(download(CLIENT_URL, CLIENT)),
+        client_version: VersionId::parse("26.3").unwrap(),
         asset_index: Some(AssetIndexRef {
             id: "17".to_owned(),
             download: download(INDEX_URL, INDEX),

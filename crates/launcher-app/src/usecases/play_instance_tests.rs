@@ -130,6 +130,7 @@ fn version_1_7_10() -> VersionDetails {
         main_class: Some("net.minecraft.client.main.Main".to_owned()),
         java: None,
         client: None,
+        client_owner: None,
         asset_index: None,
         logging: None,
         libraries: Vec::new(),
