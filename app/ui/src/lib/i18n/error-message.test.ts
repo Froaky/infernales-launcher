@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import en from './en.json';
+import es from './es.json';
 import { errorMessage, isRetryable } from './error-message';
 import { t } from './index';
 
@@ -25,4 +27,19 @@ describe('isRetryable', () => {
   it('does not offer a retry for a validation error', () => {
     expect(isRetryable({ code: 'instance.name_empty', params: {} })).toBe(false);
   });
+});
+
+describe('error messages of the network, the files and the game', () => {
+  // A failure the player did not cause must say what happens next: a second sentence with the way out.
+  const FAMILIES = /^(catalog|network|version|loader|download|assets|runtime|natives|launch|process|storage)\./;
+  const SAYS_WHAT_TO_DO = /[.!?]\s+\S/;
+
+  for (const [language, dictionary] of Object.entries({ es, en })) {
+    it(`tells the player what to do in every ${language} message`, () => {
+      const lacking = Object.entries(dictionary)
+        .filter(([key, text]) => FAMILIES.test(key) && !SAYS_WHAT_TO_DO.test(text))
+        .map(([key]) => key);
+      expect(lacking).toEqual([]);
+    });
+  }
 });

@@ -49,6 +49,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - `infernales-cli play --loader fabric` juega la instancia `<versión>-fabric` (la crea la primera vez); `version`, `install` y `play` entienden el id de un perfil de Fabric, y Ctrl+C cancela una instalación en curso.
 - La app de escritorio acepta el cargador al crear una instancia (`create_instance` con `loader`) y muestra el de cada una (`loader` y `loader_version`); la interfaz todavía crea solo instancias sin mods.
 
+### Cambiado
+
+- Todos los mensajes de error de la red, los archivos y el juego dicen ahora qué hacer (reintentar, elegir otra versión, usar «Reparar» o actualizar Infernales), en español y en inglés; una prueba lo exige.
+
 ### Pendiente
 
 - Reducir la descarga del runtime de Java usando `lzma` cuando una librería pura en Rust pese poco: por ahora se baja sin comprimir, unas 3 veces más (decisión 0007).
