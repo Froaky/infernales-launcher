@@ -1,0 +1,6 @@
+version:4325
+renderDistance:12
+particles:"all"
+graphicsMode:"fancy"
+maxFps:120
+lang:es_ar

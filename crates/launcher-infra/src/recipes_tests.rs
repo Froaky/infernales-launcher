@@ -145,3 +145,16 @@ fn refuses_a_recipe_the_domain_considers_invalid() {
         })
     ));
 }
+
+#[test]
+fn the_recipe_that_my_pc_suggests_ships_with_the_launcher() {
+    // `launcher_domain::tuning` names this recipe; the rule and the file must stay in step.
+    let recipes = EmbeddedRecipes::load().unwrap();
+
+    assert!(
+        recipes
+            .recipes()
+            .iter()
+            .any(|recipe| recipe.id() == launcher_domain::tuning::PERFORMANCE_RECIPE)
+    );
+}

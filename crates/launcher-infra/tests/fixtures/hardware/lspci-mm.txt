@@ -1,0 +1,4 @@
+00:02.0 "VGA compatible controller" "Intel Corporation" "Alder Lake-P GT2 [Iris Xe Graphics]" -r0c "Dell" "Device 0a5b"
+00:1f.3 "Audio device" "Intel Corporation" "Alder Lake PCH-P High Definition Audio Controller" -r01 "Dell" "Device 0a5b"
+01:00.0 "3D controller" "NVIDIA Corporation" "GA106M [GeForce RTX 3060 Mobile / Max-Q]" -ra1 "Dell" "Device 0a5b"
+03:00.0 "VGA compatible controller" "Advanced Micro Devices, Inc. [AMD/ATI]" "Navi 23 [Radeon RX 6600/6600 XT/6600M]" -rc1 "Sapphire Technology Limited" "Device e445"

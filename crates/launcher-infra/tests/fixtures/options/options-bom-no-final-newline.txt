@@ -1,0 +1,4 @@
+﻿version:3465
+renderDistance:10
+lang:en_us
+particles:1

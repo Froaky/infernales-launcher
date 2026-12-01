@@ -230,7 +230,7 @@ fn check_restore_gives_back_the_files<B, Prepare, Mutate, Observe, Seen, G>(
         (subject.mutate)();
         assert_ne!((subject.observe)(), before, "the change reached the files");
 
-        assert_eq!(backups.restore(id, &backup), Ok(()));
+        assert_eq!(backups.restore(id, backup), Ok(()));
         assert_eq!(
             (subject.observe)(),
             before,
@@ -238,7 +238,7 @@ fn check_restore_gives_back_the_files<B, Prepare, Mutate, Observe, Seen, G>(
         );
         (subject.mutate)();
         assert_eq!(
-            backups.restore(id, &backup),
+            backups.restore(id, backup),
             Ok(()),
             "a copy outlives a restore"
         );
@@ -269,17 +269,17 @@ fn check_copies_are_ordered_and_discarded<B, Prepare, Mutate, Observe, Seen, G>(
         "copies never share a moment"
     );
     assert_eq!(backups.latest(id), Ok(Some(second)));
-    assert_eq!(backups.discard(id, &second), Ok(()));
+    assert_eq!(backups.discard(id, second), Ok(()));
     assert_eq!(backups.latest(id), Ok(Some(first)));
     assert_eq!(
-        backups.discard(id, &second),
+        backups.discard(id, second),
         Ok(()),
         "discarding twice is fine"
     );
     assert_eq!(
-        backups.restore(id, &second),
+        backups.restore(id, second),
         Err(TuningBackupError::NotFound)
     );
-    assert_eq!(backups.discard(id, &first), Ok(()));
+    assert_eq!(backups.discard(id, first), Ok(()));
     assert_eq!(backups.latest(id), Ok(None));
 }

@@ -36,6 +36,12 @@ const INSTANCE_FILE: &str = "instance.json";
 const ACCOUNTS_FILE: &str = "accounts.json";
 /// The settings of the launcher.
 const SETTINGS_FILE: &str = "settings.json";
+/// The corrections the player made to the detected hardware.
+const HARDWARE_FILE: &str = "hardware.json";
+/// The options the game writes in its own folder.
+const OPTIONS_FILE: &str = "options.txt";
+/// Name of the folder of an instance where the launcher keeps the copies taken before tuning.
+const TUNING_BACKUPS_FOLDER: &str = "tuning-backups";
 /// Name of the folder of an instance where the launcher keeps the logs of each play.
 const LOGS_FOLDER: &str = "logs";
 
@@ -221,6 +227,26 @@ pub fn instance_mods_staging(name: &str) -> Result<RelativePath, UnsafeName> {
     under(INSTANCES, &format!("{name}/{MODS_STAGING_FOLDER}"))
 }
 
+/// `instances/<name>/game/options.txt`, the options of the game, which the game itself writes.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_options_file(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{GAME_FOLDER}/{OPTIONS_FILE}"))
+}
+
+/// `instances/<name>/tuning-backups`, where the copies of `options.txt` and `instance.json`
+/// taken before a configuration change are kept. Next to the game folder, so duplicating an
+/// instance does not copy them and the game never sees them.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_tuning_backups(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{TUNING_BACKUPS_FOLDER}"))
+}
+
 /// `cache/mod-icons/<project>.<extension>`: the icon of a mod, already downloaded.
 ///
 /// # Errors
@@ -252,6 +278,15 @@ pub fn accounts_file() -> Result<RelativePath, UnsafeName> {
 /// Never in practice: the path is a constant.
 pub fn settings_file() -> Result<RelativePath, UnsafeName> {
     constant(SETTINGS_FILE)
+}
+
+/// `hardware.json`, what the player corrected about the detected hardware, at the root of the
+/// data folder.
+///
+/// # Errors
+/// Never in practice: the path is a constant.
+pub fn hardware_file() -> Result<RelativePath, UnsafeName> {
+    constant(HARDWARE_FILE)
 }
 
 fn constant(path: &str) -> Result<RelativePath, UnsafeName> {
@@ -389,6 +424,19 @@ mod tests {
         );
         assert_eq!(accounts_file().unwrap().as_str(), "accounts.json");
         assert_eq!(settings_file().unwrap().as_str(), "settings.json");
+        assert_eq!(hardware_file().unwrap().as_str(), "hardware.json");
+        assert_eq!(
+            instance_options_file("3f9a0c1d2e4b5a69").unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69/game/options.txt"
+        );
+        assert_eq!(
+            instance_tuning_backups("3f9a0c1d2e4b5a69")
+                .unwrap()
+                .as_str(),
+            "instances/3f9a0c1d2e4b5a69/tuning-backups"
+        );
+        assert!(instance_options_file("../x").is_err());
+        assert!(instance_tuning_backups("a/b").is_err());
         assert!(instance_logs("../x").is_err());
         for hostile in ["..", "a/b", "C:x", "", "a\\b"] {
             assert!(instance_folder(hostile).is_err(), "{hostile:?}");

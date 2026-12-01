@@ -29,8 +29,8 @@ impl<B: TuningBackups> UndoTuning<B> {
     pub fn execute(&self, id: &InstanceId) -> Result<TuningBackup, TuningError> {
         let _lease = self.activity.start_maintenance(id)?;
         let backup = self.backups.latest(id)?.ok_or(TuningError::NothingToUndo)?;
-        self.backups.restore(id, &backup)?;
-        self.backups.discard(id, &backup)?;
+        self.backups.restore(id, backup)?;
+        self.backups.discard(id, backup)?;
         Ok(backup)
     }
 }

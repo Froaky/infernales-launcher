@@ -12,6 +12,9 @@ pub mod files;
 pub mod folder_opener;
 pub mod game_folder_copier;
 pub mod game_logs;
+pub mod game_options;
+pub mod hardware_probe;
+pub mod hardware_store;
 pub mod hash;
 pub mod http;
 pub mod instance_store;
@@ -30,6 +33,7 @@ pub mod system_locale;
 pub mod system_memory;
 pub mod time;
 pub mod transport;
+pub mod tuning_backups;
 mod versioned_json;
 
 #[cfg(test)]
