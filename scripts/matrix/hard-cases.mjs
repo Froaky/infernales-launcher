@@ -10,7 +10,7 @@ import { sleep, waitFor } from './cdp-client.mjs';
 import { measureDataFolder, newestGameLog } from './disk-usage.mjs';
 import { findMenuEvidence, isGameWindowOf } from './game-evidence.mjs';
 import {
-  closeGameFromTheApp, createInstance, pressPlay, runVersion, waitForMenu, waitForWindowOrFailure,
+  closeGameFromTheApp, createInstance, openNewInstanceScreen, pressPlay, runVersion, waitForMenu, waitForWindowOrFailure,
 } from './run-version.mjs';
 import { isRunning, killGames, listGameProcesses, pressCloseButton } from './windows-probe.mjs';
 
@@ -79,10 +79,13 @@ function damage(file) {
   }
 }
 
-/** Presses play on the selected instance and waits for its window and menu. Returns the window. */
+/**
+ * Waits for the window and the menu of an instance. An instance that was just created is
+ * already playing (`startedAt`); one that existed needs "Play" pressed first. Returns the window.
+ */
 async function playUntilMenu(session, { instance, version, dataDir, report, playerName }) {
-  const since = Date.now();
-  await pressPlay(session, playerName);
+  const since = instance.startedAt ?? Date.now();
+  if (instance.startedAt === undefined) await pressPlay(session, playerName);
   const outcome = await waitForWindowOrFailure(session, { id: instance.id, version, dataDir, timeout: 20 * MINUTE, since });
   if (outcome.kind === 'failed') {
     report.expect(false, `${version} did not open: ${outcome.reason}`);
@@ -120,8 +123,7 @@ async function pathWithSpacesAndAccents(context, report) {
 
 async function cancelAndResume(context, report) {
   await withApp(context, report, async (session, dataDir) => {
-    const instance = await createInstance(session, { version: QUICK_VERSION, name: 'cancelar' });
-    await pressPlay(session);
+    await createInstance(session, { version: QUICK_VERSION, name: 'cancelar' });
     const reached = (events) => Object.values(events.stages).some((stage) => stage.stage === 'downloading_version' && stage.bytes_done > 25 * 1024 ** 2);
     await waitFor(async () => reached(await session.events()), { timeout: 5 * MINUTE, interval: 100, what: '25 MB downloaded' });
     await session.click(labelsOf('common.cancel'));
@@ -172,21 +174,15 @@ async function repairDamagedFiles(context, report) {
   });
 }
 
-async function openWizardOnMemoryStep(session) {
-  await session.click(labelsOf('library.empty_action').concat(labelsOf('library.new_instance').map((label) => `+ ${label}`)));
-  await session.clickWhenReady(labelsOf('common.next'));
-  await waitFor(() => session.evaluate("document.querySelectorAll('[role=option]').length > 0"), { timeout: 30_000, what: 'versions' });
-  await session.click(labelsOf('common.next'));
-}
-
 async function memoryLimits(context, report) {
   await withApp(context, report, async (session, dataDir) => {
     const limits = await session.invoke('instance_limits');
     report.note(`this computer: ${limits.total_memory_mb} MB of RAM, allowed ${limits.min_memory_mb}-${limits.max_memory_mb} MB, recommended ${limits.recommended_memory_mb} MB`);
-    await openWizardOnMemoryStep(session);
+    await openNewInstanceScreen(session);
+    await session.type('#player-name', 'Memoria_Prueba');
     for (const text of ['64', String(limits.max_memory_mb + 1), 'mucha']) {
       await session.type('#instance-memory', text);
-      await session.click(labelsOf('new_instance.create'));
+      await session.click(labelsOf('new_instance.create_and_play'));
       await sleep(400);
       const hint = await session.textOf('#instance-memory-hint');
       report.note(`memory "${text}" -> "${hint}"`);
@@ -213,13 +209,11 @@ async function memoryLimits(context, report) {
 
 async function playerNames(context, report) {
   await withApp(context, report, async (session, dataDir) => {
-    const instance = await createInstance(session, { version: QUICK_VERSION, name: 'nombres' });
-    await session.click(labelsOf('play.play'));
-    await waitFor(() => session.evaluate("Boolean(document.querySelector('dialog[open] #player-name'))"), { timeout: 10_000, what: 'the account dialog' });
+    await openNewInstanceScreen(session);
     const invalid = ['', 'ab', 'Mateo Prueba', 'ñandú', 'a'.repeat(17), 'Steve-99', 'x<y>'];
     for (const name of invalid) {
       await session.type('#player-name', name);
-      await session.click(labelsOf('common.save'));
+      await session.click(labelsOf('new_instance.create_and_play'));
       await sleep(300);
       const hint = await session.textOf('#player-name-hint');
       const stillOpen = await session.evaluate("Boolean(document.querySelector('dialog[open] #player-name'))");
@@ -227,9 +221,9 @@ async function playerNames(context, report) {
       report.expect(stillOpen, `the invalid name "${name}" was accepted`);
       report.expect(!/[a-z_]+\.[a-z_]+/.test(hint ?? ''), `the message for "${name}" shows a raw key`);
     }
-    await session.type('#player-name', 'Steve_99');
-    await session.click(labelsOf('common.save'));
-    const outcome = await waitForWindowOrFailure(session, { id: instance.id, version: QUICK_VERSION, dataDir, timeout: 10 * MINUTE });
+    await session.evaluate("document.querySelector('dialog[open]').close()");
+    const instance = await createInstance(session, { version: QUICK_VERSION, name: 'nombres', playerName: 'Steve_99' });
+    const outcome = await waitForWindowOrFailure(session, { id: instance.id, version: QUICK_VERSION, dataDir, timeout: 10 * MINUTE, since: instance.startedAt });
     report.expect(outcome.kind === 'window', `the valid name did not play: ${outcome.reason ?? ''}`);
     await waitForMenu(dataDir, instance.id);
     report.expect(newestGameLog(dataDir, instance.id).text.includes('Steve_99'), 'the game log does not show the name Steve_99');
@@ -262,7 +256,6 @@ async function twoGamesOfTheSameVersion(context, report, version) {
     const first = await createInstance(session, { version, name: 'uno' });
     const window = await playUntilMenu(session, { instance: first, version, dataDir, report });
     const second = await createInstance(session, { version, name: 'dos' });
-    await pressPlay(session);
     const verdict = await waitFor(async () => {
       const events = await session.events();
       const failure = events.finished.find((event) => event.instance_id === second.id && event.outcome === 'failed');

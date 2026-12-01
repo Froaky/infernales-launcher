@@ -17,27 +17,40 @@ const PLAYER_NAME = 'Matriz_Prueba';
 // The empty library shows a button, the grid a tile whose text is "+ New instance".
 const NEW_INSTANCE = [...labelsOf('library.empty_action'), ...labelsOf('library.new_instance').flatMap((label) => [label, `+ ${label}`])];
 
-/**
- * Creates an instance with the three steps of the wizard.
- * @returns {Promise<{ id: string, name: string }>}
- */
-export async function createInstance(session, { version, name, memoryMb = null }) {
+const CHOSEN_VERSION = 'dialog[open] .current b';
+
+/** Opens the "new instance" screen and waits until it has the newest stable version chosen. */
+export async function openNewInstanceScreen(session) {
   await session.click(NEW_INSTANCE);
-  await session.clickWhenReady(labelsOf('common.next'));
-  await waitFor(() => session.evaluate("document.querySelectorAll('[role=option]').length > 0"), { timeout: 30_000, what: 'the list of versions' });
-  await session.chooseVersion(version);
-  await session.click(labelsOf('common.next'));
+  await waitFor(async () => Boolean(await session.textOf(CHOSEN_VERSION)), { timeout: 30_000, what: 'the first version to be chosen' });
+}
+
+/**
+ * Creates an instance on the one screen that does it all: the version (changed only when it is
+ * not the one already chosen), the name, the memory and, while there is no account, the player
+ * name. "Create and play" also starts the game, so `startedAt` is when the run began.
+ * @returns {Promise<{ id: string, name: string, startedAt: number }>}
+ */
+export async function createInstance(session, { version, name, memoryMb = null, playerName = PLAYER_NAME }) {
+  const startedAt = Date.now();
+  await openNewInstanceScreen(session);
+  if ((await session.textOf(CHOSEN_VERSION)) !== version) {
+    await session.click(labelsOf('new_instance.change_version'));
+    await waitFor(() => session.evaluate("document.querySelectorAll('[role=option]').length > 0"), { timeout: 30_000, what: 'the list of versions' });
+    await session.chooseVersion(version);
+  }
   await session.type('#instance-name', name);
   if (memoryMb !== null) await session.type('#instance-memory', String(memoryMb));
-  await session.click(labelsOf('new_instance.create'));
-  await waitFor(async () => !(await session.evaluate("Boolean(document.querySelector('dialog[open]'))")), { timeout: 15_000, what: 'the wizard to close' });
+  if (await session.evaluate("Boolean(document.querySelector('dialog[open] #player-name'))")) await session.type('#player-name', playerName);
+  await session.click(labelsOf('new_instance.create_and_play'));
+  await waitFor(async () => !(await session.evaluate("Boolean(document.querySelector('dialog[open]'))")), { timeout: 15_000, what: 'the new instance screen to close' });
   const entries = await session.invoke('list_instances');
   const created = entries.find((entry) => entry.status === 'ok' && entry.instance.name === name);
   if (!created) throw new Error(`The instance "${name}" is not in the library after creating it.`);
-  return { id: created.instance.id, name };
+  return { id: created.instance.id, name, startedAt };
 }
 
-/** Presses "Play"; when the app asks for a player name (the first time), types it and saves. */
+/** Presses "Play" on an instance that exists; when the app asks for a player name, types it and saves. */
 export async function pressPlay(session, playerName = PLAYER_NAME) {
   await session.click(labelsOf('play.play'));
   const asked = await waitFor(() => session.evaluate("Boolean(document.querySelector('dialog[open] #player-name'))"), { timeout: ACCOUNT_DIALOG_WAIT, what: 'the account dialog', interval: 250 }).catch(() => false);
@@ -117,8 +130,7 @@ export async function runVersion(session, version, options) {
   let instance = null;
   try {
     instance = await createInstance(session, { version, name: `matriz ${version}` });
-    const startedAt = Date.now();
-    await pressPlay(session);
+    const { startedAt } = instance;
     const outcome = await waitForWindowOrFailure(session, { id: instance.id, version, dataDir, timeout: installTimeout, since: startedAt });
     if (outcome.kind === 'failed') throw new Error(outcome.reason);
     result.windowSeconds = (Date.now() - startedAt) / 1000;
