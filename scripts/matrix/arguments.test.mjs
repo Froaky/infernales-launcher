@@ -37,3 +37,8 @@ test('checks multiplayer only when asked to', () => {
   assert.equal(parseArguments([]).multiplayer, false);
   assert.equal(parseArguments(['--multiplayer']).multiplayer, true);
 });
+
+test('reads the folder whose downloads are reused', () => {
+  assert.equal(parseArguments([]).reuseDownloads, null);
+  assert.equal(parseArguments(['--reuse-downloads', 'C:/data']).reuseDownloads, 'C:/data');
+});

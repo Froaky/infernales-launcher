@@ -37,6 +37,14 @@ export function titleButtonStrips(width, height, index) {
   return [strip(-LABEL_FREE_TO, -LABEL_FREE_FROM), strip(LABEL_FREE_FROM, LABEL_FREE_TO)];
 }
 
+/** The brightness of an enabled button over any background: a blank (white or black) picture is outside. */
+const READABLE_RANGE = [60, 200];
+
+/** Whether the brightness measured on "Singleplayer" is that of a real button and not of a blank picture. */
+export function isReadable(enabledBrightness) {
+  return enabledBrightness > READABLE_RANGE[0] && enabledBrightness < READABLE_RANGE[1];
+}
+
 /** Whether the second button looks disabled next to the first, which is always enabled. */
 export function looksDisabled(enabledBrightness, otherBrightness) {
   return otherBrightness < enabledBrightness * DISABLED_RATIO;

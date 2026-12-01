@@ -1,7 +1,7 @@
 // Plays a list of Minecraft versions with the INSTALLED Infernales app, one at a time, and
 // prints a table with what happened. Not part of `just check` or CI: it opens real windows and
 // downloads gigabytes. See docs/PRUEBAS-MANUALES.md.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -30,6 +30,7 @@ async function main() {
   // A new folder for everything the run does: the player's own data folder is never used.
   const dataDir = mkdtempSync(path.join(options.workDir ?? tmpdir(), 'infernales-matriz-'));
   console.log(`Data folder of this run: ${dataDir}`);
+  if (options.reuseDownloads) cpSync(path.join(options.reuseDownloads, 'shared'), path.join(dataDir, 'shared'), { recursive: true });
   const results = [];
   let session = null;
   try {

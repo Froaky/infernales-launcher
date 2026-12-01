@@ -25,6 +25,18 @@ public static class GameWindow {
   [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int command);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int h2, uint flags);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static string State(IntPtr h) { return (IsWindowVisible(h) ? "visible" : "hidden") + "," + (IsIconic(h) ? "minimized" : "normal"); }
+  public static void Raise(IntPtr h) {
+    if (IsIconic(h)) ShowWindow(h, 9);
+    SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+    SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+    SetForegroundWindow(h);
+  }
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint message, IntPtr wParam, IntPtr lParam);
   public static string Measure(IntPtr handle, string regions) {
     RECT w, c; GetWindowRect(handle, out w); GetClientRect(handle, out c);
@@ -98,4 +110,13 @@ export async function pressGameKey(pid, key) {
   const down = 1 | (key.scan << 16);
   const up = down | (1 << 30) | (1 << 31);
   await post(pid, [[WM_KEYDOWN, key.virtual, down], [WM_KEYUP, key.virtual, up]]);
+}
+
+/** Brings the game window to the front (a window behind others is drawn blank by `PrintWindow`). */
+export async function raiseGameWindow(pid) {
+  return powershell(`${NATIVE}
+    $p = Get-Process -Id ${Number(pid)} -ErrorAction Stop
+    $before = [GameWindow]::State($p.MainWindowHandle)
+    [GameWindow]::Raise($p.MainWindowHandle)
+    "$before"`);
 }

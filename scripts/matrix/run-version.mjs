@@ -6,6 +6,7 @@ import { labelsOf } from './app-driver.mjs';
 import { sleep, waitFor } from './cdp-client.mjs';
 import { describeJava, growth, measureDataFolder, newestGameLog } from './disk-usage.mjs';
 import { findFatalError, findMenuEvidence, isGameWindowOf } from './game-evidence.mjs';
+import { raiseGameWindow } from './game-window.mjs';
 import { checkMultiplayer, prepareGameOptions } from './multiplayer.mjs';
 import { captureWindow, killGames, listGameProcesses } from './windows-probe.mjs';
 
@@ -151,6 +152,7 @@ export async function runVersion(session, version, options) {
     result.gameMemoryMb = alive.memoryMb;
     const fatalLater = findFatalError(newestGameLog(dataDir, instance.id).text);
     if (fatalLater) result.problems.push(`fatal error after the menu: ${fatalLater}`);
+    if (screenshotsDir) await raiseGameWindow(alive.pid).then(() => sleep(1_000)).catch(() => undefined);
     if (screenshotsDir) await captureWindow(alive.pid, path.join(screenshotsDir, `${version}.png`)).catch((error) => result.problems.push(`screenshot: ${error.message}`));
 
     if (multiplayer) {

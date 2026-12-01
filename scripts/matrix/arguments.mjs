@@ -22,6 +22,8 @@ Usage: node scripts/matrix-versions.mjs [options]
   --multiplayer             Also check "Multiplayer" with the offline account: the button of the title
                             screen must be enabled and joining localhost (nothing listens there) must
                             be tried and refused. Writes options.txt in each temporary instance.
+  --reuse-downloads <folder>  Copy the shared/ folder of an earlier data folder into the new one, so nothing is
+                            downloaded again (for repeating a check: the install times then mean nothing)
   --screenshots <folder>    Save a PrintWindow picture of each game window there
   --json <file>             Also write the results as JSON
   --help                    This text
@@ -38,11 +40,12 @@ const DEFAULTS = {
   keepInstances: false,
   multiplayer: false,
   screenshots: null,
+  reuseDownloads: null,
   json: null,
   help: false,
 };
 
-const TEXT_OPTIONS = { '--exe': 'exe', '--work-dir': 'workDir', '--screenshots': 'screenshots', '--json': 'json' };
+const TEXT_OPTIONS = { '--exe': 'exe', '--work-dir': 'workDir', '--screenshots': 'screenshots', '--reuse-downloads': 'reuseDownloads', '--json': 'json' };
 const NUMBER_OPTIONS = { '--port': 'port', '--stable-seconds': 'stableSeconds', '--install-minutes': 'installMinutes' };
 
 /**

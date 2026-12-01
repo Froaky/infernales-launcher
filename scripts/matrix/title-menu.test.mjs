@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { guiScale, looksDisabled, titleButtonCenter, titleButtonStrips } from './title-menu.mjs';
+import { guiScale, isReadable, looksDisabled, titleButtonCenter, titleButtonStrips } from './title-menu.mjs';
 
 test('picks the GUI scale the game picks for its default window', () => {
   assert.equal(guiScale(854, 480), 2);
@@ -25,4 +25,10 @@ test('tells a dark button from an enabled one', () => {
   assert.equal(looksDisabled(120, 45), true);
   assert.equal(looksDisabled(120, 118), false);
   assert.equal(looksDisabled(60, 52), false);
+});
+
+test('does not take a blank picture for a button', () => {
+  assert.equal(isReadable(255), false);
+  assert.equal(isReadable(0), false);
+  assert.equal(isReadable(110.8), true);
 });
