@@ -12,7 +12,9 @@ pub use events::{
     EventName, GameLogEvent, GameStateDto, GameStateEvent, LogLineDto, OperationFinishedEvent,
     OperationId, OperationOutcomeDto, OperationProgressEvent, StageDto,
 };
-pub use instance::{InstanceDto, InstanceEntryDto, InstanceLimitsDto, NewInstanceDto};
+pub use instance::{
+    InstanceDto, InstanceEntryDto, InstanceLimitsDto, LoaderOptionDto, NewInstanceDto,
+};
 pub use instance_settings::{DisplayDto, InstanceFolderDto, InstanceSettingsDto};
 pub use mods::{
     InstanceModsDto, ModDetailDto, ModInstallReportDto, ModPlanDto, ModQueryDto, ModRemovalDto,
@@ -192,7 +194,20 @@ mod tests {
         }))
         .unwrap();
 
-        assert_eq!(request.loader, instance::LoaderDto::Fabric);
+        assert_eq!(request.loader, instance::LoaderChoiceDto::Fabric);
+    }
+
+    #[test]
+    fn reads_auto_as_the_wish_for_mods() {
+        let request: NewInstanceDto = serde_json::from_value(serde_json::json!({
+            "name": "Mods", "version": "1.20.1", "loader": "auto", "memory_mb": null
+        }))
+        .unwrap();
+
+        assert_eq!(
+            launcher_domain::loader::LoaderWish::from(request.loader),
+            launcher_domain::loader::LoaderWish::Mods
+        );
     }
 
     #[test]

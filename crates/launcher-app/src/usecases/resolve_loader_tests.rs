@@ -104,3 +104,36 @@ async fn passes_on_the_failure_of_the_service() {
         Err(ResolveLoaderError::Service(LoaderError::Unreachable))
     );
 }
+
+#[tokio::test]
+async fn lists_the_loader_with_its_newest_stable_build() {
+    let loader = fabric(vec![build("0.21.0", false), build("0.20.1", true)]);
+
+    let options = ResolveLoader::new(loader).options(&id("1.20.1")).await;
+
+    assert_eq!(
+        options,
+        Ok(vec![LoaderOption {
+            kind: LoaderKind::Fabric,
+            recommended: LoaderVersion::parse("0.20.1").unwrap(),
+        }])
+    );
+}
+
+#[tokio::test]
+async fn lists_nothing_for_a_version_no_loader_supports() {
+    let loader = fabric(vec![build("0.20.1", true)]);
+
+    let options = ResolveLoader::new(loader).options(&id("1.7.10")).await;
+
+    assert_eq!(options, Ok(vec![]));
+}
+
+#[tokio::test]
+async fn lists_nothing_when_the_loader_has_no_stable_build() {
+    let loader = fabric(vec![build("0.21.0", false)]);
+
+    let options = ResolveLoader::new(loader).options(&id("1.20.1")).await;
+
+    assert_eq!(options, Ok(vec![]));
+}

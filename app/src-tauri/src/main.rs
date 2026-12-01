@@ -38,6 +38,7 @@ fn main() -> ExitCode {
             commands::list_versions,
             commands::instances::instance_limits,
             commands::instances::list_instances,
+            commands::instances::list_loaders,
             commands::instances::create_instance,
             commands::instances::delete_instance,
             commands::instance_changes::update_instance_settings,

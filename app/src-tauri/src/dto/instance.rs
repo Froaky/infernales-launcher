@@ -1,9 +1,10 @@
 //! Shapes of instances as the UI sees them.
 
 use launcher_app::ports::InstanceEntry;
+use launcher_app::usecases::LoaderOption;
 use launcher_domain::instance::{Instance, InstanceName, Loader, Timestamp};
 use launcher_domain::launch::{JvmArguments, Memory, MemoryAdvice, Resolution};
-use launcher_domain::loader::LoaderKind;
+use launcher_domain::loader::{LoaderKind, LoaderWish};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -19,6 +20,57 @@ pub enum LoaderDto {
     Vanilla,
     /// Minecraft with the Fabric mod loader.
     Fabric,
+}
+
+/// The loader the player asks for in a new instance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../ui/src/lib/api/generated/")]
+pub enum LoaderChoiceDto {
+    /// Minecraft without mods.
+    Vanilla,
+    /// Minecraft with the Fabric mod loader.
+    Fabric,
+    /// With mods, and the launcher picks the loader that works with the version.
+    Auto,
+}
+
+/// A mod loader that supports a Minecraft version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, export_to = "../../ui/src/lib/api/generated/")]
+pub struct LoaderOptionDto {
+    /// Which loader.
+    pub loader: LoaderDto,
+    /// The newest stable build of it for the version, such as `0.20.1`.
+    pub recommended_version: String,
+}
+
+impl From<LoaderChoiceDto> for LoaderWish {
+    fn from(choice: LoaderChoiceDto) -> Self {
+        match choice {
+            LoaderChoiceDto::Vanilla => Self::Specific(LoaderKind::Vanilla),
+            LoaderChoiceDto::Fabric => Self::Specific(LoaderKind::Fabric),
+            LoaderChoiceDto::Auto => Self::Mods,
+        }
+    }
+}
+
+impl From<LoaderOption> for LoaderOptionDto {
+    fn from(option: LoaderOption) -> Self {
+        Self {
+            loader: option.kind.into(),
+            recommended_version: option.recommended.to_string(),
+        }
+    }
+}
+
+impl From<LoaderKind> for LoaderDto {
+    fn from(kind: LoaderKind) -> Self {
+        match kind {
+            LoaderKind::Vanilla => Self::Vanilla,
+            LoaderKind::Fabric => Self::Fabric,
+        }
+    }
 }
 
 /// One instance: an isolated game folder tied to a Minecraft version.
@@ -78,8 +130,8 @@ pub struct NewInstanceDto {
     /// Minecraft version, such as `1.21.4`.
     pub version: String,
     /// The mod loader to create it with. The newest stable build of the loader for the version
-    /// is chosen, which needs the network.
-    pub loader: LoaderDto,
+    /// is chosen, which needs the network. `auto` lets the launcher pick the loader.
+    pub loader: LoaderChoiceDto,
     /// Maximum memory in megabytes; the one recommended for this computer when `null`
     /// (`recommended_memory_mb` of the limits).
     pub memory_mb: Option<u32>,
@@ -118,15 +170,6 @@ impl From<&Loader> for LoaderDto {
         match loader {
             Loader::Vanilla => Self::Vanilla,
             Loader::Fabric { .. } => Self::Fabric,
-        }
-    }
-}
-
-impl From<LoaderDto> for LoaderKind {
-    fn from(loader: LoaderDto) -> Self {
-        match loader {
-            LoaderDto::Vanilla => Self::Vanilla,
-            LoaderDto::Fabric => Self::Fabric,
         }
     }
 }

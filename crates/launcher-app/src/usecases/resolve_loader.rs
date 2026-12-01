@@ -3,11 +3,20 @@
 
 use launcher_domain::instance::Loader;
 use launcher_domain::loader::{
-    ChooseLoaderError, LoaderKind, LoaderWish, choose_loader, latest_stable_build,
+    ChooseLoaderError, LoaderKind, LoaderVersion, LoaderWish, choose_loader, latest_stable_build,
 };
 use launcher_domain::version::VersionId;
 
 use crate::ports::{LoaderError, ModLoaderInstaller};
+
+/// A loader that supports a Minecraft version, with the build it would be installed with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoaderOption {
+    /// Which loader.
+    pub kind: LoaderKind,
+    /// Its newest stable build for the version.
+    pub recommended: LoaderVersion,
+}
 
 /// Chooses the loader of a new instance and the build to install, asking the loader service
 /// only when the player wants mods.
@@ -20,6 +29,22 @@ impl<L: ModLoaderInstaller> ResolveLoader<L> {
     #[must_use]
     pub fn new(loader: L) -> Self {
         Self { loader }
+    }
+
+    /// The mod loaders that support `game`, each with its newest stable build; empty when none
+    /// does (so the interface can say so before the player creates anything).
+    ///
+    /// # Errors
+    /// Returns [`ResolveLoaderError::Service`] when the service fails.
+    pub async fn options(&self, game: &VersionId) -> Result<Vec<LoaderOption>, ResolveLoaderError> {
+        let builds = self.loader.builds(game).await?;
+        Ok(latest_stable_build(&builds)
+            .map(|build| LoaderOption {
+                kind: self.loader.kind(),
+                recommended: build.version.clone(),
+            })
+            .into_iter()
+            .collect())
     }
 
     /// The loader for `wish` on `game`: [`Loader::Vanilla`] without asking anyone, or the

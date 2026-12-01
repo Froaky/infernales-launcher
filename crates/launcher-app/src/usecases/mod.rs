@@ -41,7 +41,7 @@ pub use mods::{
 };
 pub use open_instance_folder::{InstanceFolder, OpenInstanceFolder, OpenInstanceFolderError};
 pub use play_instance::{GamePreparation, Host, PlayError, PlayInstance, PlayPorts};
-pub use resolve_loader::{ResolveLoader, ResolveLoaderError};
+pub use resolve_loader::{LoaderOption, ResolveLoader, ResolveLoaderError};
 pub use resolve_version::{MAX_INHERITANCE_DEPTH, ResolveError, ResolveVersion};
 pub use start_game::{RunningGame, start_game};
 pub use version_instance::{

@@ -5,12 +5,13 @@ use launcher_app::usecases::{
     NewInstance, ResolveLoader,
 };
 use launcher_domain::instance::{InstanceId, InstanceName};
-use launcher_domain::loader::LoaderWish;
 use launcher_domain::version::VersionId;
 use launcher_infra::time::SystemWallClock;
 use tauri::State;
 
-use crate::dto::{InstanceDto, InstanceEntryDto, InstanceLimitsDto, NewInstanceDto};
+use crate::dto::{
+    InstanceDto, InstanceEntryDto, InstanceLimitsDto, LoaderOptionDto, NewInstanceDto,
+};
 use crate::error::UiError;
 use crate::state::AppState;
 
@@ -44,9 +45,8 @@ pub async fn create_instance(
     let name = InstanceName::parse(&request.name)?;
     let version = VersionId::parse(request.version.trim())?;
     let memory = advice.choose(request.memory_mb)?;
-    let wish = LoaderWish::Specific(request.loader.into());
     let loader = ResolveLoader::new(&state.loaders)
-        .execute(&version, wish)
+        .execute(&version, request.loader.into())
         .await?;
     let new = NewInstance {
         name,
@@ -56,6 +56,19 @@ pub async fn create_instance(
     };
     let create = CreateInstance::new(&state.instances, &state.ids, SystemWallClock);
     Ok(create.execute(new)?.into())
+}
+
+/// The mod loaders that support a Minecraft version, each with its recommended build. Empty
+/// when none does. It asks the loader service once, when called.
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command(rename_all = "snake_case")]
+pub async fn list_loaders(
+    state: State<'_, AppState>,
+    version: String,
+) -> Result<Vec<LoaderOptionDto>, UiError> {
+    let version = VersionId::parse(version.trim())?;
+    let options = ResolveLoader::new(&state.loaders).options(&version).await?;
+    Ok(options.into_iter().map(LoaderOptionDto::from).collect())
 }
 
 /// Deletes an instance with its worlds. `confirm_deleting_worlds` must be `true`.
