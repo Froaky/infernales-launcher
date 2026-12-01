@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+
   import { t } from '../../../lib/i18n';
   import { errorMessage } from '../../../lib/i18n/error-message';
   import Dialog from '../../../lib/ui/Dialog.svelte';
@@ -10,6 +12,11 @@
   import VersionField from './VersionField.svelte';
 
   let { store }: { store: NewInstanceStore } = $props();
+
+  // The quick path starts at the one thing to type: the player name, while there is no account.
+  $effect(() => {
+    if (store.isOpen && store.needsPlayerName) void tick().then(() => document.getElementById('player-name')?.focus());
+  });
 
   const nameError = $derived(store.errors.name);
   const playerError = $derived(store.errors.player);
