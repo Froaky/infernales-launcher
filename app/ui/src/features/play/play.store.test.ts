@@ -13,6 +13,7 @@ function fakeCore(overrides: Partial<PlayApi> = {}) {
   };
   const api: PlayApi = {
     playInstance: async () => 'op-1',
+    repairInstance: async () => 'op-1',
     cancelOperation: async () => {},
     stopGame: async () => {},
     onOperationProgress: async (handler) => { handlers.progress = handler; return () => {}; },
@@ -138,5 +139,65 @@ describe('PlayStore', () => {
     const store = new PlayStore(() => {}, api);
     await store.play('a');
     expect(store.stateOf('a')).toMatchObject({ phase: 'failed', error: { code: 'instance.corrupt' } });
+  });
+
+  it('repairs with the same stages and ends as repaired, without asking for an account', async () => {
+    const askForAccount = vi.fn();
+    const repairInstance = vi.fn(async () => 'op-1');
+    const { api, handlers } = fakeCore({ repairInstance });
+    const store = new PlayStore(askForAccount, api);
+    await store.start();
+    await store.repair('a');
+    expect(repairInstance).toHaveBeenCalledWith('a');
+    expect(store.stateOf('a')).toMatchObject({ phase: 'preparing', operation: 'repair', operationId: 'op-1' });
+    expect(store.isBusy('a')).toBe(true);
+
+    handlers.progress(progressEvent);
+    expect(store.stateOf('a')).toMatchObject({ progress: { stage: 'downloading_java' } });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
+    expect(store.stateOf('a')).toEqual({ phase: 'repaired' });
+    expect(store.isBusy('a')).toBe(false);
+    expect(askForAccount).not.toHaveBeenCalled();
+  });
+
+  it('cancels a repair like a play', async () => {
+    const cancelOperation = vi.fn(async () => {});
+    const { api, handlers } = fakeCore({ cancelOperation });
+    const store = new PlayStore(() => {}, api);
+    await store.start();
+    await store.repair('a');
+    await store.cancel('a');
+    expect(cancelOperation).toHaveBeenCalledWith('op-1');
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'cancelled', error: null });
+    expect(store.stateOf('a').phase).toBe('idle');
+  });
+
+  it('retries a failed repair as a repair and a failed play as a play', async () => {
+    const repairInstance = vi.fn(async () => 'op-1');
+    const playInstance = vi.fn(async () => 'op-2');
+    const { api, handlers } = fakeCore({ repairInstance, playInstance });
+    const store = new PlayStore(() => {}, api);
+    await store.start();
+    await store.repair('a');
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'failed', error: { code: 'download.interrupted', params: {} } });
+    await store.retry('a');
+    expect(repairInstance).toHaveBeenCalledTimes(2);
+    expect(playInstance).not.toHaveBeenCalled();
+
+    await store.start();
+    await store.play('b');
+    await store.retry('b');
+    expect(playInstance).toHaveBeenCalledWith('b');
+  });
+
+  it('shows a repair that the core refuses at once as failed', async () => {
+    const { api } = fakeCore({
+      repairInstance: async () => {
+        throw new ApiError('operation.already_running', { instance_id: 'a' });
+      },
+    });
+    const store = new PlayStore(() => {}, api);
+    await store.repair('a');
+    expect(store.stateOf('a')).toMatchObject({ phase: 'failed', error: { code: 'operation.already_running' } });
   });
 });

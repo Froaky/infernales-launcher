@@ -5,6 +5,7 @@ import {
   onOperationFinished,
   onOperationProgress,
   playInstance,
+  repairInstance,
   stopGame,
   type GameStateEvent,
   type OperationFinishedEvent,
@@ -12,11 +13,20 @@ import {
   type OperationProgressEvent,
   type Unlisten,
 } from '../../lib/api';
-import { canRequestPlay, IDLE, isBusy, reducePlay, type PlayEvent, type PlayState } from './play-machine';
+import {
+  canRequestPlay,
+  IDLE,
+  isBusy,
+  reducePlay,
+  type PlayEvent,
+  type PlayOperation,
+  type PlayState,
+} from './play-machine';
 
 /** What the store needs from the core; the real functions by default, fakes in tests. */
 export interface PlayApi {
   playInstance(instanceId: string): Promise<OperationId>;
+  repairInstance(instanceId: string): Promise<OperationId>;
   cancelOperation(operationId: OperationId): Promise<void>;
   stopGame(instanceId: string): Promise<void>;
   onOperationProgress(handler: (event: OperationProgressEvent) => void): Promise<Unlisten>;
@@ -25,7 +35,7 @@ export interface PlayApi {
 }
 
 const realApi: PlayApi = {
-  playInstance, cancelOperation, stopGame, onOperationProgress, onOperationFinished, onGameState,
+  playInstance, repairInstance, cancelOperation, stopGame, onOperationProgress, onOperationFinished, onGameState,
 };
 
 const MISSING_ACCOUNT = 'account.missing';
@@ -40,6 +50,8 @@ function toUiError(failure: unknown): { code: string; params: Readonly<Record<st
 export class PlayStore {
   private states = $state<Readonly<Record<string, PlayState>>>({});
   private isListening = false;
+  /** What each instance did last, so "Retry" repeats a repair as a repair. */
+  private readonly lastOperation = new Map<string, PlayOperation>();
 
   /**
    * @param askForAccount Opens the account dialog; the given action runs once a name is saved.
@@ -74,14 +86,32 @@ export class PlayStore {
 
   /** Installs what is missing and starts the game; asks for an account first if there is none. */
   async play(instanceId: string): Promise<void> {
+    await this.request(instanceId, 'play');
+  }
+
+  /** Checks every file of the instance and downloads again what is damaged. No account needed. */
+  async repair(instanceId: string): Promise<void> {
+    await this.request(instanceId, 'repair');
+  }
+
+  /** Repeats whatever the instance did last (a play unless it was a repair). */
+  async retry(instanceId: string): Promise<void> {
+    await this.request(instanceId, this.lastOperation.get(instanceId) ?? 'play');
+  }
+
+  private async request(instanceId: string, operation: PlayOperation): Promise<void> {
     if (!canRequestPlay(this.stateOf(instanceId))) return;
-    this.dispatch(instanceId, { type: 'requested' });
+    this.lastOperation.set(instanceId, operation);
+    this.dispatch(instanceId, { type: 'requested', operation });
     try {
-      const operationId = await this.api.playInstance(instanceId);
+      const operationId =
+        operation === 'repair'
+          ? await this.api.repairInstance(instanceId)
+          : await this.api.playInstance(instanceId);
       this.dispatch(instanceId, { type: 'accepted', operationId });
     } catch (failure) {
       const error = toUiError(failure);
-      if (error.code === MISSING_ACCOUNT) {
+      if (operation === 'play' && error.code === MISSING_ACCOUNT) {
         this.dispatch(instanceId, { type: 'dismissed' });
         this.askForAccount(() => void this.play(instanceId));
         return;
@@ -93,7 +123,8 @@ export class PlayStore {
   // Without an account the core accepts the play and then ends it at once with `account.missing`.
   private finish(event: OperationFinishedEvent): void {
     const id = event.instance_id;
-    const wasWaiting = this.stateOf(id).phase === 'preparing';
+    const before = this.stateOf(id);
+    const wasWaiting = before.phase === 'preparing' && before.operation === 'play';
     this.dispatch(id, { type: 'finished', event });
     if (wasWaiting && event.outcome === 'failed' && event.error?.code === MISSING_ACCOUNT) {
       this.dispatch(id, { type: 'dismissed' });

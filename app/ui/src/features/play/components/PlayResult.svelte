@@ -4,7 +4,7 @@
   import type { PlayState } from '../play-machine';
 
   interface Props {
-    result: Extract<PlayState, { phase: 'exited' | 'failed' }>;
+    result: Extract<PlayState, { phase: 'exited' | 'failed' | 'repaired' }>;
     onretry: () => void;
     ondismiss: () => void;
   }
@@ -13,6 +13,7 @@
 
   /** Zero is how a game normally ends; anything else is worth looking into. */
   const exitMessage = $derived(
+    result.phase === 'repaired' ? t('play.repaired') :
     result.phase !== 'exited' ? '' :
     result.wasClosedByPlayer ? t('play.exit_closed') :
     result.exitCode === null ? t('play.exit_unknown') :

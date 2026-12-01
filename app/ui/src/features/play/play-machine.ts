@@ -5,6 +5,9 @@ import type {
   UiError,
 } from '../../lib/api';
 
+/** What the operation of an instance does: install and open the game, or check every file again. */
+export type PlayOperation = 'play' | 'repair';
+
 /**
  * Where the "play" flow of one instance is. Pure: the store feeds it the events of the
  * contract and shows whatever state comes out.
@@ -14,10 +17,13 @@ export type PlayState =
   /** Installing what is missing. `operationId` is unknown until the core answers or reports. */
   | {
       readonly phase: 'preparing';
+      readonly operation: PlayOperation;
       readonly operationId: string | null;
       readonly progress: OperationProgressEvent | null;
       readonly isCancelling: boolean;
     }
+  /** A repair finished: every file was checked and the damaged ones downloaded again. */
+  | { readonly phase: 'repaired' }
   /** The game process was created; waiting for it to report that it runs. */
   | { readonly phase: 'launching' }
   /** `isClosing`: the player asked to close the game and the core has not confirmed it yet. */
@@ -28,7 +34,7 @@ export type PlayState =
 
 /** What can happen to the flow. */
 export type PlayEvent =
-  | { readonly type: 'requested' }
+  | { readonly type: 'requested'; readonly operation: PlayOperation }
   | { readonly type: 'accepted'; readonly operationId: string }
   | { readonly type: 'rejected'; readonly error: UiError }
   | { readonly type: 'cancel-requested' }
@@ -45,7 +51,7 @@ const UNKNOWN_ERROR: UiError = { code: 'app.unknown_error', params: {} };
 
 /** Whether a new play can start from `state`. */
 export function canRequestPlay(state: PlayState): boolean {
-  return state.phase === 'idle' || state.phase === 'exited' || state.phase === 'failed';
+  return state.phase === 'idle' || state.phase === 'exited' || state.phase === 'failed' || state.phase === 'repaired';
 }
 
 /** Whether the instance is being installed or its game is open: it cannot be deleted then. */
@@ -70,7 +76,7 @@ export function reducePlay(state: PlayState, event: PlayEvent): PlayState {
   switch (event.type) {
     case 'requested':
       return canRequestPlay(state)
-        ? { phase: 'preparing', operationId: null, progress: null, isCancelling: false }
+        ? { phase: 'preparing', operation: event.operation, operationId: null, progress: null, isCancelling: false }
         : state;
     case 'accepted':
       return state.phase === 'preparing' && state.operationId === null
@@ -109,7 +115,7 @@ function reduceFinished(state: PlayState, event: OperationFinishedEvent): PlaySt
   if (state.phase !== 'preparing' || !isOwnOperation(state, event.operation_id)) return state;
   switch (event.outcome) {
     case 'completed':
-      return { phase: 'launching' };
+      return state.operation === 'repair' ? { phase: 'repaired' } : { phase: 'launching' };
     case 'cancelled':
       return IDLE;
     case 'failed':

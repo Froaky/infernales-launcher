@@ -2,7 +2,7 @@
   import type { GameConsoleStore } from '../../game-console/game-console.store.svelte';
   import GameConsole from '../../game-console/components/GameConsole.svelte';
   import { t } from '../../../lib/i18n';
-  import { progressFraction } from '../play-machine';
+  import { canRequestPlay, progressFraction } from '../play-machine';
   import type { PlayStore } from '../play.store.svelte';
   import PlayProgress from './PlayProgress.svelte';
   import PlayResult from './PlayResult.svelte';
@@ -20,7 +20,7 @@
   const fillPercent = $derived(
     playState.phase === 'preparing' ? Math.round((progressFraction(playState.progress) ?? 0) * 100) : 0,
   );
-  const canPlay = $derived(playState.phase === 'idle' || playState.phase === 'exited' || playState.phase === 'failed');
+  const canPlay = $derived(canRequestPlay(playState));
   const label = $derived(
     playState.phase === 'preparing' ? t(`play.stage.${playState.progress?.stage ?? 'downloading_version'}`) :
     playState.phase === 'launching' ? t('play.starting') :
@@ -35,6 +35,7 @@
   </button>
 
   {#if playState.phase === 'preparing'}
+    {#if playState.operation === 'repair'}<p class="repairing">{t('play.repairing')}</p>{/if}
     <PlayProgress
       progress={playState.progress} isCancelling={playState.isCancelling} canCancel={playState.operationId !== null}
       oncancel={() => store.cancel(instanceId)}
@@ -43,8 +44,8 @@
     <button type="button" class="btn" disabled={playState.isClosing} onclick={() => store.closeGame(instanceId)}>
       {playState.isClosing ? t('play.closing') : t('play.close_game')}
     </button>
-  {:else if playState.phase === 'exited' || playState.phase === 'failed'}
-    <PlayResult result={playState} onretry={() => store.play(instanceId)} ondismiss={() => store.dismiss(instanceId)} />
+  {:else if playState.phase === 'exited' || playState.phase === 'failed' || playState.phase === 'repaired'}
+    <PlayResult result={playState} onretry={() => store.retry(instanceId)} ondismiss={() => store.dismiss(instanceId)} />
   {/if}
 
   <div class="console-block">
@@ -68,6 +69,7 @@
   .play:disabled { cursor: default; }
   .fill { position: absolute; inset: 0 auto 0 0; background: var(--poncho-lo); transition: width 0.25s linear; }
   .text { position: relative; padding: 0 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .repairing { font-weight: 600; color: var(--muted); }
   .console-block { display: grid; gap: 8px; }
   .toggle { justify-self: start; }
 </style>
