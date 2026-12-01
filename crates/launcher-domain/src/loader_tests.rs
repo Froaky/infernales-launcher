@@ -147,3 +147,40 @@ fn never_chooses_vanilla_as_a_mod_loader() {
 
     assert!(chosen.is_err());
 }
+
+#[test]
+fn gives_the_loader_the_player_named_when_it_supports_the_version() {
+    let version = game("1.20.1");
+
+    assert_eq!(
+        choose_loader(
+            LoaderWish::Specific(LoaderKind::Fabric),
+            &version,
+            &[LoaderKind::Fabric]
+        ),
+        Ok(LoaderKind::Fabric)
+    );
+    assert_eq!(
+        choose_loader(LoaderWish::Specific(LoaderKind::Vanilla), &version, &[]),
+        Ok(LoaderKind::Vanilla)
+    );
+}
+
+#[test]
+fn refuses_the_loader_the_player_named_when_it_does_not_support_the_version() {
+    let version = game("1.7.10");
+
+    assert_eq!(
+        choose_loader(LoaderWish::Specific(LoaderKind::Fabric), &version, &[]),
+        Err(ChooseLoaderError::NoLoaderForVersion { game: version })
+    );
+}
+
+#[test]
+fn names_each_kind_with_a_slug_that_reads_back() {
+    for kind in [LoaderKind::Vanilla, LoaderKind::Fabric] {
+        assert_eq!(LoaderKind::from_slug(kind.slug()), Some(kind));
+    }
+    assert_eq!(LoaderKind::Fabric.slug(), "fabric");
+    assert_eq!(LoaderKind::from_slug("forge"), None);
+}

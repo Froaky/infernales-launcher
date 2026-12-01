@@ -126,6 +126,23 @@ impl LoaderKind {
         )))
     }
 
+    /// The short name the player and the files use for this kind: `vanilla`, `fabric`.
+    #[must_use]
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Vanilla => "vanilla",
+            Self::Fabric => "fabric",
+        }
+    }
+
+    /// The kind named `slug`, as [`LoaderKind::slug`] writes it.
+    #[must_use]
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        [Self::Vanilla, Self::Fabric]
+            .into_iter()
+            .find(|kind| kind.slug() == slug)
+    }
+
     fn profile_prefix(self) -> Option<&'static str> {
         match self {
             Self::Vanilla => None,
@@ -157,14 +174,17 @@ pub enum LoaderWish {
     NoMods,
     /// Play with mods; the launcher picks the loader ("Elegí por mí").
     Mods,
+    /// Play with this loader, which the player named.
+    Specific(LoaderKind),
 }
 
 /// The loader for `wish` among the `available` ones for `game`. Without mods it is always
-/// [`LoaderKind::Vanilla`]; with mods, the first of [`LoaderKind::MODDED`] that is available.
+/// [`LoaderKind::Vanilla`]; with mods, the first of [`LoaderKind::MODDED`] that is available;
+/// a loader the player named is that one when it is available.
 ///
 /// # Errors
-/// Returns [`ChooseLoaderError::NoLoaderForVersion`] when the player wants mods and no loader
-/// supports `game`.
+/// Returns [`ChooseLoaderError::NoLoaderForVersion`] when the player wants a mod loader and
+/// none (or the named one) supports `game`.
 ///
 /// # Examples
 ///
@@ -186,6 +206,10 @@ pub fn choose_loader(
 ) -> Result<LoaderKind, ChooseLoaderError> {
     match wish {
         LoaderWish::NoMods => Ok(LoaderKind::Vanilla),
+        LoaderWish::Specific(LoaderKind::Vanilla) => Ok(LoaderKind::Vanilla),
+        LoaderWish::Specific(kind) => Some(kind)
+            .filter(|kind| available.contains(kind))
+            .ok_or_else(|| ChooseLoaderError::NoLoaderForVersion { game: game.clone() }),
         LoaderWish::Mods => LoaderKind::MODDED
             .into_iter()
             .find(|kind| available.contains(kind))
