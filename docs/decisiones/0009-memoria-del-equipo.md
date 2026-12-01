@@ -28,7 +28,7 @@ Cómo se puede leer la RAM total sin `unsafe`:
 ## Medición (lista de `docs/RENDIMIENTO.md` §7)
 
 1. ¿Se resuelve con la biblioteca estándar? Linux y macOS sí; Windows no, sin `unsafe`.
-2. Peso: `cargo bloat --release --crates -p infernales-app` (2026-12-01): `sysinfo` **211 bytes** de código propio (casi todo se resuelve en `windows`, que ya estaba por Tauri: 3,4 KiB), `ntapi` y `memchr` ya en el árbol o despreciables. El ejecutable pasó de 5.114.368 a 5.214.208 bytes (+97,5 KiB) con **todo** el trabajo del H5 (ajustes, logs, copia, comandos); el presupuesto es de 6 MiB y queda en el 83 %.
+2. Peso: `cargo bloat --release --crates -p infernales-app` (2026-12-01): `sysinfo` **211 bytes** de código propio (casi todo se resuelve en `windows`, que ya estaba por Tauri: 3,4 KiB), `ntapi` y `memchr` ya en el árbol o despreciables. Con **todo** el trabajo del H5 núcleo (ajustes, logs, copia, comandos, `sysinfo`), la compilación de `release.yml` del 2026-12-01 mide un ejecutable de 5.193,5 KiB (antes 4.994,5 KiB) y un instalador de 1.991,8 KiB (antes 1.871,8 KiB): el presupuesto es de 6 MiB y 8 MiB, y quedan en el 85 % y el 24 %. El aumento es del código nuevo del núcleo y de los comandos, no de la dependencia.
 3. Dependencias que trae: `ntapi` (nuevo, solo Windows), `objc2-io-kit` (nuevo en el `Cargo.lock`, pero solo se compila en macOS y `sysinfo` es una dependencia de Windows: no se compila en ningún caso), `windows` 0.61 (ya estaba, misma versión que Tauri), `memchr` y `libc` (ya estaban).
 4. *Features*: solo `system`.
 5. Licencia: MIT, compatible (`cargo deny` pasa).
