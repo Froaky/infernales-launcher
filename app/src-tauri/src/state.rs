@@ -148,14 +148,8 @@ pub struct AppState {
     pub icon_addresses: IconAddresses,
     /// Downloads the mods of an install.
     pub mod_downloader: RealModDownloader,
-    /// Reads the computer when "My PC" asks, and keeps the answer.
-    pub hardware_probe: OsHardwareProbe,
-    /// What the player corrected about the detected hardware.
-    pub hardware_corrections: JsonHardwareCorrectionStore,
-    /// The `options.txt` of each instance.
-    pub game_options: FileGameOptionsStore,
-    /// The copies taken before the configuration of an instance changes.
-    pub tuning_backups: FileTuningBackups,
+    /// The adapters of "My PC".
+    pub tuning: TuningAdapters,
     /// What each instance is doing.
     pub activity: InstanceActivity,
     /// The games started in this session.
@@ -202,10 +196,7 @@ impl AppState {
             mod_icons: mods.icons,
             icon_addresses: IconAddresses::new(),
             mod_downloader: mods.downloader,
-            hardware_probe: OsHardwareProbe::new(),
-            hardware_corrections: JsonHardwareCorrectionStore::new(data),
-            game_options: FileGameOptionsStore::new(data),
-            tuning_backups: FileTuningBackups::new(data),
+            tuning: TuningAdapters::new(data),
             activity: InstanceActivity::new(),
             games: Games::default(),
         })
@@ -236,19 +227,15 @@ impl AppState {
     pub fn detect_hardware(
         &self,
     ) -> DetectHardware<&OsHardwareProbe, &OsSystemMemory, &JsonHardwareCorrectionStore> {
-        DetectHardware::new(
-            &self.hardware_probe,
-            &self.memory,
-            &self.hardware_corrections,
-        )
+        DetectHardware::new(&self.tuning.probe, &self.memory, &self.tuning.corrections)
     }
 
     /// The ports of the recommended configuration, applying it and undoing it.
     pub fn tuning_ports(&self) -> RealTuningPorts<'_> {
         TuningPorts {
             instances: &self.instances,
-            options: &self.game_options,
-            backups: &self.tuning_backups,
+            options: &self.tuning.options,
+            backups: &self.tuning.backups,
             hardware: self.detect_hardware(),
         }
     }
@@ -329,6 +316,29 @@ impl AppState {
             &self.mod_icons,
             self.icon_addresses.clone(),
         )
+    }
+}
+
+/// The adapters of "My PC". None of them uses the network.
+pub struct TuningAdapters {
+    /// Reads the computer when asked, and keeps the answer.
+    pub probe: OsHardwareProbe,
+    /// What the player corrected about the detected hardware.
+    pub corrections: JsonHardwareCorrectionStore,
+    /// The `options.txt` of each instance.
+    pub options: FileGameOptionsStore,
+    /// The copies taken before the configuration of an instance changes.
+    pub backups: FileTuningBackups,
+}
+
+impl TuningAdapters {
+    fn new(data: &Path) -> Self {
+        Self {
+            probe: OsHardwareProbe::new(),
+            corrections: JsonHardwareCorrectionStore::new(data),
+            options: FileGameOptionsStore::new(data),
+            backups: FileTuningBackups::new(data),
+        }
     }
 }
 
