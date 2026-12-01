@@ -137,7 +137,8 @@ where
         progress: &impl ProgressSink,
         cancel: &CancellationToken,
     ) -> Result<(), PlayError> {
-        self.install_checking(id, Verification::Quick, progress, cancel)
+        let reporting = Reporting { progress, cancel };
+        self.install_checking(id, Verification::Quick, reporting)
             .await
     }
 
@@ -154,7 +155,8 @@ where
         progress: &impl ProgressSink,
         cancel: &CancellationToken,
     ) -> Result<(), PlayError> {
-        self.install_checking(id, Verification::Full, progress, cancel)
+        let reporting = Reporting { progress, cancel };
+        self.install_checking(id, Verification::Full, reporting)
             .await
     }
 
@@ -162,9 +164,9 @@ where
         &self,
         id: &InstanceId,
         verification: Verification,
-        progress: &impl ProgressSink,
-        cancel: &CancellationToken,
+        reporting: Reporting<'_, impl ProgressSink>,
     ) -> Result<(), PlayError> {
+        let Reporting { progress, cancel } = reporting;
         let instance = self.ports.instances.get(id)?;
         let version = self.resolve(&instance).await?;
         let target = InstallTarget {
@@ -266,6 +268,12 @@ where
 }
 
 /// What is launched, for whom.
+/// Where a long step reports its progress and where it learns it was cancelled.
+struct Reporting<'a, P> {
+    progress: &'a P,
+    cancel: &'a CancellationToken,
+}
+
 #[derive(Clone, Copy)]
 struct Launchable<'a> {
     instance: &'a Instance,
