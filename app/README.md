@@ -15,6 +15,11 @@ La aplicación de escritorio de Infernales (Tauri 2, solo Windows por ahora).
 | `npm run tauri -- dev` (desde `app/`) | Abre la app en modo desarrollo (levanta Vite y la ventana). |
 | `npm run tauri -- build` (desde `app/`) | Genera el ejecutable y el instalador NSIS. |
 
+## Probar sin tocar la carpeta real
+
+- `INFERNALES_DATA_DIR=<ruta absoluta>` hace que la app (y la CLI) usen esa carpeta de datos.
+- `VITE_MOCK_API=1 npm run dev` (en `ui/`) abre la interfaz en un navegador común con un núcleo simulado; ver `ui/src/lib/api/README.md`.
+
 ## Tipos generados
 
 Los tipos de `ui/src/lib/api/generated/` salen de Rust con `ts-rs`; no se editan a mano. Se regeneran con `cargo test -p infernales-app`.

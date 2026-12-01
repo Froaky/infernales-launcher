@@ -296,7 +296,7 @@ infernales-launcher/
 | Comando | `domain/launch/` | `build_launch_command`, función pura: argumentos de JVM de la versión (o los por defecto si no fija el classpath), `-Xmx`/`-Xms`, logging, clase principal y argumentos de juego, con las reglas y *features* del sistema. Rutas como texto del sistema (`HostPath`), separador de classpath por sistema. |
 | Proceso | puerto `GameLauncher`, `infra/process.rs`, `app/usecases/start_game.rs`, `app/game_log.rs` | Lanza con `tokio::process`, argumentos en arreglo, sin consola en Windows (`CREATE_NO_WINDOW`), lee la salida línea por línea y guarda las últimas 5.000 en `GameLog`. |
 | Caso de uso | `app/usecases/launch_game.rs` | `preview` (no escribe) y `prepare`: arma el comando primero, instala versión y runtime, extrae natives, copia assets `virtual` y devuelve el comando. |
-| CLI | `cli/play.rs` | `infernales-cli play --user <nombre> --version <id> [--dir] [--memory <MB>] [--print-command] [--dry-run]`. La carpeta del juego es `instances/<versión>/game`. |
+| CLI | `cli/play.rs` | `infernales-cli play --user <nombre> --version <id> [--dir] [--memory <MB>] [--print-command] [--dry-run]`. Desde el H4 juega la instancia que se llama como la versión (sección 14). |
 
 **Variables del comando.** Se sustituyen todas las que usan los JSON reales: `auth_player_name`, `auth_uuid` (32 dígitos sin guiones), `auth_access_token` y `auth_session` (secretas), `auth_xuid` y `clientid` (vacías sin cuenta Microsoft), `user_type`, `user_properties` (`{}`), `version_name`, `version_type` (`release`), `game_directory`, `assets_root`, `game_assets`, `assets_index_name`, `natives_directory`, `library_directory`, `classpath`, `classpath_separator`, `launcher_name`, `launcher_version`, `resolution_width/height` (solo con resolución) y `path` (solo en el argumento de logging). **Un `${nombre}` sin valor es el error `MissingVariable`**: nunca llega texto roto al juego. Los argumentos con el token se muestran como `<hidden>`.
 
@@ -312,3 +312,48 @@ infernales-launcher/
 - Dos juegos de la misma versión a la vez: el segundo no puede reemplazar la carpeta de natives que el primero tiene abierta en Windows.
 - Si el juego deja procesos hijos que heredan su salida, matar el juego no cierra la salida hasta que terminen.
 - El runtime instalado no guarda su versión: si Mojang publica uno nuevo, los archivos cambiados se vuelven a bajar y los que ya no están quedan en disco.
+
+## 14. Instancias, cuenta y app de escritorio (H4)
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Instancia | `domain/instance.rs` | `InstanceId` (16 dígitos hexadecimales, nombra la carpeta), `InstanceName` (1 a 32 caracteres, sin caracteres de ruta ni de control, sin `.` en los bordes, sin nombres reservados de Windows), `Loader` (`Vanilla`), `Timestamp` (segundos Unix) e `Instance`. `library_order`: jugadas primero por última vez jugada, después por creación; el id desempata. |
+| Puertos | `app/ports` | `InstanceRepository` (`list`, `get`, `save`, `delete`), `AccountStore` (`load`, `save`), `WallClock`, `InstanceIds` y `LegacyGameFolders`. Batería de contrato en `app/testing/store_contract.rs`, que corren los adaptadores JSON y las falsificaciones. |
+| Casos de uso | `app/usecases/{instances,account,play_instance,version_instance}.rs` | `CreateInstance`, `ListInstances` (dañadas al final), `DeleteInstance` (pide un `DeleteConfirmation` y se niega si la instancia está ocupada), `RecordPlayed`, `GetAccount`, `SelectAccount`, `PlayInstance` (`install` y `play`) y `VersionInstance` (la instancia implícita de la CLI). |
+| Actividad | `app/activity.rs` | `InstanceActivity`: como máximo una operación, un mantenimiento o un juego por instancia. Reservar devuelve un *lease* que libera la instancia al soltarse, también si hay un pánico. Las operaciones tienen un `OperationId` (`op-N`) y un `CancellationToken`. |
+| Etapas | `app/ports/progress_sink.rs` | `ProgressSink::stage` anuncia `DownloadingVersion`, `DownloadingJava`, `ExtractingNatives` y `Starting`. `ThrottledProgress` deja pasar el cambio de etapa y el primer informe de la etapa nueva. |
+| Log del juego | `app/game_log.rs` | `SharedGameLog` (las últimas 5.000 líneas, legibles mientras el juego corre) y `LogBatcher` (lotes cada 100 ms o 200 líneas). |
+| Adaptadores | `infra/{instance_store,account_store,versioned_json,time,app_paths}.rs` | JSON con `schema_version` y escritura atómica; reloj de calendario, ids aleatorios e `INFERNALES_DATA_DIR`. |
+| App de escritorio | `app/src-tauri/src/{state,commands,operations,events,error}.rs` | El contrato con la interfaz está en [`app/src-tauri/README.md`](../app/src-tauri/README.md). |
+
+**`instance.json`** (versión 1), en `instances/<id>/`:
+
+```json
+{ "schema_version": 1, "id": "3f9a0c1d2e4b5a69", "name": "Survival", "minecraft_version": "1.20.1",
+  "loader": { "type": "vanilla" }, "memory_mb": { "max": 2048 }, "created_at": 1764500000, "last_played": null }
+```
+
+**`accounts.json`** (versión 1), sin tokens; el UUID se deriva del nombre:
+
+```json
+{ "schema_version": 1, "selected": "Steve", "accounts": [{ "type": "offline", "name": "Steve" }] }
+```
+
+Difieren del boceto de `PLANIFICACION.md` 6.6: las fechas son segundos Unix y la memoria solo guarda el máximo, porque el mínimo se deriva (sección 13).
+
+**Versiones del formato.** Un archivo de una versión anterior pasa en memoria por la tabla de migraciones (`versioned_json.rs`, hoy vacía) y se reescribe en el formato nuevo la próxima vez que se guarda. Uno de una versión más nueva no se lee ni se pisa: la instancia aparece como dañada (`instance.unsupported_schema`) y la cuenta no se reemplaza. Un archivo dañado no se borra: la instancia aparece en la lista como `broken` y se puede borrar; una cuenta dañada se reemplaza al elegir un nombre nuevo. Los archivos de más de 1 MB se rechazan sin leerse.
+
+**Escritura atómica.** Se escribe `<archivo>.tmp`, se sincroniza al disco y se renombra encima del original.
+
+**Borrar una instancia** borra sus mundos. Tiene tres protecciones: la interfaz manda `confirm_deleting_worlds: true`, el caso de uso exige un `DeleteConfirmation`, y se niega si la instancia instala o juega. En disco, primero se renombra la carpeta a `<id>.deleting` (en Windows falla si el juego tiene un archivo abierto) y recién después se borra; si el borrado falla a mitad, la carpeta vuelve a su lugar. Todas las rutas salen de un `InstanceId` validado.
+
+**Instancia implícita de la CLI.** `play` busca la instancia que se llama como la versión y la juega (la jugada más recientemente si hay varias). Si no existe, la crea y adopta la carpeta `instances/<versión>/game` que dejaba el H3, mundos incluidos, siempre que su nombre no sea un id y la carpeta nueva no exista. `--dry-run` no crea nada.
+
+**App de escritorio.** `AppState` arma los adaptadores una sola vez y se registra con `app.manage`; no hay estado global. Instalar y jugar reservan la instancia, devuelven el id de la operación enseguida y trabajan en una tarea de `tauri::async_runtime`. El juego se sigue con `tokio::select!` sobre su salida, una señal de parada (`Notify`) y el temporizador del lote. Cerrar la ventana cancela las operaciones; si hay un juego, el proceso sigue sin ventana (se libera la WebView2) y termina con el último juego.
+
+**Límites conocidos:**
+
+- Abrir la app dos veces no comparte el estado: cada proceso cree que no hay operaciones ni juegos activos.
+- Una versión que no existe se detecta al instalar o jugar, no al crear la instancia (crear no usa la red).
+- Con la ventana cerrada y el juego abierto no hay ícono de bandeja: el proceso termina cuando termina el juego.
+- Al terminar el juego desde el launcher, Windows informa el código de salida 1.
