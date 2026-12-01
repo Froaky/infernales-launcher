@@ -6,12 +6,14 @@
 #![deny(missing_docs)]
 
 pub mod account;
+pub mod game_log_file;
 pub mod game_output;
 pub mod install;
 pub mod instance;
 pub mod integrity;
 pub mod java_runtime;
 pub mod launch;
+pub mod log_redaction;
 pub mod network;
 pub mod relative_path;
 pub mod settings;

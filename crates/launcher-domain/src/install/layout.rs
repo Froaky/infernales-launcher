@@ -34,6 +34,10 @@ const GAME_FOLDER: &str = "game";
 const INSTANCE_FILE: &str = "instance.json";
 /// The chosen accounts, without any token (`docs/PLANIFICACION.md` 6.5).
 const ACCOUNTS_FILE: &str = "accounts.json";
+/// The settings of the launcher.
+const SETTINGS_FILE: &str = "settings.json";
+/// Name of the folder of an instance where the launcher keeps the logs of each play.
+const LOGS_FOLDER: &str = "logs";
 
 /// Number of hexadecimal digits of the hash used as the folder of an asset object.
 const OBJECT_FOLDER_DIGITS: usize = 2;
@@ -159,6 +163,16 @@ pub fn instance_folder(name: &str) -> Result<RelativePath, UnsafeName> {
     under(INSTANCES, name.as_str())
 }
 
+/// `instances/<name>/logs`, where the logs of each play of an instance are written. It is next
+/// to the game folder, not inside it, so duplicating an instance does not copy its logs.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_logs(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{LOGS_FOLDER}"))
+}
+
 /// `instances/<name>/instance.json`, the description of an instance.
 ///
 /// # Errors
@@ -182,6 +196,14 @@ pub fn instances_root() -> Result<RelativePath, UnsafeName> {
 /// Never in practice: the path is a constant.
 pub fn accounts_file() -> Result<RelativePath, UnsafeName> {
     constant(ACCOUNTS_FILE)
+}
+
+/// `settings.json`, the settings of the launcher, at the root of the data folder.
+///
+/// # Errors
+/// Never in practice: the path is a constant.
+pub fn settings_file() -> Result<RelativePath, UnsafeName> {
+    constant(SETTINGS_FILE)
 }
 
 fn constant(path: &str) -> Result<RelativePath, UnsafeName> {
@@ -286,7 +308,13 @@ mod tests {
             "instances/3f9a0c1d2e4b5a69/instance.json"
         );
         assert_eq!(instances_root().unwrap().as_str(), "instances");
+        assert_eq!(
+            instance_logs("3f9a0c1d2e4b5a69").unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69/logs"
+        );
         assert_eq!(accounts_file().unwrap().as_str(), "accounts.json");
+        assert_eq!(settings_file().unwrap().as_str(), "settings.json");
+        assert!(instance_logs("../x").is_err());
         for hostile in ["..", "a/b", "C:x", "", "a\\b"] {
             assert!(instance_folder(hostile).is_err(), "{hostile:?}");
             assert!(instance_file(hostile).is_err(), "{hostile:?}");
