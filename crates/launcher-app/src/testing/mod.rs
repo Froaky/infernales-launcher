@@ -23,6 +23,8 @@ mod settings;
 mod sleeper;
 pub mod store_contract;
 mod stores;
+mod tuning;
+pub mod tuning_contract;
 mod version_catalog;
 mod version_source;
 
@@ -46,6 +48,9 @@ pub use sleeper::FakeSleeper;
 pub use stores::{
     FixedWallClock, InMemoryAccountStore, InMemoryInstances, NEWER_SCHEMA, RecordingLegacyFolders,
     SequentialIds,
+};
+pub use tuning::{
+    FixedHardwareProbe, InMemoryGameOptions, InMemoryHardwareCorrections, InMemoryTuningBackups,
 };
 pub use version_catalog::InMemoryVersionCatalog;
 pub use version_source::InMemoryVersionSource;
@@ -82,6 +87,93 @@ mod tests {
                 plant: move |id: &launcher_domain::instance::InstanceId, damage| {
                     store.plant(id, damage);
                 },
+                keep_alive: (),
+            }
+        });
+    }
+
+    #[test]
+    fn the_fixed_probe_honours_the_probe_contract() {
+        use launcher_domain::hardware::HardwareProfile;
+
+        tuning_contract::check_hardware_probe_contract(&FixedHardwareProbe::unreadable());
+        tuning_contract::check_hardware_probe_contract(&FixedHardwareProbe::of(HardwareProfile {
+            cpu_name: Some("Some CPU".to_owned()),
+            cpu_threads: Some(8),
+            gpu_names: vec!["NVIDIA GeForce RTX 3060".to_owned()],
+            ..HardwareProfile::default()
+        }));
+    }
+
+    #[test]
+    fn the_in_memory_corrections_honour_their_contract() {
+        tuning_contract::check_hardware_correction_store_contract(|| {
+            let store: &'static InMemoryHardwareCorrections =
+                Box::leak(Box::new(InMemoryHardwareCorrections::new()));
+            store_contract::StoreSubject {
+                store,
+                plant: move |damage| store.plant(damage),
+                keep_alive: (),
+            }
+        });
+    }
+
+    #[test]
+    fn the_in_memory_game_options_honour_their_contract() {
+        tuning_contract::check_game_options_store_contract(|| {
+            let store: &'static InMemoryGameOptions =
+                Box::leak(Box::new(InMemoryGameOptions::new()));
+            let instance = launcher_domain::instance::InstanceId::from_bits(7);
+            let planted = instance.clone();
+            tuning_contract::OptionsSubject {
+                store,
+                instance,
+                plant_unreadable: move || store.plant_unreadable(&planted),
+                keep_alive: (),
+            }
+        });
+    }
+
+    #[test]
+    fn the_in_memory_backups_honour_their_contract() {
+        use launcher_domain::launch::Memory;
+        use launcher_domain::tuning::{OptionChange, OptionKey};
+
+        use crate::ports::{GameOptionsStore, InstanceRepository};
+
+        tuning_contract::check_tuning_backups_contract(|| {
+            let instance = store_contract::sample_instance(7);
+            let id = instance.id.clone();
+            let instances: &'static InMemoryInstances =
+                Box::leak(Box::new(InMemoryInstances::with([instance])));
+            let options: &'static InMemoryGameOptions =
+                Box::leak(Box::new(InMemoryGameOptions::new()));
+            let backups: &'static InMemoryTuningBackups<'static> =
+                Box::leak(Box::new(InMemoryTuningBackups::over(instances, options)));
+            let (prepare_id, mutate_id, observe_id) = (id.clone(), id.clone(), id.clone());
+            tuning_contract::BackupSubject {
+                backups,
+                instance: id,
+                prepare: move |has_options| {
+                    if has_options {
+                        options.seed(&prepare_id, &[(OptionKey::RenderDistance, "12")]);
+                    }
+                },
+                mutate: move || {
+                    let changed = instances.get(&mutate_id).map(|mut instance| {
+                        instance.memory = Memory::with_maximum(8192).unwrap_or_default();
+                        instance
+                    });
+                    if let Ok(changed) = changed {
+                        let _ = instances.save(&changed);
+                    }
+                    let change = OptionChange {
+                        key: OptionKey::MaxFps,
+                        value: "60".to_owned(),
+                    };
+                    let _ = options.update(&mutate_id, &[change]);
+                },
+                observe: move || (instances.get(&observe_id), options.snapshot(&observe_id)),
                 keep_alive: (),
             }
         });

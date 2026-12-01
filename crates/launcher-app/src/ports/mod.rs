@@ -8,7 +8,10 @@ mod file_copier;
 mod folder_opener;
 mod game_folder_copier;
 mod game_log_store;
+mod game_options_store;
 mod game_process;
+mod hardware_correction_store;
+mod hardware_probe;
 mod identity;
 mod installed_files;
 mod instance_mods;
@@ -29,6 +32,7 @@ mod sha512_hasher;
 mod sleeper;
 mod system_locale;
 mod system_memory;
+mod tuning_backups;
 mod version_catalog;
 mod version_source;
 
@@ -40,9 +44,12 @@ pub use file_copier::FileCopier;
 pub use folder_opener::{FolderOpenError, FolderOpener};
 pub use game_folder_copier::GameFolderCopier;
 pub use game_log_store::{GameLogStore, LogStoreError, LogWriter};
+pub use game_options_store::{GameOptionsError, GameOptionsStore};
 pub use game_process::{
     ExitStatus, GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError,
 };
+pub use hardware_correction_store::{HardwareCorrectionError, HardwareCorrectionStore};
+pub use hardware_probe::HardwareProbe;
 pub use identity::{InstanceIds, WallClock};
 pub use installed_files::{InstalledFiles, StorageError};
 pub use instance_mods::{InstanceModsStore, ModFiles, ModsStoreError, StagedMod};
@@ -63,5 +70,6 @@ pub use sha512_hasher::Sha512Hasher;
 pub use sleeper::Sleeper;
 pub use system_locale::SystemLocale;
 pub use system_memory::SystemMemory;
+pub use tuning_backups::{TuningBackup, TuningBackupError, TuningBackups};
 pub use version_catalog::{CatalogError, VersionCatalog};
 pub use version_source::{VersionSource, VersionSourceError};
