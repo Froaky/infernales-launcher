@@ -140,21 +140,40 @@ mod tests {
         );
     }
 
+    fn instance_with(
+        loader: launcher_domain::instance::Loader,
+    ) -> launcher_domain::instance::Instance {
+        use launcher_domain::instance::{Instance, InstanceId, InstanceName, Timestamp};
+        use launcher_domain::launch::{DisplayMode, JvmArguments, Memory};
+        use launcher_domain::version::VersionId;
+
+        Instance {
+            id: InstanceId::from_bits(1),
+            name: InstanceName::parse("Mods").unwrap(),
+            version: VersionId::parse("1.20.1").unwrap(),
+            loader,
+            memory: Memory::default(),
+            jvm_arguments: JvmArguments::default(),
+            display: DisplayMode::GameDefault,
+            created_at: Timestamp::from_unix_seconds(1),
+            last_played: None,
+        }
+    }
+
     #[test]
     fn a_fabric_instance_carries_its_loader_build() {
         use launcher_domain::instance::Loader;
         use launcher_domain::loader::LoaderVersion;
 
-        let mut instance = launcher_app::testing::store_contract::sample_instance(1);
-        instance.loader = Loader::Fabric {
+        let fabric = Loader::Fabric {
             loader_version: LoaderVersion::parse("0.20.1").unwrap(),
         };
 
-        let json = serde_json::to_value(InstanceDto::from(instance)).unwrap();
+        let json = serde_json::to_value(InstanceDto::from(instance_with(fabric))).unwrap();
 
         assert_eq!(json["loader"], "fabric");
         assert_eq!(json["loader_version"], "0.20.1");
-        let vanilla = launcher_app::testing::store_contract::sample_instance(2);
+        let vanilla = instance_with(Loader::Vanilla);
         let json = serde_json::to_value(InstanceDto::from(vanilla)).unwrap();
         assert_eq!(json["loader"], "vanilla");
         assert!(json["loader_version"].is_null());
