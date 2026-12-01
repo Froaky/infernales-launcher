@@ -8,6 +8,7 @@ fn new_instance(name: &str) -> NewInstance {
     NewInstance {
         name: InstanceName::parse(name).unwrap(),
         version: VersionId::parse("1.7.10").unwrap(),
+        loader: Loader::Vanilla,
         memory: Memory::default(),
     }
 }
@@ -34,6 +35,25 @@ fn creates_an_instance_with_a_new_id_and_the_current_date() {
     assert_eq!(first.last_played, None);
     assert_eq!(first.loader, Loader::Vanilla);
     assert_eq!(repository.get(&first.id), Ok(first));
+}
+
+#[test]
+fn creates_an_instance_with_the_loader_it_was_asked_for() {
+    let repository = InMemoryInstances::new();
+    let create = CreateInstance::new(&repository, SequentialIds::new(), FixedWallClock::at(77));
+    let loader = Loader::Fabric {
+        loader_version: launcher_domain::loader::LoaderVersion::parse("0.20.1").unwrap(),
+    };
+
+    let created = create
+        .execute(NewInstance {
+            loader: loader.clone(),
+            ..new_instance("Mods")
+        })
+        .unwrap();
+
+    assert_eq!(created.loader, loader);
+    assert_eq!(repository.get(&created.id), Ok(created));
 }
 
 #[test]

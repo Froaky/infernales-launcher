@@ -4,6 +4,7 @@ use launcher_domain::instance::{
     Instance, InstanceName, InstanceNameError, Loader, Timestamp, library_order,
 };
 use launcher_domain::launch::{DisplayMode, JvmArguments, Memory};
+use launcher_domain::loader::LoaderKind;
 use launcher_domain::version::VersionId;
 
 use super::instances::{CreateInstance, NewInstance};
@@ -43,12 +44,17 @@ where
         Self { ports }
     }
 
-    /// The instance named after `version` that plays it, the most recently played if there
-    /// are several. Writes nothing.
+    /// The instance that plays `version` with a loader of `kind`, named after them (see
+    /// [`implicit_name`]), the most recently played if there are several. Writes nothing.
     ///
     /// # Errors
     /// Returns [`InstanceStoreError::Storage`] when the instances cannot be listed.
-    pub fn find(&self, version: &VersionId) -> Result<Option<Instance>, InstanceStoreError> {
+    pub fn find(
+        &self,
+        version: &VersionId,
+        kind: LoaderKind,
+    ) -> Result<Option<Instance>, InstanceStoreError> {
+        let name = implicit_name(version, kind);
         let mut matching: Vec<Instance> = self
             .ports
             .instances
@@ -59,16 +65,19 @@ where
                 InstanceEntry::Broken { .. } => None,
             })
             .filter(|instance| {
-                &instance.version == version && instance.name.as_str() == version.as_str()
+                &instance.version == version
+                    && instance.loader.kind() == kind
+                    && instance.name.as_str() == name
             })
             .collect();
         matching.sort_by(library_order);
         Ok(matching.into_iter().next())
     }
 
-    /// What [`VersionInstance::find`] finds, with `memory`; otherwise a new instance that
-    /// adopts the version's game folder of the first `play` command, if there is one. Saves
-    /// the instance when it is new or its memory changed.
+    /// What [`VersionInstance::find`] finds for the kind of `loader`, with `memory`;
+    /// otherwise a new instance with `loader`. A new vanilla instance adopts the game folder
+    /// of the first `play` command for that version, if there is one. Saves the instance when
+    /// it is new or its memory changed. An instance that exists keeps the loader build it has.
     ///
     /// # Errors
     /// Returns [`VersionInstanceError::Name`] when the version cannot name an instance, or
@@ -76,18 +85,22 @@ where
     pub fn find_or_create(
         &self,
         version: &VersionId,
+        loader: &Loader,
         memory: Memory,
     ) -> Result<Instance, VersionInstanceError> {
-        if let Some(instance) = self.find(version)? {
+        if let Some(instance) = self.find(version, loader.kind())? {
             return Ok(self.with_memory(instance, memory)?);
         }
         let new = NewInstance {
-            name: InstanceName::parse(version.as_str())?,
+            name: InstanceName::parse(&implicit_name(version, loader.kind()))?,
             version: version.clone(),
+            loader: loader.clone(),
             memory,
         };
         let created = self.creator().execute(new)?;
-        self.ports.legacy.adopt(version.as_str(), &created.id)?;
+        if loader.kind() == LoaderKind::Vanilla {
+            self.ports.legacy.adopt(version.as_str(), &created.id)?;
+        }
         Ok(created)
     }
 
@@ -100,16 +113,17 @@ where
     pub fn find_or_preview(
         &self,
         version: &VersionId,
+        loader: &Loader,
         memory: Memory,
     ) -> Result<Instance, VersionInstanceError> {
-        if let Some(instance) = self.find(version)? {
+        if let Some(instance) = self.find(version, loader.kind())? {
             return Ok(Instance { memory, ..instance });
         }
         Ok(Instance {
             id: self.ports.ids.new_id(),
-            name: InstanceName::parse(version.as_str())?,
+            name: InstanceName::parse(&implicit_name(version, loader.kind()))?,
             version: version.clone(),
-            loader: Loader::Vanilla,
+            loader: loader.clone(),
             memory,
             jvm_arguments: JvmArguments::default(),
             display: DisplayMode::GameDefault,
@@ -133,6 +147,16 @@ where
 
     fn creator(&self) -> CreateInstance<&R, &I, &W> {
         CreateInstance::new(&self.ports.instances, &self.ports.ids, &self.ports.clock)
+    }
+}
+
+/// The name of the instance a command creates for `version` and a loader of `kind`: the version
+/// itself without mods, and `<version>-<loader>` with one (`1.20.1-fabric`).
+#[must_use]
+pub fn implicit_name(version: &VersionId, kind: LoaderKind) -> String {
+    match kind {
+        LoaderKind::Vanilla => version.as_str().to_owned(),
+        LoaderKind::Fabric => format!("{version}-{}", kind.slug()),
     }
 }
 

@@ -37,4 +37,6 @@ pub use play_instance::{GamePreparation, Host, PlayError, PlayInstance, PlayPort
 pub use resolve_loader::{ResolveLoader, ResolveLoaderError};
 pub use resolve_version::{MAX_INHERITANCE_DEPTH, ResolveError, ResolveVersion};
 pub use start_game::{RunningGame, start_game};
-pub use version_instance::{VersionInstance, VersionInstanceError, VersionInstancePorts};
+pub use version_instance::{
+    VersionInstance, VersionInstanceError, VersionInstancePorts, implicit_name,
+};

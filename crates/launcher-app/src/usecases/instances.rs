@@ -16,6 +16,8 @@ pub struct NewInstance {
     pub name: InstanceName,
     /// The Minecraft version it plays. It is checked when it is installed.
     pub version: VersionId,
+    /// Its mod loader, with the build to install.
+    pub loader: Loader,
     /// Memory for the game.
     pub memory: Memory,
 }
@@ -48,7 +50,7 @@ impl<R: InstanceRepository, I: InstanceIds, W: WallClock> CreateInstance<R, I, W
             id: self.ids.new_id(),
             name: new.name,
             version: new.version,
-            loader: Loader::Vanilla,
+            loader: new.loader,
             memory: new.memory,
             jvm_arguments: JvmArguments::default(),
             display: DisplayMode::GameDefault,
