@@ -12,6 +12,16 @@ describe('errorMessage', () => {
     expect(errorMessage(error)).toContain('32');
   });
 
+  it('names the space when a player name has one, instead of an empty character', () => {
+    const message = errorMessage({ code: 'account.name_invalid_character', params: { character: ' ' } });
+    expect(message).toBe(t('account.name_has_space'));
+    expect(message).not.toContain('()');
+  });
+
+  it('keeps the character in the message when it can be seen', () => {
+    expect(errorMessage({ code: 'account.name_invalid_character', params: { character: 'ñ' } })).toContain('ñ');
+  });
+
   it('falls back to the generic message for an unknown code', () => {
     const message = errorMessage({ code: 'something.new', params: {} });
     expect(message).toBe(t('app.unknown_error'));

@@ -75,6 +75,7 @@
   "settings.unsupported_schema": "The settings are from a newer version of the launcher. Update Infernales.",
   "account.name_length": "The player name must have between {min} and {max} characters.",
   "account.name_invalid_character": "The player name can only have letters, digits and _ (not {character}).",
+  "account.name_has_space": "The player name cannot have spaces. Use _ instead.",
   "account.corrupt": "The account data is damaged. Choose your name again.",
   "account.unsupported_schema": "The account is from a newer version of the launcher. Update Infernales.",
   "account.missing": "Choose a player name before playing.",

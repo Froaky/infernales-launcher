@@ -52,6 +52,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Cambiado
 
 - Todos los mensajes de error de la red, los archivos y el juego dicen ahora qué hacer (reintentar, elegir otra versión, usar «Reparar» o actualizar Infernales), en español y en inglés; una prueba lo exige.
+- Un nombre de jugador con espacios ya no dice «(no )» con un carácter invisible: dice que no puede tener espacios y qué usar en su lugar.
 
 ### Pendiente
 

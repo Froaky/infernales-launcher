@@ -30,7 +30,17 @@ const RETRYABLE_CODES: ReadonlySet<string> = new Set([
  * translation shows the generic message instead of a raw key.
  */
 export function errorMessage(error: TranslatableError): string {
-  return t(hasTranslation(error.code) ? error.code : FALLBACK_KEY, error.params);
+  const code = readableCode(error);
+  return t(hasTranslation(code) ? code : FALLBACK_KEY, error.params);
+}
+
+/**
+ * A space is the one forbidden character the player cannot see in "(not {character})", so a
+ * player name with a space gets its own message.
+ */
+function readableCode(error: TranslatableError): string {
+  const isSpace = error.params.character !== undefined && error.params.character.trim() === '';
+  return error.code === 'account.name_invalid_character' && isSpace ? 'account.name_has_space' : error.code;
 }
 
 /** Whether trying the same action again can succeed, so the error offers a retry. */
