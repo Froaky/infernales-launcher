@@ -140,6 +140,86 @@ mod tests {
     }
 
     #[test]
+    fn reads_the_settings_the_interface_sends() {
+        let settings: InstanceSettingsDto = serde_json::from_value(serde_json::json!({
+            "memory_mb": 4096,
+            "jvm_arguments": ["-XX:+UseG1GC", "-Dname=a b"],
+            "display": { "mode": "window", "width": 1280, "height": 720 }
+        }))
+        .unwrap();
+        let domain = launcher_domain::instance::InstanceSettings::try_from(settings).unwrap();
+
+        assert_eq!(domain.memory.maximum_mb(), 4096);
+        assert_eq!(
+            domain.jvm_arguments.as_slice(),
+            ["-XX:+UseG1GC", "-Dname=a b"]
+        );
+        assert_eq!(
+            domain.display,
+            launcher_domain::launch::DisplayMode::Window(
+                launcher_domain::launch::Resolution::new(1280, 720).unwrap()
+            )
+        );
+        for display in [
+            serde_json::json!({ "mode": "game_default" }),
+            serde_json::json!({ "mode": "fullscreen" }),
+        ] {
+            let parsed: DisplayDto = serde_json::from_value(display).unwrap();
+            assert!(launcher_domain::launch::DisplayMode::try_from(parsed).is_ok());
+        }
+    }
+
+    #[test]
+    fn refuses_invalid_settings_with_a_translatable_error() {
+        let invalid =
+            |memory_mb: u32, arguments: &[&str], display: DisplayDto| InstanceSettingsDto {
+                memory_mb,
+                jvm_arguments: arguments.iter().map(|text| (*text).to_owned()).collect(),
+                display,
+            };
+        let refused = |settings: InstanceSettingsDto| {
+            launcher_domain::instance::InstanceSettings::try_from(settings)
+                .unwrap_err()
+                .code
+        };
+
+        assert_eq!(
+            refused(invalid(100, &[], DisplayDto::GameDefault)),
+            "instance.invalid_memory"
+        );
+        assert_eq!(
+            refused(invalid(2048, &["-Xmx4G"], DisplayDto::GameDefault)),
+            "instance.jvm_argument_memory"
+        );
+        assert_eq!(
+            refused(invalid(
+                2048,
+                &[],
+                DisplayDto::Window {
+                    width: 10,
+                    height: 720
+                }
+            )),
+            "instance.invalid_resolution"
+        );
+    }
+
+    #[test]
+    fn the_launcher_settings_use_the_documented_names() {
+        let settings: SettingsDto = serde_json::from_value(serde_json::json!({
+            "language": "en", "on_game_start": "keep_open"
+        }))
+        .unwrap();
+
+        assert_eq!(
+            serde_json::to_value(settings).unwrap(),
+            serde_json::json!({ "language": "en", "on_game_start": "keep_open" })
+        );
+        let folder: InstanceFolderDto = serde_json::from_value(serde_json::json!("logs")).unwrap();
+        assert_eq!(folder, InstanceFolderDto::Logs);
+    }
+
+    #[test]
     fn kinds_round_trip_between_domain_and_dto() {
         for kind in [
             VersionKind::Release,
