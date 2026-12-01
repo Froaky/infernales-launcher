@@ -22,7 +22,9 @@ import type { LanguageDto } from './generated/LanguageDto';
 import type { LoaderChoiceDto } from './generated/LoaderChoiceDto';
 import type { LoaderDto } from './generated/LoaderDto';
 import type { LoaderOptionDto } from './generated/LoaderOptionDto';
+import type { InstalledModDto } from './generated/InstalledModDto';
 import type { InstalledModEntryDto } from './generated/InstalledModEntryDto';
+import type { ModBlockerDto } from './generated/ModBlockerDto';
 import type { ModPlanEntryDto } from './generated/ModPlanEntryDto';
 import type { ModProjectDto } from './generated/ModProjectDto';
 import type { ModRefDto } from './generated/ModRefDto';
@@ -66,12 +68,14 @@ export type {
   InstanceModsDto,
   InstanceSettingsDto,
   LanguageDto,
+  InstalledModDto,
   InstalledModEntryDto,
   LoaderChoiceDto,
   LoaderDto,
   LoaderOptionDto,
   LogLineDto,
   LogStreamDto,
+  ModBlockerDto,
   ModDetailDto,
   ModInstallReportDto,
   ModPlanDto,
