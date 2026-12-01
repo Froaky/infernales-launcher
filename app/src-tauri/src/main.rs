@@ -66,6 +66,11 @@ fn main() -> ExitCode {
             commands::mods::list_instance_mods,
             commands::mods::plan_mod_removal,
             commands::mods::remove_mods,
+            commands::tuning::detect_hardware,
+            commands::tuning::correct_hardware,
+            commands::tuning::recommend_tuning,
+            commands::tuning::apply_tuning,
+            commands::tuning::undo_tuning,
         ])
         .build(tauri::generate_context!());
 

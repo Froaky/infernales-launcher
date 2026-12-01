@@ -2,16 +2,18 @@ use std::collections::BTreeSet;
 
 use launcher_app::activity::{Busy, UnknownOperation};
 use launcher_app::ports::{
-    AccountStoreError, AssetIndexError, DownloadError, FolderOpenError, IconError,
-    InstanceStoreError, LoaderError, ModSourceError, ModsStoreError, NativesError, ProcessError,
-    RuntimeSourceError, SettingsStoreError, StorageError, VersionSourceError,
+    AccountStoreError, AssetIndexError, DownloadError, FolderOpenError, GameOptionsError,
+    HardwareCorrectionError, IconError, InstanceStoreError, LoaderError, ModSourceError,
+    ModsStoreError, NativesError, ProcessError, RuntimeSourceError, SettingsStoreError,
+    StorageError, TuningBackupError, VersionSourceError,
 };
 use launcher_app::usecases::{
-    ChangeInstanceError, ConfirmationRequired, DeleteInstanceError, DuplicateInstanceError,
-    InstallError, LaunchGameError, ModsError, OpenInstanceFolderError, PlayError, ResolveError,
-    ResolveLoaderError, RuntimeInstallError,
+    ChangeInstanceError, ConfirmationRequired, CorrectHardwareError, DeleteInstanceError,
+    DuplicateInstanceError, InstallError, LaunchGameError, ModsError, OpenInstanceFolderError,
+    PlayError, ResolveError, ResolveLoaderError, RuntimeInstallError, TuningError,
 };
 use launcher_domain::account::PlayerNameError;
+use launcher_domain::hardware::InvalidHardware;
 use launcher_domain::install::layout::UnsafeName;
 use launcher_domain::instance::{InstanceNameError, InvalidInstanceId};
 use launcher_domain::launch::{
@@ -20,6 +22,7 @@ use launcher_domain::launch::{
 use launcher_domain::loader::{ChooseLoaderError, LoaderVersion};
 use launcher_domain::mods::{InvalidModId, ProjectId, SkipReason, SkippedMod};
 use launcher_domain::relative_path::RelativePath;
+use launcher_domain::tuning::TuningValueError;
 use launcher_domain::version::{VersionId, VersionIdError};
 
 use super::*;
@@ -610,6 +613,7 @@ fn every_code_is_translated_in_both_languages() {
         .into_iter()
         .chain(every_settings_error())
         .chain(every_mods_error())
+        .chain(every_tuning_error())
         .map(|(error, _)| error.code)
         .collect();
     // Codes the commands produce directly, without an error type.
@@ -660,4 +664,80 @@ fn carries_the_refused_host_as_a_parameter() {
         error.params.get("host").map(String::as_str),
         Some("evil.net")
     );
+}
+
+/// One sample of every error "My PC" can answer with, with the code it must get.
+fn every_tuning_error() -> Vec<(UiError, &'static str)> {
+    vec![
+        (InvalidHardware::Name.into(), "hardware.invalid_name"),
+        (
+            InvalidHardware::TooManyAdapters.into(),
+            "hardware.too_many_adapters",
+        ),
+        (InvalidHardware::Cores.into(), "hardware.invalid_cores"),
+        (InvalidHardware::Memory.into(), "hardware.invalid_memory"),
+        (InvalidHardware::Screen.into(), "hardware.invalid_screen"),
+        (
+            CorrectHardwareError::from(HardwareCorrectionError::Corrupt).into(),
+            "hardware.corrupt",
+        ),
+        (
+            HardwareCorrectionError::UnsupportedSchema { version: 9 }.into(),
+            "hardware.unsupported_schema",
+        ),
+        (HardwareCorrectionError::Storage.into(), "storage.failed"),
+        (
+            CorrectHardwareError::Invalid(InvalidHardware::Cores).into(),
+            "hardware.invalid_cores",
+        ),
+        (
+            TuningError::Busy(Busy::GameRunning).into(),
+            "game.already_running",
+        ),
+        (
+            TuningError::Instance(InstanceStoreError::NotFound).into(),
+            "instance.not_found",
+        ),
+        (
+            TuningError::Options(GameOptionsError::Unreadable).into(),
+            "tuning.options_unreadable",
+        ),
+        (
+            TuningError::Options(GameOptionsError::Storage).into(),
+            "storage.failed",
+        ),
+        (
+            TuningError::Backup(TuningBackupError::NotFound).into(),
+            "tuning.backup_missing",
+        ),
+        (
+            TuningError::Backup(TuningBackupError::Storage).into(),
+            "storage.failed",
+        ),
+        (
+            TuningError::Value(TuningValueError::Memory(MemoryError { maximum_mb: 1 })).into(),
+            "app.unknown_error",
+        ),
+        (TuningError::NothingToUndo.into(), "tuning.nothing_to_undo"),
+    ]
+}
+
+#[test]
+fn maps_every_tuning_error_to_its_code() {
+    for (error, code) in every_tuning_error() {
+        assert_eq!(error.code, code, "{error:?}");
+    }
+}
+
+#[test]
+fn tells_the_limits_behind_a_refused_hardware_correction() {
+    let memory = UiError::from(InvalidHardware::Memory);
+    let adapters = UiError::from(InvalidHardware::TooManyAdapters);
+
+    assert_eq!(memory.params.get("min").map(String::as_str), Some("256"));
+    assert_eq!(
+        memory.params.get("max").map(String::as_str),
+        Some("4194304")
+    );
+    assert_eq!(adapters.params.get("max").map(String::as_str), Some("4"));
 }

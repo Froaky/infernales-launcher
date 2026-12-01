@@ -9,6 +9,7 @@ mod library;
 mod loader;
 mod mods;
 mod settings;
+mod tuning;
 
 use std::collections::BTreeMap;
 

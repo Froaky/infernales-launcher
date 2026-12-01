@@ -10,9 +10,9 @@ use launcher_app::game_log::SharedGameLog;
 use launcher_app::loader_profiles::LoaderProfiles;
 use launcher_app::retry::{RetryPolicy, RetryingDownloader};
 use launcher_app::usecases::{
-    GetMod, GetModIcon, Host, IconAddresses, InstallMods, LaunchGame, LaunchPorts,
+    DetectHardware, GetMod, GetModIcon, Host, IconAddresses, InstallMods, LaunchGame, LaunchPorts,
     ListInstanceMods, ModPorts, PlanModRemoval, PlanMods, PlayInstance, PlayPorts, RemoveMods,
-    SearchMods,
+    SearchMods, TuningPorts,
 };
 use launcher_domain::instance::InstanceId;
 use launcher_domain::launch::HostPath;
@@ -25,6 +25,9 @@ use launcher_infra::files::LocalFiles;
 use launcher_infra::folder_opener::SystemFolderOpener;
 use launcher_infra::game_folder_copier::LocalGameFolderCopier;
 use launcher_infra::game_logs::FileGameLogStore;
+use launcher_infra::game_options::FileGameOptionsStore;
+use launcher_infra::hardware_probe::OsHardwareProbe;
+use launcher_infra::hardware_store::JsonHardwareCorrectionStore;
 use launcher_infra::hash::{RustCryptoMd5, RustCryptoSha1};
 use launcher_infra::http::client_for;
 use launcher_infra::instance_store::JsonInstanceRepository;
@@ -44,6 +47,7 @@ use launcher_infra::system_locale::OsSystemLocale;
 use launcher_infra::system_memory::OsSystemMemory;
 use launcher_infra::time::{RandomInstanceIds, SystemClock, SystemWallClock, TokioSleeper};
 use launcher_infra::transport::ReqwestTransport;
+use launcher_infra::tuning_backups::FileTuningBackups;
 use tokio::sync::Notify;
 
 /// Preparing a game with the real adapters.
@@ -98,6 +102,16 @@ pub type RealModInstaller<'a> = InstallMods<
     &'a RealModDownloader,
 >;
 
+/// The ports "My PC" needs, all borrowed from the state.
+pub type RealTuningPorts<'a> = TuningPorts<
+    &'a JsonInstanceRepository,
+    &'a FileGameOptionsStore,
+    &'a FileTuningBackups,
+    &'a OsHardwareProbe,
+    &'a OsSystemMemory,
+    &'a JsonHardwareCorrectionStore,
+>;
+
 /// Everything the commands need.
 pub struct AppState {
     /// The instances of the data folder.
@@ -134,6 +148,14 @@ pub struct AppState {
     pub icon_addresses: IconAddresses,
     /// Downloads the mods of an install.
     pub mod_downloader: RealModDownloader,
+    /// Reads the computer when "My PC" asks, and keeps the answer.
+    pub hardware_probe: OsHardwareProbe,
+    /// What the player corrected about the detected hardware.
+    pub hardware_corrections: JsonHardwareCorrectionStore,
+    /// The `options.txt` of each instance.
+    pub game_options: FileGameOptionsStore,
+    /// The copies taken before the configuration of an instance changes.
+    pub tuning_backups: FileTuningBackups,
     /// What each instance is doing.
     pub activity: InstanceActivity,
     /// The games started in this session.
@@ -180,6 +202,10 @@ impl AppState {
             mod_icons: mods.icons,
             icon_addresses: IconAddresses::new(),
             mod_downloader: mods.downloader,
+            hardware_probe: OsHardwareProbe::new(),
+            hardware_corrections: JsonHardwareCorrectionStore::new(data),
+            game_options: FileGameOptionsStore::new(data),
+            tuning_backups: FileTuningBackups::new(data),
             activity: InstanceActivity::new(),
             games: Games::default(),
         })
@@ -203,6 +229,27 @@ impl AppState {
             store: &self.mods_store,
             files: &self.mod_files,
             recipes: &self.recipes,
+        }
+    }
+
+    /// Detects the computer, with the corrections of the player.
+    pub fn detect_hardware(
+        &self,
+    ) -> DetectHardware<&OsHardwareProbe, &OsSystemMemory, &JsonHardwareCorrectionStore> {
+        DetectHardware::new(
+            &self.hardware_probe,
+            &self.memory,
+            &self.hardware_corrections,
+        )
+    }
+
+    /// The ports of the recommended configuration, applying it and undoing it.
+    pub fn tuning_ports(&self) -> RealTuningPorts<'_> {
+        TuningPorts {
+            instances: &self.instances,
+            options: &self.game_options,
+            backups: &self.tuning_backups,
+            hardware: self.detect_hardware(),
         }
     }
 
