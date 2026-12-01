@@ -56,7 +56,7 @@ Las nueve juntas ocupan **2,4 GB** (librerías 349 MB, recursos 1,3 GB, clientes
 
 ## Primer uso
 
-Carpeta de datos vacía, app recién abierta, última estable (26.3), manejando la pantalla como una persona. **6 clics**; el criterio del plan es menos de 3 sin contar escribir el nombre. Propuesta para llegar a 2: [`decisiones/0015`](decisiones/0015-primer-uso-en-dos-clics.md).
+Carpeta de datos vacía, app recién abierta, última estable (26.3), manejando la pantalla como una persona. **6 clics**; el criterio del plan es menos de 3 sin contar escribir el nombre. Propuesta para llegar a 2: [`decisiones/0020`](decisiones/0020-primer-uso-en-dos-clics.md).
 
 1. «Crear instancia» (pantalla vacía).
 2. «Siguiente» (paso 1, «¿Qué querés jugar?»: solo «Minecraft normal» está disponible).
