@@ -32,7 +32,8 @@
 <details class="settings">
   <summary>{t('instance_settings.title')}</summary>
   {#if draft}
-    <form onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
+    <!-- novalidate: the core's own translated errors are shown, not the browser's bubble. -->
+    <form novalidate onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
       <fieldset disabled={isLocked || isSaving}>
         <MemoryField valueMb={draft.memoryMb} limits={store.limits} error={store.errors.memory} onchange={(megabytes) => store.edit({ memoryMb: megabytes })} />
         <DisplayField {draft} limits={store.limits} error={store.errors.display} onchange={(changes) => store.edit(changes)} />
