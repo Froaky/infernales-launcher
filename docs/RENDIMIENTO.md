@@ -22,6 +22,8 @@ Una regresión de más del **5 %** sobre un presupuesto no se acepta sin una dec
 
 **Primera medición del instalador (2026-12-01):** `Infernales_0.1.0_x64-setup.exe` pesa **1,83 MiB** (1.916.708 bytes) con el perfil *release* de la sección 2, `installMode = currentUser` y WebView2 por `downloadBootstrapper` (no se empaqueta ningún runtime). El presupuesto de 8 MB se mantiene: queda un margen grande para las historias que faltan, y bajarlo sería una decisión de producto. Lo que más lo haría crecer es cambiar el modo de WebView2: `embedBootstrapper` suma unos 1,8 MB y `offlineInstaller`, unos 127 MB, así que ese ajuste requiere una decisión registrada. `just size` y `release.yml` lo comprueban en cada compilación.
 
+**Primera medición de memoria y CPU, con el instalador de esa misma corrida (2026-12-01, Windows 11, WebView2 158, biblioteca vacía y ventana abierta):** `infernales-app.exe` usa **27 MB** y sus 6 procesos de WebView2 suman **325 MB**, unos **352 MB en total** contra el presupuesto de 150 MB de la tabla de arriba. El número está **inflado**: es la suma del *working set*, que cuenta varias veces las páginas compartidas entre procesos; falta repetirlo con memoria privada (lo que muestra el Administrador de tareas) antes de sacar conclusiones. Si WebView2 no cabe en el presupuesto, hay que registrar una decisión que lo corrija o lo explique (el *modo juego* de la sección 3 ya libera ese proceso al jugar). La CPU en reposo fue de **0,00 s en 10 s**.
+
 ## 2. Rust: peso del ejecutable
 
 ```toml

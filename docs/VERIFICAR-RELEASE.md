@@ -35,7 +35,7 @@ La atestación es una firma de GitHub (Sigstore) que dice: "este archivo, con es
 gh attestation verify .\Infernales_0.1.0_x64-setup.exe --repo Froaky/infernales-launcher --signer-workflow Froaky/infernales-launcher/.github/workflows/release.yml
 ```
 
-Si todo está bien, termina con `Verification succeeded!` y muestra el repositorio, el flujo de trabajo y la etiqueta o rama de origen. Cualquier otra cosa (`no attestations found`, hash distinto, otro repositorio u otro flujo) significa que **no hay que instalarlo**. Lo mismo vale para el SBOM, cambiando el nombre del archivo.
+Si todo está bien, termina con `Verification succeeded!` y muestra el repositorio, el flujo de trabajo y la etiqueta o rama de origen. Lo que decide es el **código de salida** (`$LASTEXITCODE` en PowerShell, `echo $?` en Git Bash): 0 es éxito. En una terminal no interactiva, por ejemplo dentro de un script, el comando puede salir con 0 sin imprimir nada; para ver el detalle agregá `--format json`. Cualquier otra cosa (`no attestations found`, hash distinto, otro repositorio u otro flujo) significa que **no hay que instalarlo**. Lo mismo vale para el SBOM, cambiando el nombre del archivo.
 
 ## 3. Ver la firma de código
 
