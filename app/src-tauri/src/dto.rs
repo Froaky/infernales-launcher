@@ -6,6 +6,7 @@ mod instance;
 mod instance_settings;
 mod mods;
 mod settings;
+mod tuning;
 
 pub use account::AccountDto;
 pub use events::{
@@ -22,6 +23,9 @@ pub use mods::{
     update_request,
 };
 pub use settings::SettingsDto;
+pub use tuning::{
+    HardwareDto, HardwareReportDto, SettingDto, TuningAppliedDto, TuningBackupDto, TuningReportDto,
+};
 
 use launcher_domain::version::{VersionKind, VersionSummary};
 use serde::{Deserialize, Serialize};

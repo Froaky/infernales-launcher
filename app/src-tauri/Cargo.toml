@@ -26,6 +26,9 @@ tokio = { workspace = true, features = ["macros", "sync", "time"] }
 ts-rs = { workspace = true }
 
 [dev-dependencies]
+# Justification: the in-memory fakes of the ports, to build real use case results in DTO tests.
+launcher-app = { workspace = true, features = ["testing"] }
+
 # Justification: checks the JSON shape of DTOs and events in tests (already in the tree
 # through tauri; never in the release binary as a direct dependency).
 serde_json = { workspace = true }

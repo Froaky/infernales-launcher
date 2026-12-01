@@ -9,6 +9,7 @@ pub mod instances;
 pub mod mods;
 pub mod operations;
 pub mod settings;
+pub mod tuning;
 
 use launcher_app::usecases::ListVersions;
 use launcher_domain::version::VersionKind;
