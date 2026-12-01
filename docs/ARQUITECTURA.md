@@ -142,6 +142,7 @@ app/ui/src/
 │  └─ ui/             # componentes de presentación reutilizables (sin lógica)
 ├─ features/          # una carpeta por pantalla
 │  ├─ library/  mods/  servers/  my-pc/  settings/  new-instance/  account/
+│  ├─ play/  game-console/  delete-instance/  instance-settings/  instance-actions/
 │  │   ├─ README.md       # qué es, qué NO es
 │  │   ├─ components/
 │  │   ├─ <feature>.store.ts

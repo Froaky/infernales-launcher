@@ -35,6 +35,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Ajustes del launcher (`settings.json`): idioma (`es` o `en`, por defecto el del sistema) y qué hace la ventana al abrir el juego (`keep_open`, `minimize` o `close`). Con `minimize` la ventana vuelve al cerrar el juego; con `close` se libera el WebView2 y el launcher sale cuando el juego termina.
 - Log de cada partida en `instances/<id>/logs/`, rotado a los 10 últimos, de hasta 8 MiB y sin el token de la sesión ni la carpeta del usuario.
 - La integración continua compila, revisa y prueba la app de escritorio en Windows, y comprueba que los tipos de TypeScript generados no se quedaron atrás de los de Rust.
+- Pestaña **Ajustes**: selector de idioma (español o inglés) que se aplica al instante y se recuerda; qué hace la ventana al abrir el juego (dejarla abierta, minimizarla o cerrarla), explicado en lenguaje llano; y la lista cerrada de dominios con los que habla Infernales, con la aclaración de que no hay telemetría.
+- Ajustes de cada instancia en el panel de detalle: memoria con control deslizante y campo numérico (con la recomendada para el equipo marcada y el tope según su RAM), pantalla del juego (la del juego, una ventana de un tamaño o pantalla completa) y argumentos de JVM avanzados, con los errores de validación junto al campo. El asistente de nueva instancia empieza con la memoria recomendada.
+- Renombrar, duplicar (con los mundos), reparar y abrir la carpeta del juego o de los logs desde el panel de detalle. Reparar muestra el mismo progreso por etapas y se puede cancelar como "Jugar".
+- La consola del juego tiene "Copiar log" (también dentro de WebView2) y "Abrir carpeta de logs".
 
 ### Pendiente
 
