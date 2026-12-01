@@ -29,7 +29,7 @@
 </script>
 
 <div class="play-panel">
-  <button type="button" class="play" disabled={!canPlay} onclick={() => store.play(instanceId)}>
+  <button type="button" class={['play', playState.phase === 'preparing' && 'play--working']} disabled={!canPlay} onclick={() => store.play(instanceId)}>
     <span class="fill" style:width={`${fillPercent}%`}></span>
     <span class="text">{label}</span>
   </button>
@@ -62,6 +62,8 @@
     background: var(--poncho); color: var(--lana); font-family: var(--f-display); font-weight: 900;
     font-size: 34px; line-height: 1; cursor: pointer;
   }
+  /* The stage name is longer than "Play"; the full text is repeated right below. */
+  .play--working { font-size: 24px; }
   .play:hover:not(:disabled) { background: var(--poncho-hi); }
   .play:disabled { cursor: default; }
   .fill { position: absolute; inset: 0 auto 0 0; background: var(--poncho-lo); transition: width 0.25s linear; }
