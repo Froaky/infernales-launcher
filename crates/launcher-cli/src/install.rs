@@ -17,9 +17,8 @@ use launcher_domain::version::details::ResolvedVersion;
 use launcher_infra::app_paths::AppPaths;
 use launcher_infra::download::HttpDownloader;
 use launcher_infra::files::LocalFiles;
-use launcher_infra::hash::RustCryptoSha1;
 use launcher_infra::http::client_for;
-use launcher_infra::mojang::{MojangAssetIndexSource, MojangVersionSource};
+use launcher_infra::mojang::MojangAssetIndexSource;
 use launcher_infra::time::{SystemClock, TokioSleeper};
 use launcher_infra::transport::ReqwestTransport;
 
@@ -67,7 +66,16 @@ async fn install(command: &InstallCommand) -> Result<(), Box<dyn Error>> {
         InstallAction::Download => {
             let progress = ThrottledProgress::new(TextProgress, SystemClock::new());
             let cancel = CancellationToken::new();
-            let report = use_case.install(target, &progress, &cancel).await?;
+            let work = use_case.install(target, &progress, &cancel);
+            tokio::pin!(work);
+            // Ctrl+C asks the installation to stop, and it ends at its next check.
+            let report = tokio::select! {
+                report = &mut work => report?,
+                _ = tokio::signal::ctrl_c() => {
+                    cancel.cancel();
+                    work.await?
+                }
+            };
             print_report(&report);
         }
     }
@@ -79,8 +87,7 @@ async fn resolve(
     allowed: &AllowedHosts,
     id: &VersionId,
 ) -> Result<ResolvedVersion, Box<dyn Error>> {
-    let source =
-        MojangVersionSource::with_transport(transport.clone(), allowed.clone(), RustCryptoSha1);
+    let source = crate::version_sources::version_source(transport.clone(), allowed.clone());
     Ok(ResolveVersion::new(source).execute(id).await?)
 }
 

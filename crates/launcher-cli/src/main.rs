@@ -7,6 +7,7 @@ mod args;
 mod install;
 mod play;
 mod progress_printer;
+mod version_sources;
 
 use std::process::ExitCode;
 
@@ -16,9 +17,9 @@ use launcher_domain::network::AllowedHosts;
 use launcher_domain::version::details::ResolvedVersion;
 use launcher_domain::version::rules::{Arch, Environment, OsName};
 use launcher_domain::version::{VersionId, VersionKind};
-use launcher_infra::hash::RustCryptoSha1;
 use launcher_infra::http::default_client;
-use launcher_infra::mojang::{MojangVersionCatalog, MojangVersionSource};
+use launcher_infra::mojang::MojangVersionCatalog;
+use launcher_infra::transport::ReqwestTransport;
 
 const HELP: &str = "\
 Infernales command-line interface
@@ -29,7 +30,9 @@ USAGE:
 COMMANDS:
     versions [--all]    List the available Minecraft versions (releases only by default)
     version <ID>        Resolve a Minecraft version and summarise it for this system
-    install <ID>        Download every file of a Minecraft version, verified
+                        (also a Fabric profile, such as fabric-loader-0.20.1-1.20.1)
+    install <ID>        Download every file of a Minecraft version, verified (also a Fabric
+                        profile: its libraries and the game it builds on)
         --dir <PATH>        Data folder (default: the system's application data folder)
         --dry-run           Only show how many files and bytes would be downloaded
         --repair            Check the hash of every file and download the damaged ones
@@ -42,6 +45,9 @@ COMMANDS:
         --dir <PATH>        Data folder (default: INFERNALES_DATA_DIR, or the system's
                             application data folder)
         --memory <MB>       Maximum memory of the instance (default: 2048)
+        --loader <NAME>     vanilla (default) or fabric. Fabric plays the instance named
+                            <version>-fabric, created the first time with the newest stable
+                            build of Fabric Loader for that version
         --print-command     Install, then show the command instead of starting the game
         --dry-run           Only show what would be downloaded and the command
     help                Show this message
@@ -106,7 +112,8 @@ async fn show_version(id: &VersionId) -> ExitCode {
         eprintln!("error: the HTTP client could not be initialised");
         return ExitCode::FAILURE;
     };
-    let source = MojangVersionSource::new(client, AllowedHosts::official(), RustCryptoSha1);
+    let source =
+        version_sources::version_source(ReqwestTransport::new(client), AllowedHosts::official());
 
     match ResolveVersion::new(source).execute(id).await {
         Ok(version) => {

@@ -205,8 +205,7 @@ pub fn choose_loader(
     available: &[LoaderKind],
 ) -> Result<LoaderKind, ChooseLoaderError> {
     match wish {
-        LoaderWish::NoMods => Ok(LoaderKind::Vanilla),
-        LoaderWish::Specific(LoaderKind::Vanilla) => Ok(LoaderKind::Vanilla),
+        LoaderWish::NoMods | LoaderWish::Specific(LoaderKind::Vanilla) => Ok(LoaderKind::Vanilla),
         LoaderWish::Specific(kind) => Some(kind)
             .filter(|kind| available.contains(kind))
             .ok_or_else(|| ChooseLoaderError::NoLoaderForVersion { game: game.clone() }),

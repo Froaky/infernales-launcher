@@ -121,6 +121,7 @@ fn plays_with_the_defaults() {
     assert_eq!(command.dir, None);
     assert_eq!(command.memory, Memory::default());
     assert_eq!(command.action, PlayAction::Launch);
+    assert_eq!(command.loader, LoaderKind::Vanilla);
 }
 
 #[test]
@@ -182,4 +183,23 @@ fn rejects_incomplete_or_wrong_play_commands() {
         .is_err()
     );
     assert!(parse_str(&["play", "--user", "Steve", "--version", "26.3", "extra"]).is_err());
+}
+
+#[test]
+fn plays_with_the_loader_that_was_asked_for() {
+    let args = ["play", "--user", "Steve", "--version", "1.20.1"];
+
+    let fabric = play(&[&args[..], &["--loader", "fabric"]].concat());
+    let vanilla = play(&[&args[..], &["--loader", "vanilla"]].concat());
+
+    assert_eq!(fabric.loader, LoaderKind::Fabric);
+    assert_eq!(vanilla.loader, LoaderKind::Vanilla);
+}
+
+#[test]
+fn rejects_a_loader_that_does_not_exist_or_has_no_name() {
+    let args = ["play", "--user", "Steve", "--version", "1.20.1"];
+
+    assert!(parse_str(&[&args[..], &["--loader", "forge"]].concat()).is_err());
+    assert!(parse_str(&[&args[..], &["--loader"]].concat()).is_err());
 }

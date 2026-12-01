@@ -10,30 +10,29 @@ use std::process::ExitCode;
 
 use launcher_app::accounts::offline_account;
 use launcher_app::cancellation::CancellationToken;
-use launcher_app::ports::{GameEvent, GameProcess, OutputStream};
+use launcher_app::ports::{GameEvent, GameLauncher, GameProcess, InstanceRepository, OutputStream};
 use launcher_app::progress::ThrottledProgress;
 use launcher_app::retry::{RetryPolicy, RetryingDownloader};
 use launcher_app::usecases::{
     Host, LaunchGame, LaunchPorts, LaunchPreview, LaunchTarget, PlayInstance, PlayPorts,
-    ResolveVersion, RunningGame, SelectAccount, Verification, VersionInstance,
+    ResolveLoader, ResolveVersion, RunningGame, SelectAccount, Verification, VersionInstance,
     VersionInstancePorts,
 };
 use launcher_domain::account::OfflineAccount;
 use launcher_domain::install::layout;
 use launcher_domain::instance::Instance;
 use launcher_domain::launch::{GameFolders, HostPath, LaunchCommand, LaunchSettings};
+use launcher_domain::loader::LoaderWish;
 use launcher_domain::network::AllowedHosts;
 use launcher_infra::account_store::JsonAccountStore;
 use launcher_infra::app_paths::{AppPaths, home_folder};
 use launcher_infra::download::HttpDownloader;
 use launcher_infra::files::LocalFiles;
 use launcher_infra::game_logs::FileGameLogStore;
-use launcher_infra::hash::{RustCryptoMd5, RustCryptoSha1};
+use launcher_infra::hash::RustCryptoMd5;
 use launcher_infra::http::client_for;
 use launcher_infra::instance_store::JsonInstanceRepository;
-use launcher_infra::mojang::{
-    MojangAssetIndexSource, MojangJavaRuntimeSource, MojangVersionSource,
-};
+use launcher_infra::mojang::{MojangAssetIndexSource, MojangJavaRuntimeSource};
 use launcher_infra::natives::ZipNativesExtractor;
 use launcher_infra::process::TokioGameLauncher;
 use launcher_infra::time::{RandomInstanceIds, SystemClock, SystemWallClock, TokioSleeper};
@@ -41,6 +40,7 @@ use launcher_infra::transport::ReqwestTransport;
 
 use crate::args::{PlayAction, PlayCommand};
 use crate::progress_printer::{TextProgress, megabytes};
+use crate::version_sources::{RealFabric, RealVersionSource, fabric, version_source};
 
 type RealLaunch = LaunchGame<
     RetryingDownloader<HttpDownloader<ReqwestTransport>, TokioSleeper>,
@@ -51,8 +51,6 @@ type RealLaunch = LaunchGame<
     ZipNativesExtractor,
     LocalFiles,
 >;
-
-type RealVersionSource = MojangVersionSource<RustCryptoSha1, ReqwestTransport>;
 
 /// Runs `play` and turns the outcome into an exit code.
 pub async fn run(command: &PlayCommand) -> ExitCode {
@@ -71,9 +69,10 @@ async fn play(command: &PlayCommand) -> Result<ExitCode, Box<dyn Error>> {
     let allowed = AllowedHosts::official();
     let transport = ReqwestTransport::new(client_for(&allowed)?);
     let repository = JsonInstanceRepository::new(&data);
-    let instance = implicit_instance(&repository, command)?;
+    let loaders = fabric(transport.clone(), allowed.clone());
+    let instance = implicit_instance(&repository, command, &loaders).await?;
     let launch = build(transport.clone(), allowed.clone(), &data);
-    let source = MojangVersionSource::with_transport(transport, allowed, RustCryptoSha1);
+    let source = version_source(transport, allowed);
     println!("instance     {} ({})", instance.name.as_str(), instance.id);
     println!("data folder  {}", data.display());
     if command.action != PlayAction::Launch {
@@ -95,11 +94,39 @@ async fn play(command: &PlayCommand) -> Result<ExitCode, Box<dyn Error>> {
         logs: FileGameLogStore::new(&data),
     };
     let play = PlayInstance::new(ports, launch, TokioGameLauncher, host);
+    follow(start(&play, &instance).await?).await
+}
+
+/// Installs what the instance lacks and starts its game. Ctrl+C while files download stops the
+/// installation instead of the whole program.
+async fn start<R, G>(
+    play: &PlayInstance<
+        R,
+        RealVersionSource,
+        JsonAccountStore,
+        RustCryptoMd5,
+        SystemWallClock,
+        FileGameLogStore,
+        RealLaunch,
+        G,
+    >,
+    instance: &Instance,
+) -> Result<RunningGame<G::Process>, Box<dyn Error>>
+where
+    R: InstanceRepository,
+    G: GameLauncher,
+{
     let progress = ThrottledProgress::new(TextProgress, SystemClock::new());
-    let game = play
-        .play(&instance.id, &progress, &CancellationToken::new())
-        .await?;
-    follow(game).await
+    let cancel = CancellationToken::new();
+    let preparing = play.play(&instance.id, &progress, &cancel);
+    tokio::pin!(preparing);
+    Ok(tokio::select! {
+        game = &mut preparing => game?,
+        _ = tokio::signal::ctrl_c() => {
+            cancel.cancel();
+            preparing.await?
+        }
+    })
 }
 
 /// Where this program runs: the data folder, the system and the version of the launcher.
@@ -113,11 +140,13 @@ fn host_of(data: &Path) -> Result<Host, Box<dyn Error>> {
     })
 }
 
-/// The instance named after the version: created when missing, except for `--dry-run`, which
-/// writes nothing and shows a new instance that is not saved.
-fn implicit_instance(
+/// The instance named after the version and the loader: created when missing, except for
+/// `--dry-run`, which writes nothing and shows a new instance that is not saved. The loader
+/// service is asked only when there is no instance yet.
+async fn implicit_instance(
     repository: &JsonInstanceRepository,
     command: &PlayCommand,
+    loaders: &RealFabric,
 ) -> Result<Instance, Box<dyn Error>> {
     let instances = VersionInstance::new(VersionInstancePorts {
         instances: repository,
@@ -125,10 +154,18 @@ fn implicit_instance(
         clock: SystemWallClock,
         legacy: repository,
     });
+    let loader = match instances.find(&command.id, command.loader)? {
+        Some(existing) => existing.loader,
+        None => {
+            ResolveLoader::new(loaders)
+                .execute(&command.id, LoaderWish::Specific(command.loader))
+                .await?
+        }
+    };
     Ok(match command.action {
-        PlayAction::DryRun => instances.find_or_preview(&command.id, command.memory)?,
+        PlayAction::DryRun => instances.find_or_preview(&command.id, &loader, command.memory)?,
         PlayAction::Launch | PlayAction::PrintCommand => {
-            instances.find_or_create(&command.id, command.memory)?
+            instances.find_or_create(&command.id, &loader, command.memory)?
         }
     })
 }
@@ -154,7 +191,7 @@ async fn show(
         command,
     } = shown;
     let version = ResolveVersion::new(source)
-        .execute(&instance.version)
+        .execute(&instance.launch_version())
         .await?;
     let (folders, account, settings) = launch_parts(shown)?;
     let target = LaunchTarget {

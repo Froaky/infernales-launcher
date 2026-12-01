@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use launcher_app::usecases::{DEFAULT_CONCURRENCY, Verification};
 use launcher_domain::account::PlayerName;
 use launcher_domain::launch::Memory;
+use launcher_domain::loader::LoaderKind;
 use launcher_domain::version::VersionId;
 
 /// What the user asked the CLI to do.
@@ -32,6 +33,8 @@ pub struct PlayCommand {
     pub user: PlayerName,
     /// The version to play.
     pub id: VersionId,
+    /// The mod loader to play with (`--loader`); no mods by default.
+    pub loader: LoaderKind,
     /// The data folder; the system's standard one when absent.
     pub dir: Option<PathBuf>,
     /// Memory for the game.
@@ -162,6 +165,7 @@ fn parse_install(mut args: impl Iterator<Item = String>) -> Result<Command, Usag
 fn parse_play(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
     let (mut user, mut id, mut dir) = (None, None, None);
     let mut memory = Memory::default();
+    let mut loader = LoaderKind::Vanilla;
     let mut action = PlayAction::Launch;
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -169,6 +173,7 @@ fn parse_play(mut args: impl Iterator<Item = String>) -> Result<Command, UsageEr
             "--version" => id = Some(parse_version_id("--version", args.next())?),
             "--dir" => dir = Some(PathBuf::from(value_of("--dir", args.next())?)),
             "--memory" => memory = parse_memory(args.next())?,
+            "--loader" => loader = parse_loader(args.next())?,
             "--print-command" if action == PlayAction::Launch => {
                 action = PlayAction::PrintCommand;
             }
@@ -180,10 +185,17 @@ fn parse_play(mut args: impl Iterator<Item = String>) -> Result<Command, UsageEr
     Ok(Command::Play(PlayCommand {
         user: user.ok_or_else(|| UsageError("missing `--user <name>`".to_owned()))?,
         id: id.ok_or_else(|| UsageError("missing `--version <id>`".to_owned()))?,
+        loader,
         dir,
         memory,
         action,
     }))
+}
+
+fn parse_loader(value: Option<String>) -> Result<LoaderKind, UsageError> {
+    let raw = value_of("--loader", value)?;
+    LoaderKind::from_slug(&raw)
+        .ok_or_else(|| UsageError(format!("`--loader` is `vanilla` or `fabric`, not `{raw}`")))
 }
 
 fn parse_user(value: Option<String>) -> Result<PlayerName, UsageError> {
