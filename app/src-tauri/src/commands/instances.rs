@@ -1,9 +1,11 @@
 //! Commands about instances: limits, list, create and delete.
 
 use launcher_app::usecases::{
-    CreateInstance, DeleteConfirmation, DeleteInstance, GetMemoryAdvice, ListInstances, NewInstance,
+    CreateInstance, DeleteConfirmation, DeleteInstance, GetMemoryAdvice, ListInstances,
+    NewInstance, ResolveLoader,
 };
 use launcher_domain::instance::{InstanceId, InstanceName};
+use launcher_domain::loader::LoaderWish;
 use launcher_domain::version::VersionId;
 use launcher_infra::time::SystemWallClock;
 use tauri::State;
@@ -30,7 +32,8 @@ pub async fn list_instances(state: State<'_, AppState>) -> Result<Vec<InstanceEn
     Ok(entries.into_iter().map(InstanceEntryDto::from).collect())
 }
 
-/// Creates an instance. Nothing is downloaded until it is installed or played.
+/// Creates an instance. Nothing is downloaded until it is installed or played; with a mod
+/// loader, the service of the loader is asked once for its newest stable build.
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command(rename_all = "snake_case")]
 pub async fn create_instance(
@@ -38,10 +41,18 @@ pub async fn create_instance(
     request: NewInstanceDto,
 ) -> Result<InstanceDto, UiError> {
     let advice = GetMemoryAdvice::new(&state.memory).execute();
+    let name = InstanceName::parse(&request.name)?;
+    let version = VersionId::parse(request.version.trim())?;
+    let memory = advice.choose(request.memory_mb)?;
+    let wish = LoaderWish::Specific(request.loader.into());
+    let loader = ResolveLoader::new(&state.loaders)
+        .execute(&version, wish)
+        .await?;
     let new = NewInstance {
-        name: InstanceName::parse(&request.name)?,
-        version: VersionId::parse(request.version.trim())?,
-        memory: advice.choose(request.memory_mb)?,
+        name,
+        version,
+        loader,
+        memory,
     };
     let create = CreateInstance::new(&state.instances, &state.ids, SystemWallClock);
     Ok(create.execute(new)?.into())

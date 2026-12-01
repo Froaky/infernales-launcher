@@ -27,6 +27,7 @@ export interface Commands {
   list_versions: { args: { kinds: readonly VersionKindDto[] | null }; result: VersionDto[] };
   instance_limits: { args: Record<string, never>; result: InstanceLimitsDto };
   list_instances: { args: Record<string, never>; result: InstanceEntryDto[] };
+  /** With a mod loader it asks the loader service once; see the README of `src-tauri`. */
   create_instance: { args: { request: NewInstanceDto }; result: InstanceDto };
   delete_instance: {
     args: { instance_id: string; confirm_deleting_worlds: boolean };

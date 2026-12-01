@@ -19,6 +19,8 @@ type Handlers = {
 };
 
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/;
+/** The loader build the simulator "picks" for an instance with a mod loader. */
+const MOCK_LOADER_VERSION = '0.20.1';
 const LONG_COMMANDS: ReadonlySet<CommandName> = new Set([
   'install_instance',
   'repair_instance',
@@ -97,7 +99,8 @@ export class MockCore {
       id: randomId(),
       name,
       version: request.version,
-      loader: 'vanilla',
+      loader: request.loader,
+      loader_version: request.loader === 'vanilla' ? null : MOCK_LOADER_VERSION,
       memory_mb: memory,
       jvm_arguments: [],
       display: { mode: 'game_default' },

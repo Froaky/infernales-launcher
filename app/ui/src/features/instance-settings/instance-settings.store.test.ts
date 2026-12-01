@@ -10,7 +10,7 @@ const LIMITS: InstanceLimitsDto = {
 };
 
 const INSTANCE: InstanceDto = {
-  id: 'abc', name: 'Survival', version: '1.20.1', loader: 'vanilla', memory_mb: 2048,
+  id: 'abc', name: 'Survival', version: '1.20.1', loader: 'vanilla', loader_version: null, memory_mb: 2048,
   jvm_arguments: [], display: { mode: 'game_default' }, created_at: 0, last_played: null,
 };
 

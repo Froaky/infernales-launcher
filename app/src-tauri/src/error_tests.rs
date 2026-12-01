@@ -3,13 +3,13 @@ use std::collections::BTreeSet;
 use launcher_app::activity::{Busy, UnknownOperation};
 use launcher_app::ports::{
     AccountStoreError, AssetIndexError, DownloadError, FolderOpenError, InstanceStoreError,
-    NativesError, ProcessError, RuntimeSourceError, SettingsStoreError, StorageError,
+    LoaderError, NativesError, ProcessError, RuntimeSourceError, SettingsStoreError, StorageError,
     VersionSourceError,
 };
 use launcher_app::usecases::{
     ChangeInstanceError, ConfirmationRequired, DeleteInstanceError, DuplicateInstanceError,
     InstallError, LaunchGameError, OpenInstanceFolderError, PlayError, ResolveError,
-    RuntimeInstallError,
+    ResolveLoaderError, RuntimeInstallError,
 };
 use launcher_domain::account::PlayerNameError;
 use launcher_domain::install::layout::UnsafeName;
@@ -17,6 +17,7 @@ use launcher_domain::instance::{InstanceNameError, InvalidInstanceId};
 use launcher_domain::launch::{
     JvmArgumentsError, LaunchError, MemoryAdviceError, MemoryError, ResolutionError,
 };
+use launcher_domain::loader::{ChooseLoaderError, LoaderVersion};
 use launcher_domain::relative_path::RelativePath;
 use launcher_domain::version::{VersionId, VersionIdError};
 
@@ -167,6 +168,38 @@ fn every_error() -> Vec<(UiError, &'static str)> {
         (
             download(DownloadError::HostNotAllowed { host: host() }),
             "network.host_not_allowed",
+        ),
+        (
+            ChooseLoaderError::NoLoaderForVersion {
+                game: VersionId::parse("1.7.10").unwrap(),
+            }
+            .into(),
+            "loader.unsupported_version",
+        ),
+        (
+            ResolveLoaderError::NoStableBuild {
+                game: VersionId::parse("1.20.1").unwrap(),
+            }
+            .into(),
+            "loader.no_stable_build",
+        ),
+        (
+            LoaderError::Unsupported {
+                game: VersionId::parse("1.20.1").unwrap(),
+                build: LoaderVersion::parse("0.20.1").unwrap(),
+            }
+            .into(),
+            "loader.build_unavailable",
+        ),
+        (LoaderError::Unreachable.into(), "loader.unreachable"),
+        (LoaderError::InvalidData.into(), "loader.invalid_data"),
+        (
+            LoaderError::HostNotAllowed { host: host() }.into(),
+            "network.host_not_allowed",
+        ),
+        (
+            ResolveLoaderError::Service(LoaderError::Unreachable).into(),
+            "loader.unreachable",
         ),
         (download(DownloadError::InvalidUrl), "download.invalid_url"),
         (

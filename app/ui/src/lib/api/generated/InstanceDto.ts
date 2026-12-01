@@ -23,6 +23,11 @@ version: string,
  */
 loader: LoaderDto, 
 /**
+ * The build of the loader the instance plays with, such as `0.20.1`; `null` without
+ * a loader.
+ */
+loader_version: string | null, 
+/**
  * Maximum memory for the game, in megabytes.
  */
 memory_mb: number, 

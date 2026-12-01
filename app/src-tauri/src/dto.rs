@@ -116,6 +116,7 @@ mod tests {
                 name: "Survival".to_owned(),
                 version: "1.7.10".to_owned(),
                 loader: instance::LoaderDto::Vanilla,
+                loader_version: None,
                 memory_mb: 2048,
                 jvm_arguments: vec!["-XX:+UseG1GC".to_owned()],
                 display: DisplayDto::Window {
@@ -137,6 +138,36 @@ mod tests {
             json["instance"]["display"],
             serde_json::json!({ "mode": "window", "width": 1280, "height": 720 })
         );
+    }
+
+    #[test]
+    fn a_fabric_instance_carries_its_loader_build() {
+        use launcher_domain::instance::Loader;
+        use launcher_domain::loader::LoaderVersion;
+
+        let mut instance = launcher_app::testing::store_contract::sample_instance(1);
+        instance.loader = Loader::Fabric {
+            loader_version: LoaderVersion::parse("0.20.1").unwrap(),
+        };
+
+        let json = serde_json::to_value(InstanceDto::from(instance)).unwrap();
+
+        assert_eq!(json["loader"], "fabric");
+        assert_eq!(json["loader_version"], "0.20.1");
+        let vanilla = launcher_app::testing::store_contract::sample_instance(2);
+        let json = serde_json::to_value(InstanceDto::from(vanilla)).unwrap();
+        assert_eq!(json["loader"], "vanilla");
+        assert!(json["loader_version"].is_null());
+    }
+
+    #[test]
+    fn reads_the_loader_the_interface_asks_for() {
+        let request: NewInstanceDto = serde_json::from_value(serde_json::json!({
+            "name": "Mods", "version": "1.20.1", "loader": "fabric", "memory_mb": null
+        }))
+        .unwrap();
+
+        assert_eq!(request.loader, instance::LoaderDto::Fabric);
     }
 
     #[test]

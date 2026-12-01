@@ -12,7 +12,7 @@ import {
 } from './settings-draft';
 
 const INSTANCE: InstanceDto = {
-  id: 'abc', name: 'Survival', version: '1.20.1', loader: 'vanilla', memory_mb: 4096,
+  id: 'abc', name: 'Survival', version: '1.20.1', loader: 'vanilla', loader_version: null, memory_mb: 4096,
   jvm_arguments: ['-XX:+UseG1GC', '-Dfoo=a b'], display: { mode: 'game_default' }, created_at: 0, last_played: null,
 };
 

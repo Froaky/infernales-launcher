@@ -143,6 +143,8 @@ export class NewInstanceStore {
       const created = await this.api.createInstance({
         name: this.name,
         version: this.selectedVersion,
+        // The screens for choosing a loader come later; until then every instance is vanilla.
+        loader: 'vanilla',
         memory_mb: this.parsedMemory(),
       });
       this.isOpen = false;

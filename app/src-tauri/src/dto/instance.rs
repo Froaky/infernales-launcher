@@ -3,19 +3,22 @@
 use launcher_app::ports::InstanceEntry;
 use launcher_domain::instance::{Instance, InstanceName, Loader, Timestamp};
 use launcher_domain::launch::{JvmArguments, Memory, MemoryAdvice, Resolution};
+use launcher_domain::loader::LoaderKind;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::DisplayDto;
 use crate::error::UiError;
 
-/// The mod loader of an instance. Only plain Minecraft exists for now.
+/// The mod loader of an instance, or the one the player asks for in a new instance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export, export_to = "../../ui/src/lib/api/generated/")]
 pub enum LoaderDto {
     /// Minecraft without mods.
     Vanilla,
+    /// Minecraft with the Fabric mod loader.
+    Fabric,
 }
 
 /// One instance: an isolated game folder tied to a Minecraft version.
@@ -30,6 +33,9 @@ pub struct InstanceDto {
     pub version: String,
     /// Mod loader.
     pub loader: LoaderDto,
+    /// The build of the loader the instance plays with, such as `0.20.1`; `null` without
+    /// a loader.
+    pub loader_version: Option<String>,
     /// Maximum memory for the game, in megabytes.
     pub memory_mb: u32,
     /// Extra JVM arguments, one per item, after the memory ones.
@@ -71,6 +77,9 @@ pub struct NewInstanceDto {
     pub name: String,
     /// Minecraft version, such as `1.21.4`.
     pub version: String,
+    /// The mod loader to create it with. The newest stable build of the loader for the version
+    /// is chosen, which needs the network.
+    pub loader: LoaderDto,
     /// Maximum memory in megabytes; the one recommended for this computer when `null`
     /// (`recommended_memory_mb` of the limits).
     pub memory_mb: Option<u32>,
@@ -104,10 +113,20 @@ pub struct InstanceLimitsDto {
     pub max_window_side: u32,
 }
 
-impl From<Loader> for LoaderDto {
-    fn from(loader: Loader) -> Self {
+impl From<&Loader> for LoaderDto {
+    fn from(loader: &Loader) -> Self {
         match loader {
             Loader::Vanilla => Self::Vanilla,
+            Loader::Fabric { .. } => Self::Fabric,
+        }
+    }
+}
+
+impl From<LoaderDto> for LoaderKind {
+    fn from(loader: LoaderDto) -> Self {
+        match loader {
+            LoaderDto::Vanilla => Self::Vanilla,
+            LoaderDto::Fabric => Self::Fabric,
         }
     }
 }
@@ -118,7 +137,11 @@ impl From<Instance> for InstanceDto {
             id: instance.id.to_string(),
             name: instance.name.as_str().to_owned(),
             version: instance.version.as_str().to_owned(),
-            loader: instance.loader.into(),
+            loader: (&instance.loader).into(),
+            loader_version: match &instance.loader {
+                Loader::Vanilla => None,
+                Loader::Fabric { loader_version } => Some(loader_version.to_string()),
+            },
             memory_mb: instance.memory.maximum_mb(),
             jvm_arguments: instance.jvm_arguments.as_slice().to_vec(),
             display: instance.display.into(),

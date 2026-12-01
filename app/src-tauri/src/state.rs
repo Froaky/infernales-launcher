@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use launcher_app::activity::InstanceActivity;
 use launcher_app::game_log::SharedGameLog;
+use launcher_app::loader_profiles::LoaderProfiles;
 use launcher_app::retry::{RetryPolicy, RetryingDownloader};
 use launcher_app::usecases::{Host, LaunchGame, LaunchPorts, PlayInstance, PlayPorts};
 use launcher_domain::instance::InstanceId;
@@ -23,6 +24,7 @@ use launcher_infra::game_logs::FileGameLogStore;
 use launcher_infra::hash::{RustCryptoMd5, RustCryptoSha1};
 use launcher_infra::http::client_for;
 use launcher_infra::instance_store::JsonInstanceRepository;
+use launcher_infra::loaders::FabricInstaller;
 use launcher_infra::mojang::{
     MojangAssetIndexSource, MojangJavaRuntimeSource, MojangVersionSource,
 };
@@ -46,10 +48,17 @@ pub type RealLaunch = LaunchGame<
     LocalFiles,
 >;
 
+/// The Fabric metadata service with the real transport.
+pub type RealLoaders = FabricInstaller<ReqwestTransport>;
+
+/// Version files: Mojang's, and the profiles of the mod loaders.
+pub type RealVersions =
+    LoaderProfiles<RealLoaders, MojangVersionSource<RustCryptoSha1, ReqwestTransport>>;
+
 /// Installing and playing instances with the real adapters.
 pub type RealPlay = PlayInstance<
     JsonInstanceRepository,
-    MojangVersionSource<RustCryptoSha1, ReqwestTransport>,
+    RealVersions,
     JsonAccountStore,
     RustCryptoMd5,
     SystemWallClock,
@@ -76,6 +85,8 @@ pub struct AppState {
     pub copier: LocalGameFolderCopier,
     /// Names new instances.
     pub ids: RandomInstanceIds,
+    /// The service of the mod loaders, asked on demand.
+    pub loaders: RealLoaders,
     /// Installs and plays; shared with the tasks that run operations.
     pub play: Arc<RealPlay>,
     /// What each instance is doing.
@@ -102,18 +113,8 @@ impl AppState {
         };
         let allowed = AllowedHosts::official();
         let transport = ReqwestTransport::new(client_for(&allowed)?);
-        let ports = PlayPorts {
-            instances: JsonInstanceRepository::new(data),
-            versions: MojangVersionSource::with_transport(
-                transport.clone(),
-                allowed.clone(),
-                RustCryptoSha1,
-            ),
-            accounts: JsonAccountStore::new(data),
-            hasher: RustCryptoMd5,
-            clock: SystemWallClock,
-            logs: FileGameLogStore::new(data),
-        };
+        let ports = play_ports(data, &transport, &allowed);
+        let loaders = FabricInstaller::with_transport(transport.clone(), allowed.clone());
         let launch = real_launch(transport, allowed, data);
         Ok(Self {
             instances: JsonInstanceRepository::new(data),
@@ -124,10 +125,39 @@ impl AppState {
             opener: SystemFolderOpener::new(data),
             copier: LocalGameFolderCopier::new(data),
             ids: RandomInstanceIds::new(),
+            loaders,
             play: Arc::new(PlayInstance::new(ports, launch, TokioGameLauncher, host)),
             activity: InstanceActivity::new(),
             games: Games::default(),
         })
+    }
+}
+
+/// The adapters of installing and playing: version files from Mojang and the loader profiles.
+fn play_ports(
+    data: &Path,
+    transport: &ReqwestTransport,
+    allowed: &AllowedHosts,
+) -> PlayPorts<
+    JsonInstanceRepository,
+    RealVersions,
+    JsonAccountStore,
+    RustCryptoMd5,
+    SystemWallClock,
+    FileGameLogStore,
+> {
+    let mojang =
+        MojangVersionSource::with_transport(transport.clone(), allowed.clone(), RustCryptoSha1);
+    PlayPorts {
+        instances: JsonInstanceRepository::new(data),
+        versions: LoaderProfiles::new(
+            FabricInstaller::with_transport(transport.clone(), allowed.clone()),
+            mojang,
+        ),
+        accounts: JsonAccountStore::new(data),
+        hasher: RustCryptoMd5,
+        clock: SystemWallClock,
+        logs: FileGameLogStore::new(data),
     }
 }
 

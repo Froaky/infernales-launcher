@@ -17,7 +17,7 @@ const VERSIONS: Record<VersionKindDto, VersionDto[]> = {
 };
 
 const CREATED: InstanceDto = {
-  id: '0123456789abcdef', name: 'Mi mundo', version: '1.21.4', loader: 'vanilla',
+  id: '0123456789abcdef', name: 'Mi mundo', version: '1.21.4', loader: 'vanilla', loader_version: null,
   memory_mb: 2048, jvm_arguments: [], display: { mode: 'game_default' }, created_at: 0, last_played: null,
 };
 
@@ -113,7 +113,7 @@ describe('NewInstanceStore', () => {
     await store.advance();
     expect(store.step).toBe(3);
     await store.advance();
-    expect(createInstance).toHaveBeenCalledWith({ name: 'Mi mundo', version: '1.21.4', memory_mb: null });
+    expect(createInstance).toHaveBeenCalledWith({ name: 'Mi mundo', version: '1.21.4', loader: 'vanilla', memory_mb: null });
     expect(onCreated).toHaveBeenCalledWith(CREATED);
     expect(store.isOpen).toBe(false);
   });
