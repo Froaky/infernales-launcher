@@ -62,7 +62,7 @@
     {:else}
       <nav class="views" aria-label={t('mods.view_label')}>
         {#each VIEWS as view (view)}
-          <button type="button" aria-current={store.view === view ? 'page' : undefined} onclick={() => store.setView(view)}>
+          <button type="button" data-view={view} aria-current={store.view === view ? 'page' : undefined} onclick={() => store.setView(view)}>
             {t(`mods.view.${view}`)}{#if view === 'installed' && installedCount !== undefined}<small>{installedCount}</small>{/if}
           </button>
         {/each}

@@ -38,15 +38,15 @@
     {/if}
     {#if removal.phase === 'asking' && removal.error}<p class="hint hint--bad" role="alert">{errorMessage(removal.error)}</p>{/if}
     <div class="actions">
-      <button type="button" class="btn" disabled={isRemoving} onclick={() => store.cancelRemoval()}>
+      <button type="button" class="btn" data-action="keep" disabled={isRemoving} onclick={() => store.cancelRemoval()}>
         {plan.is_allowed ? t('common.cancel') : t('mods.remove.keep')}
       </button>
       {#if plan.is_allowed}
-        <button type="button" class="btn btn--danger" disabled={isRemoving} onclick={() => store.confirmRemoval()}>
+        <button type="button" class="btn btn--danger" data-action="confirm-removal" disabled={isRemoving} onclick={() => store.confirmRemoval()}>
           {isRemoving ? t('mods.remove.removing') : t('mods.remove.confirm')}
         </button>
       {:else if removal.phase === 'asking'}
-        <button type="button" class="btn btn--danger" onclick={() => store.includeDependents()}>
+        <button type="button" class="btn btn--danger" data-action="include-dependents" onclick={() => store.includeDependents()}>
           {t('mods.remove.also', { dependents: names(distinctDependents(plan.blocked)) })}
         </button>
       {/if}

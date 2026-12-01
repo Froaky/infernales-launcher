@@ -18,7 +18,7 @@
   const canEdit = $derived(state.phase === 'ready');
 </script>
 
-<aside class="tray" aria-labelledby="tray-title" aria-busy={state.phase === 'planning' || state.phase === 'installing'}>
+<aside class="tray" data-phase={state.phase} aria-labelledby="tray-title" aria-busy={state.phase === 'planning' || state.phase === 'installing'}>
   <div class="franja franja--fina"></div>
   <div class="body">
     <h2 id="tray-title">{t('mods.tray.title')}</h2>
@@ -48,7 +48,7 @@
         {#if state.phase === 'install-failed'}<ErrorNotice error={state.error} onretry={() => store.confirm()} />{/if}
         <div class="actions">
           <button type="button" class="btn" onclick={() => store.clear()}>{t('mods.tray.clear')}</button>
-          <button type="button" class="btn btn--red" disabled={!summary?.hasChanges} onclick={() => store.confirm()}>
+          <button type="button" class="btn btn--red" data-action="install" disabled={!summary?.hasChanges} onclick={() => store.confirm()}>
             {summary
               ? t(summary.changes === 1 ? 'mods.tray.install_one' : 'mods.tray.install_other', { count: summary.changes, size: formatSize(summary.bytes, getLocale()) })
               : t('mods.tray.install')}

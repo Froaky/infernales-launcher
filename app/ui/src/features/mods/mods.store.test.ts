@@ -24,7 +24,7 @@ function setup(instances: InstanceDto[], isBusy = false) {
   const parts = {
     search: { setInstance: vi.fn(), ensureLoaded: vi.fn(), closeDetail: vi.fn() },
     tray: { setInstance: vi.fn(), isBusy: vi.fn(() => isBusy) },
-    installed: { setInstance: vi.fn(async () => {}) },
+    installed: { setInstance: vi.fn(async () => {}), load: vi.fn(async () => {}) },
   };
   const onCreateWithMods = vi.fn();
   const store = new ModsStore(
@@ -96,6 +96,7 @@ describe('ModsStore: the screens and the recipes', () => {
     expect(parts.search.ensureLoaded).toHaveBeenCalledTimes(1);
     store.setView('installed');
     expect(parts.search.closeDetail).toHaveBeenCalled();
+    expect(parts.installed.load).toHaveBeenCalledTimes(1);
   });
 
   it('reads the recipes once and knows the slugs of each', async () => {

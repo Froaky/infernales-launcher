@@ -1,4 +1,6 @@
 /* Base styles. Only the variables of tokens.css are used for colours and fonts. */
+/* Dark scrollbars and native controls (the select list), like the rest of the window. */
+html { color-scheme: dark; }
 html, body, #app { height: 100%; }
 
 body {

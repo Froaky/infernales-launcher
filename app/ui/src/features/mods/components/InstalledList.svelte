@@ -43,14 +43,14 @@
   {:else}
     <ul class="list">
       {#each mods.installed as entry (entry.installed.project_id)}
-        <li class="row">
+        <li class="row" data-mod={entry.installed.slug}>
           <div class="text">
             <b>{entry.installed.title}</b>
             <span class="muted">{t('mods.installed.version', { number: entry.installed.version_number })} · {formatSize(entry.installed.size, getLocale())}</span>
             <span class="muted why">{reason(entry, mods.installed)}</span>
             {#if !entry.is_present}<span class="chip chip--warn">{t('mods.installed.missing')}</span>{/if}
           </div>
-          <button type="button" class="btn btn--danger" disabled={isLocked} aria-label={t('mods.installed.remove_label', { name: entry.installed.title })} onclick={() => store.askRemoval([entry.installed.project_id])}>
+          <button type="button" class="btn btn--danger" data-action="remove" disabled={isLocked} aria-label={t('mods.installed.remove_label', { name: entry.installed.title })} onclick={() => store.askRemoval([entry.installed.project_id])}>
             {t('mods.installed.remove')}
           </button>
         </li>
@@ -63,7 +63,7 @@
     <p class="hint">{t('mods.installed.external_text')}</p>
     <ul class="list">
       {#each mods.external as file (file.name)}
-        <li class="row">
+        <li class="row" data-external={file.name}>
           <div class="text">
             <b class="mono">{file.name}</b>
             <span class="muted">{formatSize(file.size, getLocale())}</span>

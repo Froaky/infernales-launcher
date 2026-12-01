@@ -18,7 +18,7 @@
   let { project, search, isInstalled, isPicked, onopen, onadd, onremove }: Props = $props();
 </script>
 
-<li class="row">
+<li class="row" data-mod={project.slug}>
   <ModIcon {project} store={search} />
   <div class="text">
     <button type="button" class="title" onclick={onopen} aria-label={t('mods.row.details', { name: project.title })}>{project.title}</button>
@@ -30,7 +30,7 @@
     {#if isPicked}
       <button type="button" class="btn" onclick={onremove} aria-label={t('mods.row.remove_pick', { name: project.title })}>{t('mods.row.added')}</button>
     {:else}
-      <button type="button" class="btn btn--red" onclick={onadd} aria-label={t('mods.row.add_label', { name: project.title })}>{t('mods.row.add')}</button>
+      <button type="button" class="btn btn--red" data-action="add" onclick={onadd} aria-label={t('mods.row.add_label', { name: project.title })}>{t('mods.row.add')}</button>
     {/if}
   </div>
 </li>

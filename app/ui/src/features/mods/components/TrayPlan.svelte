@@ -22,7 +22,7 @@
 
 <ul class="entries" aria-label={t('mods.tray.entries_label')}>
   {#each changesOf(plan) as entry (entry.project.id)}
-    <li class={['entry', entry.reason === 'dependency' && 'entry--dep']}>
+    <li class={['entry', entry.reason === 'dependency' && 'entry--dep']} data-mod={entry.project.slug}>
       <div class="top">
         <b>{entry.project.title}</b>
         <span class="muted version">{entry.version.number} · {formatSize(entry.version.size, locale)}</span>

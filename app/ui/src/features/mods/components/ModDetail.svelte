@@ -75,7 +75,7 @@
 </article>
 
 <style>
-  .back { margin-bottom: 14px; }
+  .back { justify-self: start; }
   .detail { display: grid; gap: 14px; padding: 18px; background: var(--s1); border: 1px solid var(--line); border-radius: 10px; }
   header { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
   h2 { font-size: 40px; line-height: 1; }

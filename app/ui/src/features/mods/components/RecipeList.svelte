@@ -48,7 +48,7 @@
         {/each}
       </ul>
     </details>
-    <button type="button" class={['btn', isChosen ? 'btn--ok' : 'btn--red']} aria-pressed={isChosen} onclick={() => onchoose(recipe.id)}>
+    <button type="button" class={['btn', isChosen ? 'btn--ok' : 'btn--red']} data-recipe={recipe.id} aria-pressed={isChosen} onclick={() => onchoose(recipe.id)}>
       {isChosen ? t('mods.recipes.chosen') : t('mods.recipes.choose')}
       <span class="sr-only">{recipe.name[locale]}</span>
     </button>

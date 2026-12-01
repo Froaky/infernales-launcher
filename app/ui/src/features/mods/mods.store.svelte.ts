@@ -112,6 +112,8 @@ export class ModsStore {
     this.view = view;
     if (view === 'search') void this.parts.search.ensureLoaded();
     if (view !== 'search') this.parts.search.closeDetail();
+    // A jar the player added by hand, or removed, while the tab was closed shows up here.
+    if (view === 'installed') void this.parts.installed.load();
   }
 
   /** Offers to create an instance with mods, from an instance that cannot have them. */
