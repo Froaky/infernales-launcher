@@ -423,5 +423,6 @@ Un cargador no se instala con un programa: el servicio del cargador publica un *
 - Sin conexión no se puede jugar una instancia de Fabric: el perfil se vuelve a pedir (decisión 0013).
 - La compilación del cargador se elige al crear la instancia y no se actualiza; cambiar de cargador o de compilación no existe todavía.
 - Borrar una instancia deja en disco el perfil y las librerías compartidas.
+- Reparar vuelve a bajar siempre las dos librerías sin hash publicado (`fabric-loader` e `intermediary`, unos 2,5 MB): sin hash no hay con qué compararlas sin pedir su `.sha1`, y la verificación completa no confía en el tamaño.
 - Una versión que Fabric no soporta (anterior a 1.14 y las que no tienen `intermediary`) se detecta al crear la instancia con Fabric, no al jugarla.
 - El perfil sigue la compilación guardada, pero Fabric lo regenera: dos pedidos de la misma compilación pueden diferir en detalles (`releaseTime`).
