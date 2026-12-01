@@ -38,6 +38,12 @@ impl VersionId {
         Ok(Self(raw.to_owned()))
     }
 
+    /// An identifier the domain builds from parts that are valid already (a prefix and other
+    /// identifiers), so it cannot be empty or start or end with whitespace.
+    pub(crate) fn derived(raw: String) -> Self {
+        Self(raw)
+    }
+
     /// The validated identifier.
     #[must_use]
     pub fn as_str(&self) -> &str {

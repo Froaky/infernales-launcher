@@ -13,6 +13,7 @@ pub mod instance;
 pub mod integrity;
 pub mod java_runtime;
 pub mod launch;
+pub mod loader;
 pub mod log_redaction;
 pub mod network;
 pub mod relative_path;
