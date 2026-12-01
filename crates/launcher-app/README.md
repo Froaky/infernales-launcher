@@ -2,8 +2,9 @@
 
 Los casos de uso de Infernales y los puertos (traits) que necesitan del mundo exterior. Depende solo de `launcher-domain`.
 
-- `ports/`: lo que el núcleo pide afuera (descargas, archivos instalados, repositorio de instancias, cuenta, ajustes, logs, carpetas, proceso del juego, memoria y idioma del sistema…).
-- `usecases/`: un módulo por objetivo del usuario (instalar, jugar, reparar, crear, renombrar, duplicar y borrar instancias, cambiar ajustes, abrir carpetas…).
+- `ports/`: lo que el núcleo pide afuera (descargas, archivos instalados, repositorio de instancias, cuenta, ajustes, logs, carpetas, proceso del juego, el servicio de un cargador de mods (`ModLoaderInstaller`), memoria y idioma del sistema…).
+- `usecases/`: un módulo por objetivo del usuario (instalar, jugar, reparar, elegir el cargador de mods, crear, renombrar, duplicar y borrar instancias, cambiar ajustes, abrir carpetas…).
+- `loader_profiles`: una fuente de versiones que también conoce los perfiles de un cargador de mods (Fabric), para que instalar y jugar no sepan qué cargadores existen.
 - `activity`: a lo sumo una operación, un mantenimiento o un juego por instancia.
 - `game_log`, `game_log_file`: la consola en memoria del juego y su archivo de log.
 - `testing/`: falsificaciones en memoria y baterías de contrato de los puertos. Solo se compila para pruebas o con la *feature* `testing`.

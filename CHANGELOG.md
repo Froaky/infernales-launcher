@@ -40,6 +40,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Renombrar, duplicar (con los mundos), reparar y abrir la carpeta del juego o de los logs desde el panel de detalle. Reparar muestra el mismo progreso por etapas y se puede cancelar como "Jugar".
 - La consola del juego tiene "Copiar log" (también dentro de WebView2) y "Abrir carpeta de logs".
 
+- Fabric como cargador de una instancia (núcleo): una instancia puede jugar con Fabric y se instala, se juega, se repara, se renombra, se duplica y se borra sin ningún paso manual. El perfil y las librerías de Fabric se descargan con el mismo descargador verificado, con la misma cancelación y progreso por etapas; el cliente de Minecraft se comparte con la versión base. Al crear la instancia se elige la última compilación estable del cargador. `instance.json` sube a la versión 3 (las instancias anteriores cargan sin perder nada). Decisiones 0013 y 0014.
+- `infernales-cli play --loader fabric` juega la instancia `<versión>-fabric` (la crea la primera vez); `version`, `install` y `play` entienden el id de un perfil de Fabric, y Ctrl+C cancela una instalación en curso.
+- La app de escritorio acepta el cargador al crear una instancia (`create_instance` con `loader`) y muestra el de cada una (`loader` y `loader_version`); la interfaz todavía crea solo instancias sin mods.
+
 ### Pendiente
 
 - Reducir la descarga del runtime de Java usando `lzma` cuando una librería pura en Rust pese poco: por ahora se baja sin comprimir, unas 3 veces más (decisión 0007).

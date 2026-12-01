@@ -30,9 +30,9 @@ La interfaz `app/ui` (Svelte) habla con Tauri únicamente a través de `lib/api`
 
 | Crate | Capa | Contiene | Puede depender de | No puede depender de |
 |---|---|---|---|---|
-| `launcher-domain` | Reglas | `version`, `instance`, `account` (`PlayerName`), `mods`, `hardware` (`HardwareProfile`, `PcTier`), `tuning` (reglas puras: perfil → recomendaciones), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
-| `launcher-app` | Casos de uso | `usecases/` (instalar versión, lanzar, crear instancia, instalar mods, escanear PC, aplicar y deshacer configuración), `ports/` (traits), `events` (progreso), `testing/` (falsificaciones de los puertos; solo para pruebas). | `launcher-domain` | `reqwest`, `sysinfo`, `tauri`, `std::fs` directo |
-| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `fabric`, `forge`, `modrinth`, `auth_microsoft`, `hardware_probe`, `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
+| `launcher-domain` | Reglas | `version`, `instance`, `loader` (cargadores de mods y su elección), `account` (`PlayerName`), `mods`, `hardware` (`HardwareProfile`, `PcTier`), `tuning` (reglas puras: perfil → recomendaciones), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
+| `launcher-app` | Casos de uso | `usecases/` (instalar versión, lanzar, crear instancia, elegir cargador, instalar mods, escanear PC, aplicar y deshacer configuración), `ports/` (traits), `events` (progreso), `testing/` (falsificaciones de los puertos; solo para pruebas). | `launcher-domain` | `reqwest`, `sysinfo`, `tauri`, `std::fs` directo |
+| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `loaders` (`fabric`, después `forge`), `modrinth`, `auth_microsoft`, `hardware_probe`, `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
 | `launcher-cli` | Entrega | Comandos de terminal y composición. Sirve de banco de pruebas del núcleo. | Todos | — |
 | `app/src-tauri` | Entrega | Comandos de Tauri **delgados**, DTOs, eventos hacia la UI y composición. | Todos | Lógica de negocio |
 | `app/ui` | Interfaz | Pantallas, estado de la vista, i18n. | Solo `lib/api` para hablar con el núcleo | Rutas del disco, red directa |
@@ -183,10 +183,10 @@ infernales-launcher/
 ## 8. Recetas: dónde va cada cambio
 
 **Agregar un cargador de mods (por ejemplo, Quilt)**
-1. `domain`: nueva variante en `mods::Loader`.
-2. `infra/loaders/quilt.rs`: implementa `ModLoaderInstaller`.
-3. Registrarlo en la raíz de composición.
-4. Pruebas: pasa la batería de contrato de `ModLoaderInstaller` con datos de ejemplo.
+1. `domain/loader.rs`: nueva variante en `LoaderKind` (y en `Loader`, con la compilación que guarda la instancia), su prefijo de perfil y su lugar en `LoaderKind::MODDED`.
+2. `infra/loaders/quilt.rs`: implementa `ModLoaderInstaller` (versiones soportadas, compilaciones de una versión, perfil).
+3. Registrarlo en la raíz de composición: un `LoaderProfiles::new(quilt, ...)` más alrededor de la fuente de versiones.
+4. Pruebas: pasa la batería de contrato de `ModLoaderInstaller` (`testing::mod_loader_contract`) con respuestas reales del servicio como *fixtures*; el compilador marca cada `match` sobre `Loader` que falte (instancias, DTO, errores).
 5. Documentar y agregar al `CHANGELOG.md`. **No se toca el módulo de lanzamiento.**
 
 **Agregar una recomendación nueva a "Mi PC"**
@@ -282,7 +282,7 @@ infernales-launcher/
 
 - Los natives, los assets `virtual` y Java se resuelven al lanzar (sección 13), no al instalar.
 - El índice de assets se lee al planificar (en memoria, sin escribir) y se vuelve a bajar como archivo la primera vez que se instala: unos cientos de KB extra una sola vez.
-- Un perfil que hereda (Fabric) guarda el cliente en `versions/<id del perfil>/`; compartirlo con la versión base queda pendiente.
+- Un perfil que hereda (Fabric) no baja un cliente propio: usa el de su versión base (`shared/versions/<base>/<base>.jar`, ver sección 16). Los *natives* sí van por perfil.
 - La escritura usa `std::fs` desde código `async`: son escrituras de 64 KB a la caché del sistema, más baratas que el salto a un hilo de `tokio::fs`. No se hace `fsync` por archivo.
 - Dos instalaciones a la vez en la misma carpeta pueden pisarse el `.part` de un mismo archivo; no hay bloqueo entre procesos.
 
@@ -319,7 +319,7 @@ infernales-launcher/
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Instancia | `domain/instance.rs` | `InstanceId` (16 dígitos hexadecimales, nombra la carpeta), `InstanceName` (1 a 32 caracteres, sin caracteres de ruta ni de control, sin `.` en los bordes, sin nombres reservados de Windows), `Loader` (`Vanilla`), `Timestamp` (segundos Unix) e `Instance`. `library_order`: jugadas primero por última vez jugada, después por creación; el id desempata. |
+| Instancia | `domain/instance.rs` | `InstanceId` (16 dígitos hexadecimales, nombra la carpeta), `InstanceName` (1 a 32 caracteres, sin caracteres de ruta ni de control, sin `.` en los bordes, sin nombres reservados de Windows), `Loader` (`Vanilla` o `Fabric { loader_version }`), `Timestamp` (segundos Unix) e `Instance`. `library_order`: jugadas primero por última vez jugada, después por creación; el id desempata. |
 | Puertos | `app/ports` | `InstanceRepository` (`list`, `get`, `save`, `delete`), `AccountStore` (`load`, `save`), `WallClock`, `InstanceIds` y `LegacyGameFolders`. Batería de contrato en `app/testing/store_contract.rs`, que corren los adaptadores JSON y las falsificaciones. |
 | Casos de uso | `app/usecases/{instances,account,play_instance,version_instance}.rs` | `CreateInstance`, `ListInstances` (dañadas al final), `DeleteInstance` (pide un `DeleteConfirmation` y se niega si la instancia está ocupada), `RecordPlayed`, `GetAccount`, `SelectAccount`, `PlayInstance` (`install` y `play`) y `VersionInstance` (la instancia implícita de la CLI). |
 | Actividad | `app/activity.rs` | `InstanceActivity`: como máximo una operación, un mantenimiento o un juego por instancia. Reservar devuelve un *lease* que libera la instancia al soltarse, también si hay un pánico. Las operaciones tienen un `OperationId` (`op-N`) y un `CancellationToken`. |
@@ -328,16 +328,18 @@ infernales-launcher/
 | Adaptadores | `infra/{instance_store,account_store,versioned_json,time,app_paths}.rs` | JSON con `schema_version` y escritura atómica; reloj de calendario, ids aleatorios e `INFERNALES_DATA_DIR`. |
 | App de escritorio | `app/src-tauri/src/{state,commands,operations,events,error}.rs` | El contrato con la interfaz está en [`app/src-tauri/README.md`](../app/src-tauri/README.md). |
 
-**`instance.json`** (versión 2), en `instances/<id>/`:
+**`instance.json`** (versión 3), en `instances/<id>/`:
 
 ```json
-{ "schema_version": 2, "id": "3f9a0c1d2e4b5a69", "name": "Survival", "minecraft_version": "1.20.1",
+{ "schema_version": 3, "id": "3f9a0c1d2e4b5a69", "name": "Survival", "minecraft_version": "1.20.1",
   "loader": { "type": "vanilla" }, "memory_mb": { "max": 2048 },
   "jvm_arguments": ["-XX:+UseG1GC"], "display": { "mode": "window", "width": 1280, "height": 720 },
   "created_at": 1764500000, "last_played": null }
 ```
 
 `display` es `{ "mode": "game_default" }`, `{ "mode": "window", "width": …, "height": … }` o `{ "mode": "fullscreen" }`. La versión 1 no tenía `jvm_arguments` ni `display`: la migración los agrega con sus valores por defecto y no toca nada más (decisión [0011](decisiones/0011-ajustes-por-instancia.md)).
+
+`loader` es `{ "type": "vanilla" }` o `{ "type": "fabric", "version": "0.20.1" }`. La versión 3 agregó la segunda forma; la migración de la 2 a la 3 no cambia nada más que el número, y así un launcher anterior no lee ni pisa una instancia con un cargador que no entiende (decisión [0014](decisiones/0014-cargador-en-la-instancia.md)).
 
 **`accounts.json`** (versión 1), sin tokens; el UUID se deriva del nombre:
 
@@ -347,7 +349,7 @@ infernales-launcher/
 
 Difieren del boceto de `PLANIFICACION.md` 6.6: las fechas son segundos Unix y la memoria solo guarda el máximo, porque el mínimo se deriva (sección 13).
 
-**Versiones del formato.** Un archivo de una versión anterior pasa en memoria por la tabla de migraciones (`versioned_json.rs`; hoy `instance.json` tiene una, de la versión 1 a la 2) y se reescribe en el formato nuevo la próxima vez que se guarda. Uno de una versión más nueva no se lee ni se pisa: la instancia aparece como dañada (`instance.unsupported_schema`) y la cuenta no se reemplaza. Un archivo dañado no se borra: la instancia aparece en la lista como `broken` y se puede borrar; una cuenta dañada se reemplaza al elegir un nombre nuevo. Los archivos de más de 1 MB se rechazan sin leerse.
+**Versiones del formato.** Un archivo de una versión anterior pasa en memoria por la tabla de migraciones (`versioned_json.rs`; hoy `instance.json` tiene dos: de la 1 a la 2 y de la 2 a la 3) y se reescribe en el formato nuevo la próxima vez que se guarda. Uno de una versión más nueva no se lee ni se pisa: la instancia aparece como dañada (`instance.unsupported_schema`) y la cuenta no se reemplaza. Un archivo dañado no se borra: la instancia aparece en la lista como `broken` y se puede borrar; una cuenta dañada se reemplaza al elegir un nombre nuevo. Los archivos de más de 1 MB se rechazan sin leerse.
 
 **Escritura atómica.** Se escribe `<archivo>.tmp`, se sincroniza al disco y se renombra encima del original.
 
@@ -396,3 +398,30 @@ Mismas reglas de versión que `instance.json`: uno de un launcher más nuevo no 
 - La memoria total se lee una vez por ejecución; si el equipo cambia su RAM con la app abierta (una máquina virtual, por ejemplo) no se entera.
 - El idioma del sistema en Windows sale de `reg query`; sin `PreferredUILanguages` usa el formato regional.
 - `infernales-cli play` escribe el log de la partida como la app, pero no aplica `on_game_start` (no tiene ventana).
+
+## 16. Cargadores de mods: Fabric (H6)
+
+Un cargador no se instala con un programa: el servicio del cargador publica un **perfil**, un JSON de versión que hereda de la versión de Minecraft (`inheritsFrom`) y suma su clase principal, sus argumentos y sus librerías. Todo lo demás es lo de las secciones 11 a 13: se resuelve con la herencia, se instala con el mismo `Downloader` verificado y se lanza con el mismo comando.
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Tipos y reglas | `domain/loader.rs` | `LoaderKind` (`Vanilla`, `Fabric`), `LoaderVersion` (la compilación: letras, dígitos, `.`, `+`, `_`; sin `-`), `LoaderBuild` (`version`, `is_stable`), `latest_stable_build` (la primera estable de una lista de la más nueva a la más vieja) y la regla `choose_loader(LoaderWish, versión, disponibles)`: sin mods, vanilla; con mods, el primero de `LoaderKind::MODDED` que soporte la versión; si el jugador nombra uno, ese; si no hay, `NoLoaderForVersion`. Nombre del perfil: `fabric-loader-<compilación>-<minecraft>` (`profile_id` / `parse_profile_id`). |
+| Instancia | `domain/instance.rs` | `Loader::Fabric { loader_version }` y `Instance::launch_version`: el perfil que se juega, o la versión de Minecraft sin cargador. |
+| Cliente compartido | `domain/version/{details,inheritance}.rs`, `install/plan.rs`, `launch/classpath.rs` | `client_owner` (en el archivo) y `client_version` (en la versión resuelta): quién tiene el jar del cliente. El perfil no trae uno y usa `shared/versions/<base>/<base>.jar`. |
+| Puerto | `app/ports/mod_loader_installer.rs` | `ModLoaderInstaller`: `kind`, `game_versions`, `builds(juego)` (más nueva primero; vacía si no lo soporta) y `profile(juego, compilación)`. Errores: `LoaderError` (`Unsupported`, `Unreachable`, `InvalidData`, `HostNotAllowed`). |
+| Perfiles como versiones | `app/loader_profiles.rs` | `LoaderProfiles<L, V>`: una `VersionSource` que contesta los ids de perfil del cargador `L` y deja pasar los demás a `V`. Se compone en la raíz alrededor de la fuente de Mojang; `ResolveVersion`, `PlayInstance` y el lanzamiento no saben que existen los cargadores. |
+| Elegir | `app/usecases/resolve_loader.rs` | `ResolveLoader`: `LoaderWish` → `Loader` con la última compilación estable. Sin mods no usa la red. |
+| Jugar y reparar | `app/usecases/play_instance.rs` | Resuelve `instance.launch_version()`. Instalar y reparar traen la versión base, el perfil y sus librerías con el mismo instalador; reparar (`Verification::Full`) revisa todo, el perfil incluido. La primera línea del log de la partida nombra la compilación. |
+| Adaptador | `infra/loaders/fabric.rs` | `FabricInstaller` sobre `meta.fabricmc.net` (`/v2/versions/game`, `/loader/<mc>`, `/loader/<mc>/<build>/profile/json`). `400` o `404` es "no soportado". Los segmentos de la dirección se codifican (`.` y `..` se rechazan). Decisión [0013](decisiones/0013-perfil-de-fabric-sin-hash.md). |
+| Falsificación y contrato | `app/testing/{mod_loader,mod_loader_contract}.rs` | `InMemoryModLoader` y `check_mod_loader_installer_contract`, que corren contra la falsificación y contra `FabricInstaller` con respuestas reales (`infra/tests/fixtures/fabric/`). |
+| CLI | `cli/{args,play,version_sources}.rs` | `play --loader vanilla\|fabric`; `version`, `install` y `play` entienden el id de un perfil (`fabric-loader-0.20.1-1.20.1`). Ctrl+C cancela una instalación en curso. |
+
+**Qué baja una instancia de Fabric** (1.20.1 con 0.20.1): lo mismo que la vanilla (cliente, librerías, assets, Java) más las 8 librerías del perfil (ASM, Mixin, `intermediary`, `fabric-loader`). El cargador y `intermediary` no publican hash: se verifican con el `.sha1` de Maven (sección 12). El perfil se pide cada vez, no se guarda.
+
+**Límites conocidos:**
+
+- Sin conexión no se puede jugar una instancia de Fabric: el perfil se vuelve a pedir (decisión 0013).
+- La compilación del cargador se elige al crear la instancia y no se actualiza; cambiar de cargador o de compilación no existe todavía.
+- Borrar una instancia deja en disco el perfil y las librerías compartidas.
+- Una versión que Fabric no soporta (anterior a 1.14 y las que no tienen `intermediary`) se detecta al crear la instancia con Fabric, no al jugarla.
+- El perfil sigue la compilación guardada, pero Fabric lo regenera: dos pedidos de la misma compilación pueden diferir en detalles (`releaseTime`).
