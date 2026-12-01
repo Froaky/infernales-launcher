@@ -127,6 +127,24 @@ describe('NewInstanceStore', () => {
     expect(createInstance).toHaveBeenCalledWith(expect.objectContaining({ memory_mb: 4096 }));
   });
 
+  it('does not turn memory that is not a number into the recommended one', async () => {
+    for (const typed of ['mucha', '8 GB', '2,5', '-1', '1e3']) {
+      const { store, createInstance, onCreated } = setup();
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
+      await vi.waitFor(() => expect(store.limits).not.toBeNull());
+      store.step = 3;
+      store.memoryText = typed;
+      await store.submit();
+      expect(store.errors.memory?.code, typed).toBe('instance.invalid_memory');
+      expect(store.errors.memory?.params).toEqual({ min: String(LIMITS.min_memory_mb), max: String(LIMITS.max_memory_mb) });
+      expect(createInstance, typed).not.toHaveBeenCalled();
+      expect(onCreated).not.toHaveBeenCalled();
+      expect(store.isOpen).toBe(true);
+      expect(store.isSaving).toBe(false);
+    }
+  });
+
   it('shows a name error next to the name and keeps the wizard open', async () => {
     const { store, onCreated } = setup({
       createInstance: async () => { throw new ApiError('instance.name_too_long', { max: '32' }); },

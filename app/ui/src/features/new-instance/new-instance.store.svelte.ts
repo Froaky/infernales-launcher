@@ -32,6 +32,9 @@ export type Step = 1 | 2 | 3;
 
 const LAST_STEP: Step = 3;
 
+/** What `parsedMemory` answers for text that is not a whole number. */
+const NOT_A_NUMBER = Symbol('not-a-number');
+
 function toApiError(failure: unknown): ApiError {
   return failure instanceof ApiError ? failure : new ApiError('app.unknown_error');
 }
@@ -137,15 +140,20 @@ export class NewInstanceStore {
   /** Creates the instance. The core validates; its errors stay next to their fields. */
   async submit(): Promise<void> {
     if (this.isSaving || this.selectedVersion === null) return;
-    this.isSaving = true;
     this.errors = {};
+    const memory = this.parsedMemory();
+    if (memory === NOT_A_NUMBER) {
+      this.errors = { memory: this.notANumberError() };
+      return;
+    }
+    this.isSaving = true;
     try {
       const created = await this.api.createInstance({
         name: this.name,
         version: this.selectedVersion,
         // The screens for choosing a loader come later; until then every instance is vanilla.
         loader: 'vanilla',
-        memory_mb: this.parsedMemory(),
+        memory_mb: memory,
       });
       this.isOpen = false;
       this.onCreated(created);
@@ -159,11 +167,17 @@ export class NewInstanceStore {
     }
   }
 
-  private parsedMemory(): number | null {
+  /** The memory typed, `null` when the field is empty (the recommended one is used), or `NOT_A_NUMBER`. */
+  private parsedMemory(): number | null | typeof NOT_A_NUMBER {
     const text = this.memoryText.trim();
     if (text === '') return null;
-    const megabytes = Number(text);
-    return Number.isFinite(megabytes) ? megabytes : null;
+    return /^\d+$/.test(text) ? Number(text) : NOT_A_NUMBER;
+  }
+
+  /** The core never sees text that is not a number, so this words the error with the same message as a value out of range. */
+  private notANumberError(): ApiError {
+    const params = { min: String(this.limits?.min_memory_mb ?? ''), max: String(this.limits?.max_memory_mb ?? '') };
+    return new ApiError('instance.invalid_memory', params);
   }
 
   private selectFirstIfNone(filter: VersionFilter): void {
