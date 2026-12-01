@@ -54,6 +54,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Todos los mensajes de error de la red, los archivos y el juego dicen ahora qué hacer (reintentar, elegir otra versión, usar «Reparar» o actualizar Infernales), en español y en inglés; una prueba lo exige.
 - Un nombre de jugador con espacios ya no dice «(no )» con un carácter invisible: dice que no puede tener espacios y qué usar en su lugar.
 - La memoria de una instancia nueva que no es un número («mucha», «8 GB», «2,5») ya no se cambia en silencio por la recomendada: el asistente avisa que tiene que estar entre el mínimo y el máximo.
+- Abrir un segundo juego de una versión que ya está abierta (por ejemplo en otra instancia) ya no deja a medio borrar la carpeta de natives del primero ni muestra «revisá el espacio libre»: una carpeta de natives completa se deja como está.
 
 ### Pendiente
 

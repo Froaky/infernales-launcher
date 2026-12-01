@@ -71,6 +71,7 @@ fn unpacks_the_files_of_every_archive_without_the_excluded_entries() {
     assert_eq!(
         natives_files(&dir),
         [
+            format!("{DESTINATION}/{FILE_NAME}"),
             format!("{DESTINATION}/OpenAL64.dll"),
             format!("{DESTINATION}/jinput-raw_64.dll"),
             format!("{DESTINATION}/lwjgl64.dll"),
@@ -92,7 +93,101 @@ fn replaces_what_a_previous_launch_left() {
         .unwrap();
 
     assert!(dir.path().join(DESTINATION).is_dir());
-    assert_eq!(natives_files(&dir), Vec::<String>::new());
+    assert_eq!(natives_files(&dir), [format!("{DESTINATION}/{FILE_NAME}")]);
+}
+
+/// A natives folder as a game leaves it: unpacked, plus a file it loaded or wrote later.
+fn unpacked_with_a_file_of_the_game(dir: &TempDir) -> [NativeArchive; 1] {
+    let archives = [archive(
+        dir,
+        "lwjgl-natives-windows.jar",
+        &zip_of(&[("lwjgl64.dll", b"lwjgl")]),
+    )];
+    ZipNativesExtractor::new(dir.path())
+        .extract(&archives, &path(DESTINATION))
+        .unwrap();
+    std::fs::write(dir.path().join(DESTINATION).join("jna1234.dll"), b"jna").unwrap();
+    archives
+}
+
+#[test]
+fn leaves_a_folder_that_is_already_unpacked_for_the_same_archives() {
+    let dir = TempDir::new();
+    let archives = unpacked_with_a_file_of_the_game(&dir);
+
+    ZipNativesExtractor::new(dir.path())
+        .extract(&archives, &path(DESTINATION))
+        .unwrap();
+
+    // A second game of the same version must not rebuild what the first one has open.
+    assert!(dir.path().join(DESTINATION).join("jna1234.dll").is_file());
+}
+
+/// Windows refuses to delete a file that another process has open without sharing deletion,
+/// which is how the JVM loads a native library.
+#[cfg(windows)]
+#[test]
+fn works_while_a_game_keeps_a_file_of_the_folder_open() {
+    use std::fs::OpenOptions;
+    use std::os::windows::fs::OpenOptionsExt;
+
+    const SHARE_READ_ONLY: u32 = 1;
+    let dir = TempDir::new();
+    let archives = unpacked_with_a_file_of_the_game(&dir);
+    let open_by_the_game = OpenOptions::new()
+        .read(true)
+        .share_mode(SHARE_READ_ONLY)
+        .open(dir.path().join(DESTINATION).join("lwjgl64.dll"))
+        .unwrap();
+
+    let result = ZipNativesExtractor::new(dir.path()).extract(&archives, &path(DESTINATION));
+
+    drop(open_by_the_game);
+    assert_eq!(result, Ok(()));
+    assert!(dir.path().join(DESTINATION).join("lwjgl64.dll").is_file());
+}
+
+#[test]
+fn unpacks_again_when_a_file_is_missing_or_has_another_size() {
+    for damage in [Damage::Delete, Damage::Truncate] {
+        let dir = TempDir::new();
+        let archives = unpacked_with_a_file_of_the_game(&dir);
+        let dll = dir.path().join(DESTINATION).join("lwjgl64.dll");
+        match damage {
+            Damage::Delete => std::fs::remove_file(&dll).unwrap(),
+            Damage::Truncate => std::fs::write(&dll, b"x").unwrap(),
+        }
+
+        ZipNativesExtractor::new(dir.path())
+            .extract(&archives, &path(DESTINATION))
+            .unwrap();
+
+        assert_eq!(std::fs::read(&dll).unwrap(), b"lwjgl");
+    }
+}
+
+enum Damage {
+    Delete,
+    Truncate,
+}
+
+#[test]
+fn unpacks_again_when_the_archives_are_other_ones() {
+    let dir = TempDir::new();
+    unpacked_with_a_file_of_the_game(&dir);
+    let newer = [archive(
+        &dir,
+        "lwjgl-natives-windows-newer.jar",
+        &zip_of(&[("lwjgl64.dll", b"newer")]),
+    )];
+
+    ZipNativesExtractor::new(dir.path())
+        .extract(&newer, &path(DESTINATION))
+        .unwrap();
+
+    let folder = dir.path().join(DESTINATION);
+    assert_eq!(std::fs::read(folder.join("lwjgl64.dll")).unwrap(), b"newer");
+    assert!(!folder.join("jna1234.dll").exists());
 }
 
 #[test]

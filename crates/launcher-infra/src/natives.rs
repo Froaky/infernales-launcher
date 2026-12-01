@@ -5,6 +5,10 @@
 //! are refused too. The files are unpacked into a staging folder next to the destination,
 //! which replaces it only when everything was unpacked, so a failure leaves the previous
 //! natives in place. Sizes are capped, so a hostile archive cannot fill the disk.
+//!
+//! A folder that already holds every file of the same archives is left alone (see
+//! [`crate::natives_manifest`]): a game that is running keeps files of it open, and replacing
+//! the folder under it fails half way.
 
 use std::fs::File;
 use std::io::{self, BufReader, Read};
@@ -16,6 +20,7 @@ use launcher_domain::relative_path::RelativePath;
 use zip::ZipArchive;
 
 use crate::files::resolve;
+use crate::natives_manifest::{FILE_NAME, Manifest};
 
 /// Largest single file accepted: the biggest real native library is a few MB.
 const ENTRY_LIMIT: u64 = 64 * 1024 * 1024;
@@ -51,7 +56,12 @@ impl ZipNativesExtractor {
         }
     }
 
-    fn unpack(&self, archive: &NativeArchive, staging: &Path) -> Result<(), NativesError> {
+    fn unpack(
+        &self,
+        archive: &NativeArchive,
+        staging: &Path,
+        manifest: &mut Manifest,
+    ) -> Result<(), NativesError> {
         let unreadable = || NativesError::Unreadable {
             archive: archive.path.clone(),
         };
@@ -73,7 +83,9 @@ impl ZipNativesExtractor {
             else {
                 continue;
             };
-            total += self.write_entry(&mut entry, &resolve(staging, &path), archive)?;
+            let written = self.write_entry(&mut entry, &resolve(staging, &path), archive)?;
+            manifest.record(&path, written);
+            total += written;
             if total > self.limits.archive {
                 return Err(too_large(archive));
             }
@@ -110,12 +122,20 @@ impl NativesExtractor for ZipNativesExtractor {
         destination: &RelativePath,
     ) -> Result<(), NativesError> {
         let target = resolve(&self.root, destination);
+        let mut manifest = Manifest::new(archives);
+        if manifest.is_intact_in(&target) {
+            return Ok(());
+        }
         let staging = staging_folder(&target);
         remove_folder(&staging)?;
         std::fs::create_dir_all(&staging).map_err(|_| NativesError::Storage)?;
         let unpacked = archives
             .iter()
-            .try_for_each(|archive| self.unpack(archive, &staging));
+            .try_for_each(|archive| self.unpack(archive, &staging, &mut manifest))
+            .and_then(|()| {
+                std::fs::write(staging.join(FILE_NAME), manifest.render())
+                    .map_err(|_| NativesError::Storage)
+            });
         if let Err(error) = unpacked {
             // The staging folder is useless after a failure; the error that matters is the
             // one of the archive.

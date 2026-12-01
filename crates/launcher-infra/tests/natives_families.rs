@@ -38,6 +38,9 @@ fn archive_names(id: &str, system: usize) -> Vec<String> {
     names
 }
 
+/// The record the extractor keeps in the folder to leave it alone the next time.
+const RECORD: &str = ".infernales-natives";
+
 #[test]
 fn versions_up_to_1_18_unpack_classifier_jars_of_this_system() {
     let windows = 0;
@@ -116,6 +119,7 @@ fn the_old_family_is_unpacked_without_meta_inf() {
     let mut unpacked: Vec<String> = std::fs::read_dir(resolve(&root, &destination))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name != RECORD)
         .collect();
     unpacked.sort();
     std::fs::remove_dir_all(&root).unwrap();
@@ -139,7 +143,10 @@ fn the_new_family_only_gets_an_empty_folder() {
         .unwrap();
 
     let folder = resolve(&root, &destination);
-    let entries = std::fs::read_dir(&folder).unwrap().count();
+    let entries: Vec<String> = std::fs::read_dir(&folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
     std::fs::remove_dir_all(&root).unwrap();
-    assert_eq!(entries, 0);
+    assert_eq!(entries, [RECORD]);
 }

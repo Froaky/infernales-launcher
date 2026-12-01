@@ -22,6 +22,7 @@ pub mod modrinth;
 pub mod mods_store;
 pub mod mojang;
 pub mod natives;
+mod natives_manifest;
 pub mod process;
 pub mod recipes;
 pub mod settings_store;
