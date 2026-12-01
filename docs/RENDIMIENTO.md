@@ -22,6 +22,8 @@ Una regresión de más del **5 %** sobre un presupuesto no se acepta sin una dec
 
 **Primera medición del instalador (2026-12-01):** `Infernales_0.1.0_x64-setup.exe` pesa **1,83 MiB** (1.916.708 bytes) con el perfil *release* de la sección 2, `installMode = currentUser` y WebView2 por `downloadBootstrapper` (no se empaqueta ningún runtime). El presupuesto de 8 MB se mantiene: queda un margen grande para las historias que faltan, y bajarlo sería una decisión de producto. Lo que más lo haría crecer es cambiar el modo de WebView2: `embedBootstrapper` suma unos 1,8 MB y `offlineInstaller`, unos 127 MB, así que ese ajuste requiere una decisión registrada. `just size` y `release.yml` lo comprueban en cada compilación.
 
+**Medición después de las pantallas del H5 (2026-12-01, corrida 46662515634 de `release.yml`):** el instalador pesa **1,96 MiB** (2.053.196 bytes) y el ejecutable, **5.222 KiB**. JS + CSS comprimido (todo `dist`, incluida la pantalla de Ajustes, que se carga aparte la primera vez que se abre) pasó de 41,7 a **54,8 KiB**, contra 100 KiB; las fuentes siguen en 80,3 KiB. Con las dos pantallas de ajustes, los diálogos y el simulador fuera del paquete, el margen sigue siendo de casi la mitad.
+
 **Memoria y CPU (2026-12-01, Windows 11, WebView2 158, instalador de la corrida 46640478122 de `release.yml` instalado con `/S`, biblioteca vacía, ventana abierta y en reposo, carpeta de datos temporal):** la métrica del presupuesto es la **memoria privada** (*working set* privado, la columna "Memoria" del Administrador de tareas) sumada entre `infernales-app.exe` y sus procesos `msedgewebview2.exe`. La mide `scripts/measure-memory.ps1` (ver abajo). Resultado, igual en tres corridas:
 
 | Medida | Valor |
