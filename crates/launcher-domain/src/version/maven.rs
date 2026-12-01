@@ -63,6 +63,24 @@ impl MavenCoordinates {
         })
     }
 
+    /// The group, such as `com.mojang`.
+    #[must_use]
+    pub fn group(&self) -> &str {
+        &self.group
+    }
+
+    /// The artifact name, such as `authlib`.
+    #[must_use]
+    pub fn artifact(&self) -> &str {
+        &self.artifact
+    }
+
+    /// The version text, such as `2.1.28`.
+    #[must_use]
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+
     /// The path of the file inside a Maven repository:
     /// `group/as/folders/artifact/version/artifact-version[-classifier].extension`.
     #[must_use]

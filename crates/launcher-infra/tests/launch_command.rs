@@ -23,12 +23,16 @@ use launcher_infra::hash::RustCryptoMd5;
 use support::{FIXTURES, details, systems};
 
 /// Every fixture with what it inherits from, the parent first.
-const CHAINS: [&[&str]; 8] = [
+const CHAINS: [&[&str]; 12] = [
     &["1.7.10"],
+    &["1.8.9"],
     &["1.12.2"],
     &["1.16.5"],
     &["1.18.2"],
+    &["1.19.4"],
     &["1.20.1"],
+    &["1.20.6"],
+    &["1.21.1"],
     &["26.3"],
     &["26.4-pre-2"],
     &["1.20.1", "fabric-loader-0.20.1-1.20.1"],
@@ -260,4 +264,62 @@ async fn the_fabric_profile_launches_its_loader_over_the_game() {
         value_after(&command, "--version"),
         "fabric-loader-0.20.1-1.20.1"
     );
+}
+
+/// The properties that keep "Multiplayer" on for the offline account of 1.16.5 (its authlib
+/// reads the 401 of `/privileges` as "every privilege is off").
+const OFFLINE_SERVICE_PROPERTIES: [&str; 4] = [
+    "-Dminecraft.api.auth.host=https://authserver.mojang.com",
+    "-Dminecraft.api.account.host=https://api.mojang.com",
+    "-Dminecraft.api.session.host=https://sessionserver.mojang.com",
+    "-Dminecraft.api.services.host=http://127.0.0.1:1",
+];
+
+#[tokio::test]
+async fn version_1_16_5_keeps_multiplayer_on_for_the_offline_account_on_every_system() {
+    let version = resolve(&["1.16.5"]).await;
+    for environment in systems() {
+        let command = command(&version, &environment);
+
+        let position = command
+            .arguments
+            .iter()
+            .position(|a| a == OFFLINE_SERVICE_PROPERTIES[0])
+            .unwrap();
+        assert_eq!(
+            command.arguments[position..position + 4],
+            OFFLINE_SERVICE_PROPERTIES,
+            "{environment:?}"
+        );
+        let memory = command.arguments.iter().position(|a| a == "-Xmx2048M");
+        assert!(Some(position) < memory, "before the memory");
+        assert!(
+            position + 4
+                < command
+                    .arguments
+                    .iter()
+                    .position(|a| a == "net.minecraft.client.main.Main")
+                    .unwrap()
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_other_versions_of_the_matrix_get_no_service_property() {
+    for id in [
+        "1.8.9", "1.12.2", "1.18.2", "1.19.4", "1.20.1", "1.20.6", "1.21.1", "26.3",
+    ] {
+        let version = resolve(&[id]).await;
+        for environment in systems() {
+            let command = command(&version, &environment);
+
+            assert!(
+                !command
+                    .arguments
+                    .iter()
+                    .any(|a| a.starts_with("-Dminecraft.api.")),
+                "{id} on {environment:?}"
+            );
+        }
+    }
 }

@@ -11,6 +11,7 @@ mod host_path;
 mod jvm_arguments;
 mod memory_advice;
 mod natives;
+mod offline_services;
 mod settings;
 mod variables;
 

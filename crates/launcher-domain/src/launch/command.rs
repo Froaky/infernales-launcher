@@ -9,6 +9,7 @@ use crate::version::details::ResolvedVersion;
 use crate::version::rules::{Environment, is_allowed};
 
 use super::defaults::{CLASSPATH_PLACEHOLDER, default_jvm_arguments};
+use super::offline_services::offline_service_arguments;
 use super::variables::{Substituted, Variables};
 use super::{
     DisplayMode, GameFolders, LAUNCHER_NAME, LaunchError, LaunchSettings, classpath,
@@ -103,6 +104,9 @@ pub fn build_launch_command(request: &LaunchRequest<'_>) -> Result<LaunchCommand
     let mut command = CommandLine::default();
     for template in jvm_templates(&version.arguments, &environment) {
         command.push(variables.substitute(&template)?);
+    }
+    for property in offline_service_arguments(&version.libraries) {
+        command.push_plain(property);
     }
     for memory in request.settings.memory.jvm_arguments() {
         command.push_plain(memory);

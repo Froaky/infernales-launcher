@@ -27,12 +27,16 @@ macro_rules! fixture {
 }
 
 /// Every captured file.
-pub const FIXTURES: [Fixture; 8] = [
+pub const FIXTURES: [Fixture; 12] = [
     fixture!("1.7.10", "ed5d8789ed29872ea2ef1c348302b0c55e3f3468"),
+    fixture!("1.8.9", "d546f1707a3f2b7d034eece5ea2e311eda875787"),
     fixture!("1.12.2", "832d95b9f40699d4961394dcf6cf549e65f15dc5"),
     fixture!("1.16.5", "fba9f7833e858a1257d810d21a3a9e3c967f9077"),
     fixture!("1.18.2", "1a561f13f2d007d968f01636e726bbb5aabbf01f"),
+    fixture!("1.19.4", "20796a3daaa39e91efa5227d8692dd711e2a5167"),
     fixture!("1.20.1", "b5489b3b37d583dd6d6e6c4b8db4e02784b01efb"),
+    fixture!("1.20.6", "dddcdc4566ff5a4d004f7face9cfdde41e5d26fa"),
+    fixture!("1.21.1", "ff28881989ffb510d0a02b605b0aeff6aebc314b"),
     fixture!("26.3", "daeed026145a189ff7234dcd8ed5b916dc18fa9b"),
     fixture!("26.4-pre-2", "c065b489e743461297dacc2c323dad80036a9d69"),
     fixture!(
