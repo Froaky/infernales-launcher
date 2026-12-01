@@ -103,6 +103,108 @@ impl HardwareProfile {
     }
 }
 
+/// The most graphics adapters a profile keeps.
+pub const MAX_GPU_NAMES: usize = 4;
+/// The longest name accepted for a processor or an adapter, in characters.
+pub const MAX_NAME_LENGTH: usize = 100;
+/// The most logical cores accepted: more than any computer has, but a typing mistake stands out.
+pub const MAX_CPU_THREADS: u16 = 1024;
+/// The range of memory accepted, in megabytes (256 MB to 4 TB).
+pub const MEMORY_RANGE_MB: std::ops::RangeInclusive<u32> = 256..=4_194_304;
+/// The largest side of a screen accepted, in pixels.
+pub const MAX_SCREEN_SIDE: u32 = 32_768;
+
+/// Why a profile typed by the player is not accepted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum InvalidHardware {
+    /// A name has control characters or is longer than [`MAX_NAME_LENGTH`].
+    #[error(
+        "a hardware name is longer than {MAX_NAME_LENGTH} characters or has control characters"
+    )]
+    Name,
+    /// More adapters than [`MAX_GPU_NAMES`].
+    #[error("there are more than {MAX_GPU_NAMES} graphics adapters")]
+    TooManyAdapters,
+    /// The number of cores is zero or above [`MAX_CPU_THREADS`].
+    #[error("the number of cores is out of range")]
+    Cores,
+    /// The memory is outside [`MEMORY_RANGE_MB`].
+    #[error("the memory is out of range")]
+    Memory,
+    /// A side of the screen is zero or above [`MAX_SCREEN_SIDE`].
+    #[error("the screen size is out of range")]
+    Screen,
+}
+
+impl HardwareProfile {
+    /// This profile with its names trimmed and the empty ones dropped, or the reason it is not
+    /// acceptable. Used for what the player types in as a correction.
+    ///
+    /// # Errors
+    /// Returns the first [`InvalidHardware`] found.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use launcher_domain::hardware::{HardwareProfile, InvalidHardware};
+    ///
+    /// let typed = HardwareProfile {
+    ///     gpu_names: vec!["  GeForce GTX 1060 ".to_owned(), String::new()],
+    ///     ..HardwareProfile::default()
+    /// };
+    /// assert_eq!(typed.checked().unwrap().gpu_names, ["GeForce GTX 1060"]);
+    ///
+    /// let zero = HardwareProfile { cpu_threads: Some(0), ..HardwareProfile::default() };
+    /// assert_eq!(zero.checked(), Err(InvalidHardware::Cores));
+    /// ```
+    pub fn checked(self) -> Result<Self, InvalidHardware> {
+        let cpu_name = self
+            .cpu_name
+            .map(|name| clean_name(&name))
+            .transpose()?
+            .flatten();
+        let mut gpu_names = Vec::new();
+        for name in &self.gpu_names {
+            gpu_names.extend(clean_name(name)?);
+        }
+        if gpu_names.len() > MAX_GPU_NAMES {
+            return Err(InvalidHardware::TooManyAdapters);
+        }
+        if self
+            .cpu_threads
+            .is_some_and(|count| count == 0 || count > MAX_CPU_THREADS)
+        {
+            return Err(InvalidHardware::Cores);
+        }
+        if self
+            .memory_mb
+            .is_some_and(|megabytes| !MEMORY_RANGE_MB.contains(&megabytes))
+        {
+            return Err(InvalidHardware::Memory);
+        }
+        if self.screen.is_some_and(|screen| {
+            !(1..=MAX_SCREEN_SIDE).contains(&screen.width)
+                || !(1..=MAX_SCREEN_SIDE).contains(&screen.height)
+        }) {
+            return Err(InvalidHardware::Screen);
+        }
+        Ok(Self {
+            cpu_name,
+            gpu_names,
+            ..self
+        })
+    }
+}
+
+/// The trimmed name, or `None` when nothing is left of it.
+fn clean_name(name: &str) -> Result<Option<String>, InvalidHardware> {
+    let name = name.trim();
+    if name.chars().any(char::is_control) || name.chars().count() > MAX_NAME_LENGTH {
+        return Err(InvalidHardware::Name);
+    }
+    Ok((!name.is_empty()).then(|| name.to_owned()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -164,5 +266,47 @@ mod tests {
             None
         );
         assert_eq!(HardwareProfile::default().gpu_class(), None);
+    }
+
+    #[test]
+    fn a_typed_profile_is_checked_before_it_is_kept() {
+        let with = |change: fn(&mut HardwareProfile)| {
+            let mut profile = HardwareProfile::default();
+            change(&mut profile);
+            profile.checked()
+        };
+
+        assert_eq!(
+            with(|p| p.cpu_name = Some(
+                "a
+b"
+                .to_owned()
+            )),
+            Err(InvalidHardware::Name)
+        );
+        assert_eq!(
+            with(|p| p.gpu_names = vec!["x".repeat(MAX_NAME_LENGTH + 1)]),
+            Err(InvalidHardware::Name)
+        );
+        assert_eq!(
+            with(|p| p.gpu_names = vec!["a".to_owned(); MAX_GPU_NAMES + 1]),
+            Err(InvalidHardware::TooManyAdapters)
+        );
+        assert_eq!(
+            with(|p| p.cpu_threads = Some(0)),
+            Err(InvalidHardware::Cores)
+        );
+        assert_eq!(
+            with(|p| p.memory_mb = Some(1)),
+            Err(InvalidHardware::Memory)
+        );
+        assert_eq!(
+            with(|p| p.screen = Some(Screen {
+                width: 0,
+                height: 1080
+            })),
+            Err(InvalidHardware::Screen)
+        );
+        assert_eq!(with(|_| {}), Ok(HardwareProfile::default()));
     }
 }

@@ -17,6 +17,7 @@ mod play_instance;
 mod resolve_loader;
 mod resolve_version;
 mod start_game;
+mod tuning;
 mod version_instance;
 
 pub use account::{GetAccount, SelectAccount};
@@ -44,6 +45,10 @@ pub use play_instance::{GamePreparation, Host, PlayError, PlayInstance, PlayPort
 pub use resolve_loader::{LoaderOption, ResolveLoader, ResolveLoaderError};
 pub use resolve_version::{MAX_INHERITANCE_DEPTH, ResolveError, ResolveVersion};
 pub use start_game::{RunningGame, start_game};
+pub use tuning::{
+    ApplyTuning, CorrectHardware, CorrectHardwareError, DetectHardware, HardwareReport,
+    RecommendTuning, TuningApplied, TuningError, TuningPorts, TuningReport, UndoTuning,
+};
 pub use version_instance::{
     VersionInstance, VersionInstanceError, VersionInstancePorts, implicit_name,
 };
