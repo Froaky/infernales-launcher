@@ -16,12 +16,14 @@
     onnew: () => void;
     /** The play controls of an instance, drawn by the play feature. */
     playPanel: Snippet<[InstanceDto]>;
+    /** The actions and settings of an instance, drawn by their own features. */
+    manage: Snippet<[InstanceDto]>;
     ondelete: (entry: InstanceEntryDto) => void;
     /** Why an instance cannot be deleted right now, or `null`. */
     deleteBlockedReason: (id: string) => string | null;
   }
 
-  let { store, onnew, playPanel, ondelete, deleteBlockedReason }: Props = $props();
+  let { store, onnew, playPanel, manage, ondelete, deleteBlockedReason }: Props = $props();
 
   onMount(() => store.load());
 
@@ -53,8 +55,9 @@
   {#if selected?.status === 'ok'}
     {@const instance = selected.instance}
     {#snippet instancePlayPanel()}{@render playPanel(instance)}{/snippet}
+    {#snippet instanceManage()}{@render manage(instance)}{/snippet}
     <InstanceDetail
-      {instance} playPanel={instancePlayPanel} deleteBlockedReason={deleteBlockedReason(instance.id)}
+      {instance} playPanel={instancePlayPanel} manage={instanceManage} deleteBlockedReason={deleteBlockedReason(instance.id)}
       ondelete={() => ondelete(selected)}
     />
   {:else if selected?.status === 'broken'}

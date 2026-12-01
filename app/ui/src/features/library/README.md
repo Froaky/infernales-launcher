@@ -6,6 +6,6 @@ La biblioteca: la grilla de pósters de instancias y el panel de detalle.
 - `selection.ts`: reglas puras de la selección y el color estable de cada póster (derivado del id).
 - `components/`: `LibraryView` (arma la pantalla), `PosterGrid`, `Poster`, `InstanceDetail`, `BrokenDetail`, `EmptyLibrary`.
 
-El panel de detalle no sabe jugar ni borrar: recibe los controles de jugar como un fragmento (`playPanel`) y avisa con `ondelete` cuando se pide borrar. Una instancia dañada (`status: "broken"`) solo ofrece borrarla.
+El panel de detalle no sabe jugar, administrar ni borrar: recibe los controles de jugar (`playPanel`) y las acciones y ajustes de la instancia (`manage`) como fragmentos, y avisa con `ondelete` cuando se pide borrar. Una instancia dañada (`status: "broken"`) solo ofrece borrarla.
 
 Qué NO es: no crea instancias (`new-instance`), no juega (`play`) ni borra (`delete-instance`).

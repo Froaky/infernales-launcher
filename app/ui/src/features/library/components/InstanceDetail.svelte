@@ -10,12 +10,14 @@
     instance: InstanceDto;
     /** The play controls, drawn by the play feature. */
     playPanel: Snippet;
+    /** The actions and settings of the instance, drawn by their own features. */
+    manage: Snippet;
     /** Why this instance cannot be deleted right now, or `null` when it can. */
     deleteBlockedReason: string | null;
     ondelete: () => void;
   }
 
-  let { instance, playPanel, deleteBlockedReason, ondelete }: Props = $props();
+  let { instance, playPanel, manage, deleteBlockedReason, ondelete }: Props = $props();
 
   const nowSeconds = Math.floor(Date.now() / 1000);
   const lastPlayed = $derived(
@@ -42,6 +44,7 @@
       <div class="stat"><dd>{lastPlayed}</dd><dt>{t('library.last_played')}</dt></div>
       <div class="stat"><dd>{created}</dd><dt>{t('library.created')}</dt></div>
     </dl>
+    {@render manage()}
     <div class="danger">
       <button
         type="button" class="btn btn--danger" disabled={deleteBlockedReason !== null}
