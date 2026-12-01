@@ -13,6 +13,10 @@ describe('errorField', () => {
     expect(errorField('instance.invalid_memory')).toBe('memory');
   });
 
+  it('puts the error of memory above what the computer has next to the memory', () => {
+    expect(errorField('instance.memory_above_computer')).toBe('memory');
+  });
+
   it('puts version errors next to the version list', () => {
     expect(errorField('version.invalid_id')).toBe('version');
   });
