@@ -2,6 +2,7 @@
 
 mod account;
 mod change_instance;
+mod duplicate_instance;
 mod file_installer;
 mod install_runtime;
 mod install_version;
@@ -17,6 +18,7 @@ mod version_instance;
 
 pub use account::{GetAccount, SelectAccount};
 pub use change_instance::{ChangeInstanceError, RenameInstance, UpdateInstanceSettings};
+pub use duplicate_instance::{DuplicateInstance, DuplicateInstanceError, DuplicatePorts};
 pub use file_installer::{DEFAULT_CONCURRENCY, InstallReport, InstallationPlan, Verification};
 pub use install_runtime::{InstallRuntime, RuntimeInstallError, RuntimeTarget};
 pub use install_version::{InstallError, InstallTarget, InstallVersion};
