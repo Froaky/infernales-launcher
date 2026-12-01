@@ -16,6 +16,7 @@ node scripts/matrix-mods.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.
 ```
 
 - `--versions 1.8.9,1.20.1,latest` elige las versiones (`latest` es la última estable); `--port` fija el puerto de depuración (por defecto uno libre); `--screenshots <carpeta>` guarda una captura de la ventana de cada juego (solo de esa ventana, con `PrintWindow`); `--json <archivo>` guarda los resultados; `--help` lista el resto.
+- `--multiplayer` agrega la parte de multijugador (ver abajo).
 - `--cases path,cancel,repair,memory,names,close-window,two-legacy,two-modern` elige los casos difíciles.
 - Cada corrida usa una **carpeta de datos nueva** (`INFERNALES_DATA_DIR`) y la borra al terminar: nunca toca `%APPDATA%\Infernales`. Solo termina procesos `java.exe` que viven dentro de esa carpeta.
 - Hacen falta unos 3 GB libres para la matriz completa y Node 22 o más nuevo. Una versión a la vez; el código de salida es 0 solo si todas pasan.
@@ -55,6 +56,35 @@ Todas se cerraron con «Cerrar el juego» (mensaje «Cerraste el juego», sin `j
 | 26.3 | 589 MB | 488 MB | 17 % |
 
 Las nueve juntas ocupan **2,4 GB** (librerías 349 MB, recursos 1,3 GB, clientes 255 MB, cinco runtimes de Java 517 MB), contra unos 5,5 GB si cada una viviera sola con su Java. El runtime de Java se baja una sola vez por componente.
+
+## Multijugador con la cuenta sin conexión (2026-12-01)
+
+La razón de ser de Infernales es jugar sin cuenta premium, así que «Multiplayer» tiene que estar habilitado y poder conectarse a servidores en modo sin verificación. `--multiplayer` agrega a cada versión de la matriz:
+
+1. **Abrir «Multiplayer» > «Direct Connection» y unirse a `localhost`**, donde no escucha nada: lo esperado es «Failed to connect to the server» con la conexión rechazada y, en el log, `Couldn't connect to server`. Es la prueba que cuenta: si el juego intentó conectarse, el botón estaba habilitado (uno apagado ignora el clic y no se abre ninguna pantalla). Los clics van como mensajes de ventana al juego, sin usar el cursor ni el teclado de la persona. La carpeta temporal lleva un `options.txt` con `lastServer:localhost` (la dirección ya escrita: teclear en la ventana no es fiable entre las bibliotecas de entrada de la matriz), `onboardAccessibility:false` (sin la pantalla de bienvenida de 1.19.4 en adelante) y `skipMultiplayerWarning:true` (sin el aviso de multijugador de las versiones nuevas).
+2. **Mirar el color del botón** del menú principal frente al de «Singleplayer» (un botón apagado se dibuja mucho más oscuro). Solo sirve con la pantalla a la vista: con la sesión bloqueada Windows dibuja todas las ventanas en blanco o negro, y entonces la lectura se descarta (nunca cuenta como «habilitado»). La ventana se trae al frente antes de mirarla (`PrintWindow` solo ve bien una ventana que no está tapada).
+
+No se conecta a ningún servidor ajeno ni se acepta ningún término. `--reuse-downloads <carpeta>` copia el `shared/` de una corrida anterior para no bajar todo otra vez (solo para repetir comprobaciones: los tiempos de instalación dejan de servir).
+
+Resultado con la app de producción de esta rama (`tauri build --no-bundle`), carpeta de datos nueva, cuenta `Matriz_Prueba`, Windows 11:
+
+| Versión | `authlib` | Antes del arreglo | Después del arreglo |
+|---|---|---|---|
+| 1.8.9 | 1.5.21 | habilitado | habilitado, `localhost` rechazado |
+| 1.12.2 | 1.5.25 | habilitado | habilitado, `localhost` rechazado |
+| **1.16.5** | **2.1.28** | **EN GRIS** (también «Minecraft Realms») | **habilitado, `localhost` rechazado** |
+| 1.18.2 | 3.3.39 | habilitado | habilitado, `localhost` rechazado |
+| 1.19.4 | 3.18.38 | habilitado | habilitado, `localhost` rechazado |
+| 1.20.1 | 4.0.43 | habilitado | habilitado, `localhost` rechazado |
+| 1.20.6 | 6.0.54 | habilitado | habilitado, `localhost` rechazado |
+| 1.21.1 | 6.0.54 | habilitado | habilitado, `localhost` rechazado |
+| 26.3 | 10.0.77 | habilitado | habilitado, `localhost` rechazado |
+
+«Antes» se midió con el mismo comando sin las propiedades nuevas, mirando una captura de cada ventana (1.16.5: botón de brillo 43,6 contra 110,8 de «Singleplayer»; las demás, iguales). «Después» son dos corridas completas de la matriz: la segunda dio 9 de 9; en la primera 1.12.2 falló en «Cerrar el juego» (el botón del launcher no estaba habilitado), sin relación con el multijugador, y no se repitió. Contraste: con 1.16.5 sin las propiedades, el mismo recorrido de clics no produce ningún intento de conexión.
+
+**Causa** (completa en la decisión [0021](decisiones/0021-multijugador-de-la-cuenta-sin-conexion-en-1-16.md)): en 1.16.5 el botón depende de `Minecraft.s()` = `serversAllowed()` del servicio social de `authlib 2.1.28`, que pide `GET api.minecraftservices.com/privileges`. Con el token `0` el servicio contesta **401 con el cuerpo `{"path":"/privileges"}`**, sin campo `error`, y esa `authlib` lo toma por una respuesta válida con todos los privilegios apagados. Las otras versiones tratan el 401 como fallo y caen al modo sin conexión (el log de 1.19.4 muestra `status=401 … /player/attributes`). El arreglo apunta el servicio de permisos de esa `authlib` a un puerto cerrado de la propia máquina; el juego deja de mandar el token `0` a Mojang y el launcher no hace ninguna conexión nueva.
+
+La lista de servidores de las versiones nuevas (revisada en 1.21.1) no avisa nada por la cuenta sin conexión.
 
 ## Primer uso
 
@@ -115,14 +145,16 @@ Corridos con la app instalada y repetidos con un binario de producción compilad
 | Una memoria que no es un número («mucha», «8 GB», «2,5») se cambiaba en silencio por la recomendada. | `fix(ui)`: el asistente la rechaza con el rango. |
 | El error de memoria mayor a la del equipo salía suelto en el asistente. | `fix(ui)`: sale junto al campo de memoria. |
 | Muchos mensajes de error no decían qué hacer. | `fix(ui)`: todos los de red, archivos y juego lo dicen, en los dos idiomas. |
+| En 1.16.5 con la cuenta sin conexión «Multiplayer» y «Minecraft Realms» salían en gris. | `fix(domain)`: propiedades de JVM que apuntan el servicio de permisos de esa `authlib` a un puerto cerrado (decisión 0021). Prueba: comando de las nueve versiones de la matriz sobre sus JSON reales. |
+| El error de una memoria por debajo del mínimo decía «entre 512 y 65536 MB» aunque el equipo permitiera menos. | `fix(app)`: dice el tope real del equipo. Prueba en `error_tests.rs` y en `memory_advice.rs`. |
 
 ## Observaciones sin arreglar
 
 - «Cerrar el juego» desde el launcher termina el proceso y Windows informa **código 1** (límite conocido, `ARQUITECTURA.md` 14).
-- En 1.16.5 con la cuenta sin conexión el botón «Multiplayer» sale en gris (no en 1.8.9, 1.12.2 ni 1.18.2). No se encontró la causa: el log solo trae el aviso esperado de Realms. Conviene investigarlo antes de prometer «servidores sin verificación».
-- El error de una memoria por debajo del mínimo dice «entre 512 y 65536 MB» (el tope absoluto) aunque el equipo permita menos; el texto de ayuda de arriba sí muestra el rango real.
+- Con la sesión de Windows bloqueada las capturas de `--screenshots` salen en blanco o en negro (el juego sigue funcionando y los clics llegan): hay que correr los scripts con la pantalla desbloqueada para ver las imágenes.
+- Una vez, en la primera corrida de la matriz con `--multiplayer`, 1.12.2 falló en «Cerrar el juego» (el botón del launcher no estaba habilitado); no se repitió en la segunda corrida ni se pudo explicar.
 - Solo se cierra con `SC_CLOSE` (el botón X): un `WM_CLOSE` crudo deja colgados los juegos con LWJGL 2 (1.8 a 1.12). Es una particularidad del juego, no del launcher.
 
 ## Lo que no se verificó
 
-Linux y macOS; Windows sobre ARM; cuentas Microsoft (no existen todavía); entrar a un mundo o a un servidor; versiones antiguas (beta/alfa), snapshots y la 1.7.x en esta corrida; la instalación sin conexión; discos casi llenos.
+Linux y macOS; Windows sobre ARM; cuentas Microsoft (no existen todavía); entrar a un mundo o a un servidor de verdad (solo se llegó al rechazo de `localhost`) y el chat con la cuenta sin conexión; versiones antiguas (beta/alfa), snapshots y la 1.7.x en esta corrida; la instalación sin conexión; discos casi llenos.

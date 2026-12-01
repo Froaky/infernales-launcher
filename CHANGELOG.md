@@ -53,6 +53,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - `infernales-cli play --loader fabric` juega la instancia `<versión>-fabric` (la crea la primera vez); `version`, `install` y `play` entienden el id de un perfil de Fabric, y Ctrl+C cancela una instalación en curso.
 - La app de escritorio acepta el cargador al crear una instancia (`create_instance` con `loader`) y muestra el de cada una (`loader` y `loader_version`); la interfaz todavía crea solo instancias sin mods.
 
+### Corregido
+
+- **1.16.5 con la cuenta sin conexión: «Multiplayer» y «Minecraft Realms» salían en gris.** El juego le pregunta a un servicio de Mojang qué puede hacer la cuenta, y la `authlib` de esa versión toma la respuesta de error (401) como «nada está permitido». Ahora, para las versiones con esa `authlib`, el juego recibe cuatro propiedades que apuntan ese servicio a un puerto cerrado de la propia máquina: cae al camino «sin conexión» y el botón queda habilitado. El launcher no hace ninguna conexión nueva y el juego deja de mandar el token `0` a Mojang. Decisión 0021. Las demás versiones de la matriz (1.8.9, 1.12.2, 1.18.2, 1.19.4, 1.20.1, 1.20.6, 1.21.1 y 26.3) ya tenían el botón habilitado.
+- El error de memoria por debajo del mínimo decía «entre 512 y 65536 MB» aunque el equipo permitiera menos: ahora muestra el tope real del equipo.
+- `scripts/matrix-versions.mjs --multiplayer` comprueba el botón «Multiplayer» y el intento de conectarse a `localhost` en cada versión (ver `docs/PRUEBAS-MANUALES.md`).
+
 ### Cambiado
 
 - **Primer uso en dos clics** (decisión 0020): «Nueva instancia» es una sola pantalla en lugar de tres pasos, con todo ya elegido (la primera versión estable, «Mi mundo», la memoria recomendada dentro de «Avanzado»). Al abrir Infernales por primera vez alcanza con «Crear instancia», escribir tu nombre de jugador y «Crear y jugar»: antes eran 6 clics. Los errores del nombre de jugador y de la memoria salen en esa misma pantalla.
