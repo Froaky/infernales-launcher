@@ -79,6 +79,8 @@ jobs:
         run: node --test "scripts/**/*.test.mjs"
       - name: Layer check
         run: node scripts/check-layers.mjs
+      - name: Release metadata check
+        run: node scripts/check-release-metadata.mjs
       - name: Translation check
         run: node scripts/check-i18n.mjs
       - name: Licenses, bans and sources

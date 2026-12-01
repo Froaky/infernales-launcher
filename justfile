@@ -15,7 +15,7 @@ test:
     node --test "scripts/**/*.test.mjs"
 
 # The "done" criterion of AGENTS.md section 13: everything must pass.
-check: check-format check-lint test check-layers check-i18n check-deny check-unused size
+check: check-format check-lint test check-layers check-i18n check-release-metadata check-deny check-unused size
 
 # Format the Rust code.
 fmt:
@@ -40,6 +40,10 @@ check-layers:
 
 check-i18n:
     node scripts/check-i18n.mjs
+
+# Release name and version must agree everywhere; pass a tag (`just check-release-metadata v0.1.0`) to compare it too.
+check-release-metadata tag="":
+    node scripts/check-release-metadata.mjs {{tag}}
 
 # Reject signatures of automated tools in a commit message file (AGENTS.md section 11).
 check-commit-message file:
