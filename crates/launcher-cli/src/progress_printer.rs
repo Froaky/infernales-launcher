@@ -38,6 +38,8 @@ fn stage_line(stage: Stage) -> &'static str {
         Stage::DownloadingJava => "stage        downloading Java",
         Stage::ExtractingNatives => "stage        extracting natives",
         Stage::Starting => "stage        starting the game",
+        Stage::ResolvingMods => "stage        looking up the mods and what they need",
+        Stage::DownloadingMods => "stage        downloading and verifying the mods",
     }
 }
 

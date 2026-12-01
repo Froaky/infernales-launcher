@@ -24,6 +24,8 @@ pub enum Command {
     Install(InstallCommand),
     /// Install what is missing and start the game.
     Play(PlayCommand),
+    /// Search, install, update, list and remove the mods of an instance.
+    Mods(crate::mods_args::ModsCommand),
 }
 
 /// What `play` should do.
@@ -114,6 +116,7 @@ where
         Some("version") => parse_show_version(args),
         Some("install") => parse_install(args),
         Some("play") => parse_play(args),
+        Some("mods") => crate::mods_args::parse(args).map(Command::Mods),
         Some(other) => Err(UsageError(format!("unknown command `{other}`"))),
     }
 }

@@ -5,6 +5,9 @@
 
 mod args;
 mod install;
+mod mods;
+mod mods_args;
+mod mods_print;
 mod play;
 mod progress_printer;
 mod version_sources;
@@ -50,6 +53,21 @@ COMMANDS:
                             build of Fabric Loader for that version
         --print-command     Install, then show the command instead of starting the game
         --dry-run           Only show what would be downloaded and the command
+    mods <SUBCOMMAND>   Mods of an instance (Fabric), from Modrinth. Every subcommand but
+                        `recipes` takes --instance <id or name> and --dir <PATH>
+        search <TEXT> [--sort relevance|downloads|follows|newest|updated]
+                          [--limit N] [--offset N]
+                            Find mods that work with the instance
+        plan <PROJECT>... | --recipe <ID>
+                            Show what would be installed, with dependencies and why
+        install <PROJECT>... | --recipe <ID> [--dry-run]
+                            Show the plan, then install it verified (Ctrl+C cancels)
+        update [<PROJECT>...] [--dry-run]
+                            Install the newest compatible versions
+        list                The mods Infernales installed, and the jars put there by hand
+        remove <PROJECT>... [--orphans]
+                            Remove mods; refused while others still need them
+        recipes             List the recipes and their mods
     help                Show this message
     --version           Show the version of this program
 ";
@@ -69,6 +87,7 @@ async fn main() -> ExitCode {
         Ok(Command::ShowVersion { id }) => show_version(&id).await,
         Ok(Command::Install(command)) => install::run(&command).await,
         Ok(Command::Play(command)) => play::run(&command).await,
+        Ok(Command::Mods(command)) => mods::run(&command).await,
         Err(error) => {
             eprintln!("error: {}\n\n{HELP}", error.0);
             ExitCode::from(2)
