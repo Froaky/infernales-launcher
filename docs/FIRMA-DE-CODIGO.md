@@ -20,7 +20,7 @@ Fuente: <https://signpath.org/terms>, leída el 2026-12-01. La página de condic
 | Sin código propietario (las bibliotecas del sistema sí valen). | Cumple. WebView2 y el runtime de Java los baja el usuario de Microsoft y de Mojang; no se redistribuyen. |
 | Sin malware ni programas potencialmente no deseados; sin herramientas de hacking. | Cumple. Sin telemetría, sin publicidad, lista cerrada de dominios. |
 | Proyecto mantenido. | Cumple: commits activos, CI en verde. |
-| **Ya publicado en la forma que se va a firmar.** | **Falta:** publicar el 0.1 sin firmar como prerelease (el flujo ya existe: `release.yml`; lo publica Mateo). |
+| **Ya publicado en la forma que se va a firmar.** | **Falta:** publicar el 0.5 sin firmar como prerelease (el flujo ya existe: `release.yml`; lo publica Mateo). |
 | Funcionalidad descrita en la página de descarga. | Falta: la página de descarga (sitio y README de la release). |
 | Compilación automática y verificable desde el código del repositorio. | Cumple: `release.yml` compila en un ejecutor de GitHub desde la etiqueta, y el trabajo de firma (apagado hasta la aprobación) solo recibe el instalador que salió de esa misma corrida. |
 | Cada release necesita **aprobación manual** para firmarse. | Se configura en SignPath: Mateo aprueba cada pedido. |
@@ -87,9 +87,9 @@ Los marcados con 👤 los hace Mateo; no se pueden delegar.
 
 1. 👤 Activar la autenticación en dos pasos en GitHub (cuenta `Froaky`) y comprobar que el repositorio la exige para colaboradores.
 2. ✅ Hecho: `release.yml`, instalador NSIS, SHA256, SBOM, atestación y `docs/VERIFICAR-RELEASE.md`, todo sin firma. El trabajo de firma ya está escrito pero apagado (`SIGNPATH_ENABLED`); sus puntos sin confirmar están marcados en el propio archivo.
-3. 👤 Revisar y publicar el **0.1 como prerelease sin firmar** (lo pide la condición "ya publicado").
-4. Escribir la página de descarga con la funcionalidad descrita y la política de privacidad (sección 5). La política de firma (sección 4) se publica recién con la aprobación; si SignPath pide verla al aplicar, se publica con la frase "Code signing is pending approval by SignPath Foundation" en lugar de la atribución, que sería falsa antes de tiempo.
-5. 👤 Aplicar en <https://signpath.org/apply> con el enlace del repositorio y de la release 0.1. Aceptar los términos y crear la cuenta de SignPath con autenticación en dos pasos.
+3. 👤 Revisar y publicar el **0.5 como prerelease sin firmar** (lo pide la condición "ya publicado"). Los pasos exactos están en [`PUBLICAR-RELEASE.md`](PUBLICAR-RELEASE.md).
+4. ✅ Escrita (en `site/`, todavía sin alojar: decisión del dueño): la página de descarga con la funcionalidad descrita, la política de privacidad (sección 5, en `/privacidad/` y `/en/privacy/`) y una sección "Code signing policy" que solo dice que la firma está pendiente. La política de firma (sección 4) se publica recién con la aprobación; si SignPath pide verla al aplicar, se publica con la frase "Code signing is pending approval by SignPath Foundation" en lugar de la atribución, que sería falsa antes de tiempo.
+5. 👤 Aplicar en <https://signpath.org/apply> con el enlace del repositorio y de la release 0.5 (y de la web, cuando esté alojada). Aceptar los términos y crear la cuenta de SignPath con autenticación en dos pasos.
 6. Con la aprobación: configurar en SignPath el proyecto, la política de firma con aprobación manual y la configuración del artefacto (instalador `.exe`); cargar en GitHub el secreto `SIGNPATH_API_TOKEN` y las variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG` (y `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`); confirmar los puntos marcados en el trabajo `sign` de `release.yml` y activar `SIGNPATH_ENABLED = true`.
 7. Publicar la política de firma completa (sección 4), probar con una release candidata y verificar la firma en Windows (propiedades del archivo, pestaña *Firmas digitales*).
 

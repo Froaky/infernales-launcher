@@ -68,5 +68,5 @@ No la saltes. Abrí una **decisión registrada** (`docs/decisiones/0000-plantill
 ## Versiones y lanzamientos
 
 - Versionado semántico (`MAJOR.MINOR.PATCH`).
-- Las versiones se publican **solo desde GitHub Actions**, con SHA256, SBOM y firma (ver `docs/VERIFICAR-RELEASE.md`).
+- Las versiones se publican **solo desde GitHub Actions**, con SHA256, SBOM y firma (ver `docs/VERIFICAR-RELEASE.md`); cómo se corta una y qué le toca a una persona está en `docs/PUBLICAR-RELEASE.md`.
 - El `CHANGELOG.md` sigue el formato *Keep a Changelog*.
