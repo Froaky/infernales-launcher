@@ -2,13 +2,13 @@ use std::collections::BTreeSet;
 
 use launcher_app::activity::{Busy, UnknownOperation};
 use launcher_app::ports::{
-    AccountStoreError, AssetIndexError, DownloadError, FolderOpenError, InstanceStoreError,
-    LoaderError, NativesError, ProcessError, RuntimeSourceError, SettingsStoreError, StorageError,
-    VersionSourceError,
+    AccountStoreError, AssetIndexError, DownloadError, FolderOpenError, IconError,
+    InstanceStoreError, LoaderError, ModSourceError, ModsStoreError, NativesError, ProcessError,
+    RuntimeSourceError, SettingsStoreError, StorageError, VersionSourceError,
 };
 use launcher_app::usecases::{
     ChangeInstanceError, ConfirmationRequired, DeleteInstanceError, DuplicateInstanceError,
-    InstallError, LaunchGameError, OpenInstanceFolderError, PlayError, ResolveError,
+    InstallError, LaunchGameError, ModsError, OpenInstanceFolderError, PlayError, ResolveError,
     ResolveLoaderError, RuntimeInstallError,
 };
 use launcher_domain::account::PlayerNameError;
@@ -18,6 +18,7 @@ use launcher_domain::launch::{
     JvmArgumentsError, LaunchError, MemoryAdviceError, MemoryError, ResolutionError,
 };
 use launcher_domain::loader::{ChooseLoaderError, LoaderVersion};
+use launcher_domain::mods::{InvalidModId, ProjectId, SkipReason, SkippedMod};
 use launcher_domain::relative_path::RelativePath;
 use launcher_domain::version::{VersionId, VersionIdError};
 
@@ -380,6 +381,167 @@ fn every_settings_error() -> Vec<(UiError, &'static str)> {
     ]
 }
 
+/// The errors of mods, one sample of each code.
+// A table, read row by row, like the one above.
+#[allow(clippy::too_many_lines)]
+fn every_mods_error() -> Vec<(UiError, &'static str)> {
+    let skipped = |reason| ModsError::NothingToInstall {
+        skipped: vec![SkippedMod {
+            project: ProjectId::parse("sodium").unwrap(),
+            title: Some("Sodium".to_owned()),
+            reason,
+        }],
+    };
+    vec![
+        (InvalidModId.into(), "mods.invalid_id"),
+        (ModSourceError::NotFound.into(), "mods.not_found"),
+        (
+            ModSourceError::Unreachable.into(),
+            "mods.source_unreachable",
+        ),
+        (
+            ModSourceError::RateLimited { retry_after: None }.into(),
+            "mods.source_busy",
+        ),
+        (
+            ModSourceError::InvalidData.into(),
+            "mods.source_invalid_data",
+        ),
+        (
+            ModSourceError::HostNotAllowed {
+                host: "evil.net".to_owned(),
+            }
+            .into(),
+            "network.host_not_allowed",
+        ),
+        (ModsStoreError::Corrupt.into(), "mods.list_corrupt"),
+        (
+            ModsStoreError::UnsupportedSchema { version: 9 }.into(),
+            "mods.list_unsupported_schema",
+        ),
+        (ModsStoreError::Storage.into(), "storage.failed"),
+        (
+            ModsError::Instance(InstanceStoreError::NotFound).into(),
+            "instance.not_found",
+        ),
+        (ModsError::NoLoader.into(), "mods.instance_without_loader"),
+        (
+            ModsError::Busy(Busy::OperationRunning).into(),
+            "operation.already_running",
+        ),
+        (
+            ModsError::Busy(Busy::GameRunning).into(),
+            "game.already_running",
+        ),
+        (ModsError::Files(StorageError).into(), "storage.failed"),
+        (
+            ModsError::Download {
+                path: path("instances/0000000000000001/mods-staging/0-a.jar"),
+                error: DownloadError::HashMismatch,
+            }
+            .into(),
+            "download.hash_mismatch",
+        ),
+        (
+            ModsError::UnknownRecipe("x".to_owned()).into(),
+            "mods.unknown_recipe",
+        ),
+        (
+            ModsError::NothingToInstall {
+                skipped: Vec::new(),
+            }
+            .into(),
+            "mods.nothing_to_install",
+        ),
+        (skipped(SkipReason::NotFound).into(), "mods.not_found"),
+        (
+            skipped(SkipReason::NoCompatibleVersion).into(),
+            "mods.no_compatible_version",
+        ),
+        (
+            skipped(SkipReason::MissingDependency {
+                dependency: "Fabric API".to_owned(),
+            })
+            .into(),
+            "mods.missing_dependency",
+        ),
+        (
+            skipped(SkipReason::Conflict {
+                with: "OptiFine".to_owned(),
+            })
+            .into(),
+            "mods.conflict",
+        ),
+        (skipped(SkipReason::TooLarge).into(), "mods.too_large"),
+        (
+            skipped(SkipReason::LimitExceeded).into(),
+            "mods.limit_exceeded",
+        ),
+        (
+            ModsError::RemovalBlocked(Vec::new()).into(),
+            "mods.removal_blocked",
+        ),
+        (ModsError::NothingToRemove.into(), "mods.nothing_to_remove"),
+        (
+            ModsError::TooManyRequested { max: 16 }.into(),
+            "mods.too_many_requested",
+        ),
+        (
+            ModsError::Icon(IconError::NotAnImage).into(),
+            "mods.icon_unavailable",
+        ),
+        (ModsError::NoIcon.into(), "mods.no_icon"),
+        (ModsError::Cancelled.into(), "operation.cancelled"),
+        (
+            ModsError::UnknownProject(ProjectId::parse("nothing").unwrap()).into(),
+            "mods.unknown_project",
+        ),
+    ]
+}
+
+#[test]
+fn maps_every_mods_error_to_its_code() {
+    for (error, code) in every_mods_error() {
+        assert_eq!(error.code, code, "{error:?}");
+    }
+}
+
+#[test]
+fn tells_which_mod_and_why_when_nothing_can_be_installed() {
+    let conflict = UiError::from(ModsError::NothingToInstall {
+        skipped: vec![SkippedMod {
+            project: ProjectId::parse("sodium").unwrap(),
+            title: Some("Sodium".to_owned()),
+            reason: SkipReason::Conflict {
+                with: "OptiFine".to_owned(),
+            },
+        }],
+    });
+
+    assert_eq!(
+        conflict.params.get("mod").map(String::as_str),
+        Some("Sodium")
+    );
+    assert_eq!(
+        conflict.params.get("with").map(String::as_str),
+        Some("OptiFine")
+    );
+}
+
+#[test]
+fn a_download_of_a_mod_names_the_file_that_failed() {
+    let error = UiError::from(ModsError::Download {
+        path: path("instances/0000000000000001/mods-staging/0-a.jar"),
+        error: DownloadError::SizeMismatch,
+    });
+
+    assert_eq!(error.code, "download.size_mismatch");
+    assert_eq!(
+        error.params.get("file").map(String::as_str),
+        Some("instances/0000000000000001/mods-staging/0-a.jar")
+    );
+}
+
 #[test]
 fn maps_every_settings_error_to_its_code() {
     for (error, code) in every_settings_error() {
@@ -431,6 +593,7 @@ fn every_code_is_translated_in_both_languages() {
     let mut codes: BTreeSet<String> = every_error()
         .into_iter()
         .chain(every_settings_error())
+        .chain(every_mods_error())
         .map(|(error, _)| error.code)
         .collect();
     // Codes the commands produce directly, without an error type.

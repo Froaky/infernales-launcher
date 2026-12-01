@@ -98,6 +98,8 @@ impl From<Stage> for StageDto {
             Stage::DownloadingJava => Self::DownloadingJava,
             Stage::ExtractingNatives => Self::ExtractingNatives,
             Stage::Starting => Self::Starting,
+            Stage::ResolvingMods => Self::ResolvingMods,
+            Stage::DownloadingMods => Self::DownloadingMods,
         }
     }
 }

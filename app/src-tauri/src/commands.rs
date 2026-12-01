@@ -6,6 +6,7 @@
 pub mod account;
 pub mod instance_changes;
 pub mod instances;
+pub mod mods;
 pub mod operations;
 pub mod settings;
 

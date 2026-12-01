@@ -3,4 +3,4 @@
 /**
  * What a long operation is doing right now.
  */
-export type StageDto = "downloading_version" | "downloading_java" | "extracting_natives" | "starting";
+export type StageDto = "downloading_version" | "downloading_java" | "extracting_natives" | "starting" | "resolving_mods" | "downloading_mods";

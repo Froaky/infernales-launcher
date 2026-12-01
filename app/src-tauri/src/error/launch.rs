@@ -100,7 +100,7 @@ impl From<RuntimeInstallError> for UiError {
 }
 
 /// A file that could not be downloaded, named by its path relative to the data folder.
-fn download_error(path: &RelativePath, error: DownloadError) -> UiError {
+pub(super) fn download_error(path: &RelativePath, error: DownloadError) -> UiError {
     let file = path.as_str().to_owned();
     match error {
         DownloadError::HostNotAllowed { host } => host_not_allowed(host),

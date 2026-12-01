@@ -9,7 +9,11 @@ use launcher_app::activity::InstanceActivity;
 use launcher_app::game_log::SharedGameLog;
 use launcher_app::loader_profiles::LoaderProfiles;
 use launcher_app::retry::{RetryPolicy, RetryingDownloader};
-use launcher_app::usecases::{Host, LaunchGame, LaunchPorts, PlayInstance, PlayPorts};
+use launcher_app::usecases::{
+    GetMod, GetModIcon, Host, IconAddresses, InstallMods, LaunchGame, LaunchPorts,
+    ListInstanceMods, ModPorts, PlanModRemoval, PlanMods, PlayInstance, PlayPorts, RemoveMods,
+    SearchMods,
+};
 use launcher_domain::instance::InstanceId;
 use launcher_domain::launch::HostPath;
 use launcher_domain::network::AllowedHosts;
@@ -25,15 +29,20 @@ use launcher_infra::hash::{RustCryptoMd5, RustCryptoSha1};
 use launcher_infra::http::client_for;
 use launcher_infra::instance_store::JsonInstanceRepository;
 use launcher_infra::loaders::FabricInstaller;
+use launcher_infra::mod_files::LocalModFiles;
+use launcher_infra::mod_icons::DiskModIcons;
+use launcher_infra::modrinth::ModrinthSource;
+use launcher_infra::mods_store::JsonModsStore;
 use launcher_infra::mojang::{
     MojangAssetIndexSource, MojangJavaRuntimeSource, MojangVersionSource,
 };
 use launcher_infra::natives::ZipNativesExtractor;
 use launcher_infra::process::TokioGameLauncher;
+use launcher_infra::recipes::EmbeddedRecipes;
 use launcher_infra::settings_store::JsonSettingsStore;
 use launcher_infra::system_locale::OsSystemLocale;
 use launcher_infra::system_memory::OsSystemMemory;
-use launcher_infra::time::{RandomInstanceIds, SystemWallClock, TokioSleeper};
+use launcher_infra::time::{RandomInstanceIds, SystemClock, SystemWallClock, TokioSleeper};
 use launcher_infra::transport::ReqwestTransport;
 use tokio::sync::Notify;
 
@@ -67,6 +76,28 @@ pub type RealPlay = PlayInstance<
     TokioGameLauncher,
 >;
 
+/// Downloads files with retries: the mods an install brings.
+pub type RealModDownloader = RetryingDownloader<HttpDownloader<ReqwestTransport>, TokioSleeper>;
+
+/// Plans what a request would install, with the real adapters.
+pub type RealModPlanner<'a> = PlanMods<
+    &'a JsonInstanceRepository,
+    &'a ModrinthSource,
+    &'a JsonModsStore,
+    &'a LocalModFiles,
+    &'a EmbeddedRecipes,
+>;
+
+/// Installs the plan of a request, with the real adapters.
+pub type RealModInstaller<'a> = InstallMods<
+    &'a JsonInstanceRepository,
+    &'a ModrinthSource,
+    &'a JsonModsStore,
+    &'a LocalModFiles,
+    &'a EmbeddedRecipes,
+    &'a RealModDownloader,
+>;
+
 /// Everything the commands need.
 pub struct AppState {
     /// The instances of the data folder.
@@ -89,6 +120,20 @@ pub struct AppState {
     pub loaders: RealLoaders,
     /// Installs and plays; shared with the tasks that run operations.
     pub play: Arc<RealPlay>,
+    /// Where mods come from: Modrinth. Asked only when the player does something.
+    pub mod_source: ModrinthSource,
+    /// What Infernales installed in each instance.
+    pub mods_store: JsonModsStore,
+    /// The `mods` folder of each instance.
+    pub mod_files: LocalModFiles,
+    /// The recipes that ship with the launcher.
+    pub recipes: EmbeddedRecipes,
+    /// Icons of mods, downloaded on request and kept on disk.
+    pub mod_icons: DiskModIcons,
+    /// The icon addresses the core has seen, so an icon costs no request to the source.
+    pub icon_addresses: IconAddresses,
+    /// Downloads the mods of an install.
+    pub mod_downloader: RealModDownloader,
     /// What each instance is doing.
     pub activity: InstanceActivity,
     /// The games started in this session.
@@ -115,6 +160,7 @@ impl AppState {
         let transport = ReqwestTransport::new(client_for(&allowed)?);
         let ports = play_ports(data, &transport, &allowed);
         let loaders = FabricInstaller::with_transport(transport.clone(), allowed.clone());
+        let mods = ModAdapters::new(data, &transport, &allowed);
         let launch = real_launch(transport, allowed, data);
         Ok(Self {
             instances: JsonInstanceRepository::new(data),
@@ -127,9 +173,141 @@ impl AppState {
             ids: RandomInstanceIds::new(),
             loaders,
             play: Arc::new(PlayInstance::new(ports, launch, TokioGameLauncher, host)),
+            mod_source: mods.source,
+            mods_store: JsonModsStore::new(data),
+            mod_files: LocalModFiles::new(data),
+            recipes: EmbeddedRecipes::load()?,
+            mod_icons: mods.icons,
+            icon_addresses: IconAddresses::new(),
+            mod_downloader: mods.downloader,
             activity: InstanceActivity::new(),
             games: Games::default(),
         })
+    }
+}
+
+impl AppState {
+    /// The ports the mod use cases share, all borrowed from this state.
+    fn mod_ports(
+        &self,
+    ) -> ModPorts<
+        &JsonInstanceRepository,
+        &ModrinthSource,
+        &JsonModsStore,
+        &LocalModFiles,
+        &EmbeddedRecipes,
+    > {
+        ModPorts {
+            instances: &self.instances,
+            source: &self.mod_source,
+            store: &self.mods_store,
+            files: &self.mod_files,
+            recipes: &self.recipes,
+        }
+    }
+
+    /// Plans what a request would install.
+    pub fn mods_planner(&self) -> RealModPlanner<'_> {
+        PlanMods::new(self.mod_ports(), self.icon_addresses.clone())
+    }
+
+    /// Carries out a request.
+    pub fn mods_installer(&self) -> RealModInstaller<'_> {
+        InstallMods::new(self.mods_planner(), &self.mod_downloader)
+    }
+
+    /// Searches for mods for an instance.
+    pub fn search_mods(
+        &self,
+    ) -> SearchMods<&JsonInstanceRepository, &ModrinthSource, &JsonModsStore> {
+        SearchMods::new(
+            &self.instances,
+            &self.mod_source,
+            &self.mods_store,
+            self.icon_addresses.clone(),
+        )
+    }
+
+    /// Reads the details of one mod for an instance.
+    pub fn get_mod(&self) -> GetMod<&JsonInstanceRepository, &ModrinthSource, &JsonModsStore> {
+        GetMod::new(
+            &self.instances,
+            &self.mod_source,
+            &self.mods_store,
+            self.icon_addresses.clone(),
+        )
+    }
+
+    /// Lists the mods of an instance.
+    pub fn list_mods(
+        &self,
+    ) -> ListInstanceMods<&JsonInstanceRepository, &JsonModsStore, &LocalModFiles> {
+        ListInstanceMods::new(&self.instances, &self.mods_store, &self.mod_files)
+    }
+
+    /// Plans a removal.
+    pub fn plan_removal(&self) -> PlanModRemoval<&JsonInstanceRepository, &JsonModsStore> {
+        PlanModRemoval::new(&self.instances, &self.mods_store)
+    }
+
+    /// Removes mods.
+    pub fn remove_mods(
+        &self,
+    ) -> RemoveMods<&JsonInstanceRepository, &JsonModsStore, &LocalModFiles> {
+        RemoveMods::new(
+            &self.instances,
+            &self.mods_store,
+            &self.mod_files,
+            self.activity.clone(),
+        )
+    }
+
+    /// The recipes, in the order they are shown.
+    pub fn recipes_catalog(&self) -> &[launcher_domain::mods::recipe::Recipe] {
+        launcher_app::ports::RecipeCatalog::recipes(&self.recipes)
+    }
+
+    /// Reads an instance, to fail fast on one that does not exist.
+    pub fn instances_get(
+        &self,
+        id: &InstanceId,
+    ) -> Result<launcher_domain::instance::Instance, launcher_app::ports::InstanceStoreError> {
+        launcher_app::ports::InstanceRepository::get(&self.instances, id)
+    }
+
+    /// Gives the icon of a mod.
+    pub fn mod_icon(&self) -> GetModIcon<&ModrinthSource, &DiskModIcons> {
+        GetModIcon::new(
+            &self.mod_source,
+            &self.mod_icons,
+            self.icon_addresses.clone(),
+        )
+    }
+}
+
+/// The adapters that talk to the mod source: its API, its icons and its files.
+struct ModAdapters {
+    source: ModrinthSource,
+    icons: DiskModIcons,
+    downloader: RealModDownloader,
+}
+
+impl ModAdapters {
+    fn new(data: &Path, transport: &ReqwestTransport, allowed: &AllowedHosts) -> Self {
+        Self {
+            source: ModrinthSource::with_parts(
+                transport.clone(),
+                allowed.clone(),
+                TokioSleeper,
+                SystemClock::new(),
+            ),
+            icons: DiskModIcons::with_transport(transport.clone(), allowed.clone(), data),
+            downloader: RetryingDownloader::new(
+                HttpDownloader::new(transport.clone(), allowed.clone(), data),
+                TokioSleeper,
+                RetryPolicy::default(),
+            ),
+        }
     }
 }
 

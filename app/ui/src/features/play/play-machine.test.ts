@@ -27,7 +27,7 @@ function progress(overrides: Partial<OperationProgressEvent> = {}): PlayEvent {
 function finished(overrides: Partial<OperationFinishedEvent> = {}): PlayEvent {
   return {
     type: 'finished',
-    event: { operation_id: 'op-1', instance_id: INSTANCE, outcome: 'completed', error: null, ...overrides },
+    event: { operation_id: 'op-1', instance_id: INSTANCE, outcome: 'completed', error: null, mods: null, ...overrides },
   };
 }
 

@@ -24,4 +24,6 @@ Los comandos del H5 (`update_instance_settings`, `rename_instance`, `duplicate_i
 
 Una instalación o un "jugar" con error a pedido fallan a mitad de la primera etapa. Solo se activa en desarrollo: `import.meta.env.DEV` es `false` en el *build* de producción y la simulación no entra al paquete.
 
+Los comandos de mods (`search_mods`, `get_mod`, `get_mod_icon`, `list_recipes`, `plan_mod_*`, `install_mods`, `update_mods`, `list_instance_mods`, `remove_mods`) contestan lo mínimo (listas vacías y los errores `mods.*`): el simulador de las pantallas de mods agrega sus datos de ejemplo en `mock/mock-mods.ts`. `install_mods` y `update_mods` muestran las etapas de una instalación común.
+
 Qué NO es: no tiene estado de pantalla ni reglas; eso va en los stores de cada feature.

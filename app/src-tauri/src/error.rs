@@ -7,6 +7,7 @@
 mod launch;
 mod library;
 mod loader;
+mod mods;
 mod settings;
 
 use std::collections::BTreeMap;

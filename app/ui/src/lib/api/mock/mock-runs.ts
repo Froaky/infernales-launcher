@@ -93,6 +93,7 @@ export class MockOperations {
       instance_id: run.instanceId,
       outcome,
       error,
+      mods: null,
     });
   }
 

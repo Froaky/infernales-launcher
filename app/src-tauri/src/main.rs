@@ -23,6 +23,8 @@ use launcher_infra::mojang::MojangVersionCatalog;
 use state::AppState;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
+// The list of commands is read row by row: splitting it would only hide which ones exist.
+#[allow(clippy::too_many_lines)]
 fn main() -> ExitCode {
     let built = tauri::Builder::default()
         .setup(|app| {
@@ -52,6 +54,17 @@ fn main() -> ExitCode {
             commands::operations::cancel_operation,
             commands::operations::stop_game,
             commands::operations::get_game_log,
+            commands::mods::search_mods,
+            commands::mods::get_mod,
+            commands::mods::get_mod_icon,
+            commands::mods::list_recipes,
+            commands::mods::plan_mod_install,
+            commands::mods::plan_mod_updates,
+            commands::mods::install_mods,
+            commands::mods::update_mods,
+            commands::mods::list_instance_mods,
+            commands::mods::plan_mod_removal,
+            commands::mods::remove_mods,
         ])
         .build(tauri::generate_context!());
 

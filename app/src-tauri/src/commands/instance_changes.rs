@@ -62,6 +62,7 @@ pub async fn duplicate_instance(
             ids: &state.ids,
             clock: SystemWallClock,
             copier: &state.copier,
+            mods: &state.mods_store,
         };
         DuplicateInstance::new(ports, state.activity.clone()).execute(&source, name)
     })

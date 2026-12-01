@@ -7,6 +7,15 @@
 import type { AccountDto } from './generated/AccountDto';
 import type { EventName } from './generated/EventName';
 import type { InstanceFolderDto } from './generated/InstanceFolderDto';
+import type { InstanceModsDto } from './generated/InstanceModsDto';
+import type { ModDetailDto } from './generated/ModDetailDto';
+import type { ModPlanDto } from './generated/ModPlanDto';
+import type { ModRemovalDto } from './generated/ModRemovalDto';
+import type { ModRemovalPlanDto } from './generated/ModRemovalPlanDto';
+import type { ModSearchResultsDto } from './generated/ModSearchResultsDto';
+import type { ModSelectionDto } from './generated/ModSelectionDto';
+import type { ModQueryDto } from './generated/ModQueryDto';
+import type { RecipeDto } from './generated/RecipeDto';
 import type { InstanceSettingsDto } from './generated/InstanceSettingsDto';
 import type { SettingsDto } from './generated/SettingsDto';
 import type { GameLogEvent } from './generated/GameLogEvent';
@@ -53,6 +62,43 @@ export interface Commands {
   cancel_operation: { args: { operation_id: OperationId }; result: null };
   stop_game: { args: { instance_id: string }; result: null };
   get_game_log: { args: { instance_id: string }; result: LogLineDto[] };
+  /** One page of the mods that work with the instance. Asks Modrinth; only when called. */
+  search_mods: {
+    args: { instance_id: string; query: ModQueryDto };
+    result: ModSearchResultsDto;
+  };
+  get_mod: { args: { instance_id: string; project_id: string }; result: ModDetailDto };
+  /** The icon as a `data:` URL; fails when it has none (the UI shows a placeholder). */
+  get_mod_icon: { args: { project_id: string }; result: string };
+  list_recipes: { args: Record<string, never>; result: RecipeDto[] };
+  /** What installing projects or a recipe would do. Changes nothing. */
+  plan_mod_install: {
+    args: { instance_id: string; selection: ModSelectionDto };
+    result: ModPlanDto;
+  };
+  /** What updating would do; `project_ids: null` means every installed mod. */
+  plan_mod_updates: {
+    args: { instance_id: string; project_ids: string[] | null };
+    result: ModPlanDto;
+  };
+  /** An operation: its result arrives in `operation-finished` (`mods` has the report). */
+  install_mods: {
+    args: { instance_id: string; selection: ModSelectionDto };
+    result: OperationId;
+  };
+  update_mods: {
+    args: { instance_id: string; project_ids: string[] | null };
+    result: OperationId;
+  };
+  list_instance_mods: { args: { instance_id: string }; result: InstanceModsDto };
+  plan_mod_removal: {
+    args: { instance_id: string; project_ids: string[] };
+    result: ModRemovalPlanDto;
+  };
+  remove_mods: {
+    args: { instance_id: string; project_ids: string[]; remove_orphans: boolean };
+    result: ModRemovalDto;
+  };
 }
 
 /** A command name. */

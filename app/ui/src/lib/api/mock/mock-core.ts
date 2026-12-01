@@ -12,6 +12,7 @@ import type { SettingsDto } from '../generated/SettingsDto';
 import type { MockEvents, MockFailures } from './mock-backend';
 import { BROKEN_INSTANCE_ID, initialInstances, MOCK_LIMITS, MOCK_VERSIONS } from './mock-data';
 import { uiError as error, validateDisplay, validateJvmArguments, validateMemory, validateName } from './mock-rules';
+import { MOCK_MODS_HANDLERS } from './mock-mods';
 import { MockGames, MockOperations } from './mock-runs';
 
 type Handlers = {
@@ -25,6 +26,8 @@ const LONG_COMMANDS: ReadonlySet<CommandName> = new Set([
   'install_instance',
   'repair_instance',
   'play_instance',
+  'install_mods',
+  'update_mods',
 ]);
 
 /** Answers every command of the contract from memory. */
@@ -66,6 +69,10 @@ export class MockCore {
       cancel_operation: ({ operation_id }) => this.operations.cancel(operation_id),
       stop_game: ({ instance_id }) => this.games.stop(instance_id),
       get_game_log: ({ instance_id }) => this.games.log(instance_id),
+      ...MOCK_MODS_HANDLERS,
+      // Installing and updating mods are operations; the simulation shows the usual stages.
+      install_mods: ({ instance_id }) => this.start(instance_id, 'install'),
+      update_mods: ({ instance_id }) => this.start(instance_id, 'install'),
     };
   }
 

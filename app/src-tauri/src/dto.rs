@@ -4,6 +4,7 @@ mod account;
 mod events;
 mod instance;
 mod instance_settings;
+mod mods;
 mod settings;
 
 pub use account::AccountDto;
@@ -13,6 +14,11 @@ pub use events::{
 };
 pub use instance::{InstanceDto, InstanceEntryDto, InstanceLimitsDto, NewInstanceDto};
 pub use instance_settings::{DisplayDto, InstanceFolderDto, InstanceSettingsDto};
+pub use mods::{
+    InstanceModsDto, ModDetailDto, ModInstallReportDto, ModPlanDto, ModQueryDto, ModRemovalDto,
+    ModRemovalPlanDto, ModSearchResultsDto, ModSelectionDto, RecipeDto, project_ids,
+    update_request,
+};
 pub use settings::SettingsDto;
 
 use launcher_domain::version::{VersionKind, VersionSummary};

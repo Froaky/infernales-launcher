@@ -69,6 +69,7 @@ impl From<DuplicateInstanceError> for UiError {
         match error {
             DuplicateInstanceError::Busy(busy) => busy.into(),
             DuplicateInstanceError::Store(store) => store.into(),
+            DuplicateInstanceError::Mods(mods) => mods.into(),
         }
     }
 }

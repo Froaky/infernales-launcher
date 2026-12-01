@@ -42,7 +42,7 @@ describe('PlayStore', () => {
     expect(store.isBusy('a')).toBe(true);
 
     handlers.game({ instance_id: 'a', state: 'running', exit_code: null });
-    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null, mods: null });
     expect(store.stateOf('a').phase).toBe('running');
 
     handlers.game({ instance_id: 'a', state: 'exited', exit_code: 0 });
@@ -115,7 +115,7 @@ describe('PlayStore', () => {
     const store = new PlayStore(() => {}, api, onGameStarted);
     await store.start();
     handlers.game({ instance_id: 'a', state: 'running', exit_code: null });
-    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null, mods: null });
     expect(onGameStarted).toHaveBeenCalledTimes(1);
   });
 
@@ -126,7 +126,7 @@ describe('PlayStore', () => {
     await store.start();
     await store.play('a');
     handlers.finished({
-      operation_id: 'op-1', instance_id: 'a', outcome: 'failed',
+      operation_id: 'op-1', instance_id: 'a', outcome: 'failed', mods: null,
       error: { code: 'account.missing', params: {} },
     });
     expect(store.stateOf('a').phase).toBe('idle');
@@ -154,7 +154,7 @@ describe('PlayStore', () => {
 
     handlers.progress(progressEvent);
     expect(store.stateOf('a')).toMatchObject({ progress: { stage: 'downloading_java' } });
-    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'completed', error: null, mods: null });
     expect(store.stateOf('a')).toEqual({ phase: 'repaired' });
     expect(store.isBusy('a')).toBe(false);
     expect(askForAccount).not.toHaveBeenCalled();
@@ -168,7 +168,7 @@ describe('PlayStore', () => {
     await store.repair('a');
     await store.cancel('a');
     expect(cancelOperation).toHaveBeenCalledWith('op-1');
-    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'cancelled', error: null });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'cancelled', error: null, mods: null });
     expect(store.stateOf('a').phase).toBe('idle');
   });
 
@@ -179,7 +179,7 @@ describe('PlayStore', () => {
     const store = new PlayStore(() => {}, api);
     await store.start();
     await store.repair('a');
-    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'failed', error: { code: 'download.interrupted', params: {} } });
+    handlers.finished({ operation_id: 'op-1', instance_id: 'a', outcome: 'failed', error: { code: 'download.interrupted', params: {} }, mods: null });
     await store.retry('a');
     expect(repairInstance).toHaveBeenCalledTimes(2);
     expect(playInstance).not.toHaveBeenCalled();

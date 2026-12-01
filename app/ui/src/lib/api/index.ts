@@ -15,18 +15,28 @@ import type { GameStateEvent } from './generated/GameStateEvent';
 import type { InstanceDto } from './generated/InstanceDto';
 import type { InstanceEntryDto } from './generated/InstanceEntryDto';
 import type { InstanceFolderDto } from './generated/InstanceFolderDto';
+import type { InstanceModsDto } from './generated/InstanceModsDto';
 import type { InstanceLimitsDto } from './generated/InstanceLimitsDto';
 import type { InstanceSettingsDto } from './generated/InstanceSettingsDto';
 import type { LanguageDto } from './generated/LanguageDto';
 import type { LoaderDto } from './generated/LoaderDto';
 import type { LogLineDto } from './generated/LogLineDto';
 import type { LogStreamDto } from './generated/LogStreamDto';
+import type { ModDetailDto } from './generated/ModDetailDto';
+import type { ModInstallReportDto } from './generated/ModInstallReportDto';
+import type { ModPlanDto } from './generated/ModPlanDto';
+import type { ModRemovalDto } from './generated/ModRemovalDto';
+import type { ModRemovalPlanDto } from './generated/ModRemovalPlanDto';
+import type { ModSearchResultsDto } from './generated/ModSearchResultsDto';
+import type { ModSelectionDto } from './generated/ModSelectionDto';
+import type { ModQueryDto } from './generated/ModQueryDto';
 import type { NewInstanceDto } from './generated/NewInstanceDto';
 import type { OperationFinishedEvent } from './generated/OperationFinishedEvent';
 import type { OnGameStartDto } from './generated/OnGameStartDto';
 import type { OperationId } from './generated/OperationId';
 import type { OperationOutcomeDto } from './generated/OperationOutcomeDto';
 import type { OperationProgressEvent } from './generated/OperationProgressEvent';
+import type { RecipeDto } from './generated/RecipeDto';
 import type { SettingsDto } from './generated/SettingsDto';
 import type { StageDto } from './generated/StageDto';
 import type { UiError } from './generated/UiError';
@@ -44,17 +54,27 @@ export type {
   InstanceEntryDto,
   InstanceFolderDto,
   InstanceLimitsDto,
+  InstanceModsDto,
   InstanceSettingsDto,
   LanguageDto,
   LoaderDto,
   LogLineDto,
   LogStreamDto,
+  ModDetailDto,
+  ModInstallReportDto,
+  ModPlanDto,
+  ModRemovalDto,
+  ModRemovalPlanDto,
+  ModSearchResultsDto,
+  ModSelectionDto,
+  ModQueryDto,
   NewInstanceDto,
   OnGameStartDto,
   OperationFinishedEvent,
   OperationId,
   OperationOutcomeDto,
   OperationProgressEvent,
+  RecipeDto,
   SettingsDto,
   StageDto,
   UiError,
@@ -278,6 +298,123 @@ export async function stopGame(instanceId: string): Promise<void> {
  */
 export async function getGameLog(instanceId: string): Promise<LogLineDto[]> {
   return call('get_game_log', { instance_id: instanceId });
+}
+
+/**
+ * One page of the mods that work with the Minecraft version and loader of the instance, with
+ * which of them are installed. It asks Modrinth: call it when the player searches, never in
+ * the background.
+ * @throws {ApiError} `mods.instance_without_loader`, `mods.source_unreachable`,
+ * `mods.source_busy`, `instance.not_found`.
+ */
+export async function searchMods(
+  instanceId: string,
+  query: ModQueryDto,
+): Promise<ModSearchResultsDto> {
+  return call('search_mods', { instance_id: instanceId, query });
+}
+
+/**
+ * A mod, the version that would be installed in the instance (`null` when it has none) and
+ * what is installed of it.
+ * @throws {ApiError} `mods.unknown_project`, `mods.instance_without_loader`.
+ */
+export async function getMod(instanceId: string, projectId: string): Promise<ModDetailDto> {
+  return call('get_mod', { instance_id: instanceId, project_id: projectId });
+}
+
+/**
+ * The icon of a mod as a `data:` URL, ready for an `<img src>`.
+ * @throws {ApiError} `mods.no_icon` or `mods.icon_unavailable`: show a placeholder.
+ */
+export async function getModIcon(projectId: string): Promise<string> {
+  return call('get_mod_icon', { project_id: projectId });
+}
+
+/** The recipes ("run smoother", "shaders"...), in the order they are shown. Asks nothing. */
+export async function listRecipes(): Promise<RecipeDto[]> {
+  return call('list_recipes', NO_ARGS);
+}
+
+/**
+ * What installing some projects or a recipe would do: the mods with their dependencies and
+ * why, and the ones left out with the reason. Nothing is installed without the player seeing
+ * this first.
+ * @throws {ApiError} `mods.unknown_recipe`, `mods.instance_without_loader`,
+ * `mods.too_many_requested`, `mods.source_*`.
+ */
+export async function planModInstall(
+  instanceId: string,
+  selection: ModSelectionDto,
+): Promise<ModPlanDto> {
+  return call('plan_mod_install', { instance_id: instanceId, selection });
+}
+
+/** What updating installed mods would do; `null` project ids mean all of them. */
+export async function planModUpdates(
+  instanceId: string,
+  projectIds: readonly string[] | null,
+): Promise<ModPlanDto> {
+  return call('plan_mod_updates', {
+    instance_id: instanceId,
+    project_ids: projectIds === null ? null : [...projectIds],
+  });
+}
+
+/**
+ * Installs projects or a recipe. Only names are sent: the core resolves versions, files and
+ * hashes again. Returns at once with the operation id; `operation-finished` carries the
+ * report in `mods`.
+ * @throws {ApiError} `operation.already_running`, `game.already_running`,
+ * `instance.not_found`.
+ */
+export async function installMods(
+  instanceId: string,
+  selection: ModSelectionDto,
+): Promise<OperationId> {
+  return call('install_mods', { instance_id: instanceId, selection });
+}
+
+/** Updates installed mods (`null`: all of them). Reports like {@link installMods}. */
+export async function updateMods(
+  instanceId: string,
+  projectIds: readonly string[] | null,
+): Promise<OperationId> {
+  return call('update_mods', {
+    instance_id: instanceId,
+    project_ids: projectIds === null ? null : [...projectIds],
+  });
+}
+
+/** The mods Infernales installed in an instance, and the jars the player put there. */
+export async function listInstanceMods(instanceId: string): Promise<InstanceModsDto> {
+  return call('list_instance_mods', { instance_id: instanceId });
+}
+
+/** Who still needs the mods to remove, and which dependencies would be left over. */
+export async function planModRemoval(
+  instanceId: string,
+  projectIds: readonly string[],
+): Promise<ModRemovalPlanDto> {
+  return call('plan_mod_removal', { instance_id: instanceId, project_ids: [...projectIds] });
+}
+
+/**
+ * Removes mods Infernales installed; `removeOrphans` also removes the dependencies nobody
+ * needs any more.
+ * @throws {ApiError} `mods.removal_blocked` while others still need them,
+ * `mods.nothing_to_remove`, `operation.already_running`, `game.already_running`.
+ */
+export async function removeMods(
+  instanceId: string,
+  projectIds: readonly string[],
+  removeOrphans: boolean,
+): Promise<ModRemovalDto> {
+  return call('remove_mods', {
+    instance_id: instanceId,
+    project_ids: [...projectIds],
+    remove_orphans: removeOrphans,
+  });
 }
 
 /** Progress of install and play operations: about ten per second, plus one per stage. */

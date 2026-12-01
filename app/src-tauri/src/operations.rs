@@ -12,15 +12,17 @@ use launcher_app::activity::OperationLease;
 use launcher_app::game_log::LogBatcher;
 use launcher_app::ports::{Clock, GameEvent, GameProcess};
 use launcher_app::progress::ThrottledProgress;
-use launcher_app::usecases::{GetSettings, PlayError, RunningGame};
+use launcher_app::usecases::{
+    GetSettings, InstallJob, ModRequest, ModsError, PlayError, RunningGame,
+};
 use launcher_domain::instance::InstanceId;
 use launcher_domain::settings::OnGameStart;
 use launcher_infra::time::SystemClock;
 use tauri::{AppHandle, Manager};
 
 use crate::dto::{
-    EventName, GameLogEvent, GameStateDto, GameStateEvent, LogLineDto, OperationFinishedEvent,
-    OperationId, OperationOutcomeDto,
+    EventName, GameLogEvent, GameStateDto, GameStateEvent, LogLineDto, ModInstallReportDto,
+    OperationFinishedEvent, OperationId, OperationOutcomeDto,
 };
 use crate::error::UiError;
 use crate::events::{UiProgress, emit};
@@ -183,13 +185,82 @@ fn finish(
         Some(PlayError::Cancelled) => (OperationOutcomeDto::Cancelled, None),
         Some(error) => (OperationOutcomeDto::Failed, Some(UiError::from(error))),
     };
+    send_finished(app, operation, instance, (outcome, error, None));
+}
+
+/// The last event of an operation: how it ended, its error and, for mods, what it did.
+fn send_finished(
+    app: &AppHandle,
+    operation: OperationId,
+    instance: &InstanceId,
+    ending: (
+        OperationOutcomeDto,
+        Option<UiError>,
+        Option<ModInstallReportDto>,
+    ),
+) {
+    let (outcome, error, mods) = ending;
     let event = OperationFinishedEvent {
         operation_id: operation,
         instance_id: instance.to_string(),
         outcome,
         error,
+        mods,
     };
     emit(app, EventName::OperationFinished, event);
+}
+
+/// What a background install or update of mods works on.
+pub struct ModsOperation {
+    /// The window and the managed state.
+    pub app: AppHandle,
+    /// The reservation of the instance.
+    pub lease: OperationLease,
+    /// The instance.
+    pub instance: InstanceId,
+    /// What to install: projects, a recipe or updates. Only identifiers.
+    pub request: ModRequest,
+}
+
+/// Installs or updates mods, then reports the outcome and what was done.
+pub async fn run_mods(operation: ModsOperation) {
+    let ModsOperation {
+        app,
+        lease,
+        instance,
+        request,
+    } = operation;
+    let id = OperationId(lease.id().to_string());
+    let sink = ThrottledProgress::new(
+        UiProgress::new(app.clone(), id.clone(), instance.to_string()),
+        SystemClock::new(),
+    );
+    let result = {
+        let state = app.state::<AppState>();
+        let installer = state.mods_installer();
+        let job = InstallJob {
+            instance: &instance,
+            request: &request,
+            progress: &sink,
+            cancel: lease.cancellation(),
+        };
+        installer.execute(&job).await
+    };
+    drop(lease);
+    let ending = match result {
+        Ok(report) => (
+            OperationOutcomeDto::Completed,
+            None,
+            Some(ModInstallReportDto::from(&report)),
+        ),
+        Err(ModsError::Cancelled) => (OperationOutcomeDto::Cancelled, None, None),
+        Err(error) => (
+            OperationOutcomeDto::Failed,
+            Some(UiError::from(error)),
+            None,
+        ),
+    };
+    send_finished(&app, id, &instance, ending);
 }
 
 fn send_state(app: &AppHandle, instance: &InstanceId, state: GameStateDto, exit_code: Option<i32>) {

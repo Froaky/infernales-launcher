@@ -7,6 +7,7 @@ use launcher_app::ports::{OutputLine, OutputStream};
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::ModInstallReportDto;
 use crate::error::UiError;
 
 /// Identifier of a long operation (install or play), created by the core.
@@ -58,6 +59,10 @@ pub enum StageDto {
     ExtractingNatives,
     /// Starting the game process.
     Starting,
+    /// Asking the mod source for the versions and dependencies of an install.
+    ResolvingMods,
+    /// Downloading and verifying mods.
+    DownloadingMods,
 }
 
 /// How far an operation has gone. At most about ten per second, plus one per stage change.
@@ -109,6 +114,9 @@ pub struct OperationFinishedEvent {
     pub outcome: OperationOutcomeDto,
     /// The error when `outcome` is `failed`; `null` otherwise.
     pub error: Option<UiError>,
+    /// What a mod install or update did, when `outcome` is `completed`; `null` for every
+    /// other operation.
+    pub mods: Option<ModInstallReportDto>,
 }
 
 /// The life of a game process.
@@ -203,6 +211,7 @@ mod tests {
             instance_id: "0123456789abcdef".to_owned(),
             outcome: OperationOutcomeDto::Failed,
             error: Some(UiError::plain("download.interrupted")),
+            mods: None,
         };
 
         let json = serde_json::to_value(&event).unwrap();
