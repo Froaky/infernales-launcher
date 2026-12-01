@@ -2,7 +2,7 @@
 //!
 //! The game asks the services of Mojang what the account may do. An offline account has no valid
 //! token, so every answer is a refusal, and most versions treat a refused question as "no
-//! information, play offline" and leave multiplayer on. Minecraft 1.16.4 and 1.16.5 do not: their
+//! information, play offline" and leave multiplayer on. Minecraft 1.16.5 does not: its
 //! authlib (2.1.x) asks `GET /privileges` and, when the answer is a 401 whose body has no `error`
 //! field (which is what the service sends), reads it as a valid answer in which every privilege
 //! is off. The game then greys out "Multiplayer" and "Minecraft Realms" for good.
