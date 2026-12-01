@@ -6,6 +6,7 @@ use launcher_domain::game_output::Log4jXmlDecoder;
 use launcher_domain::launch::LaunchCommand;
 
 use crate::game_log::SharedGameLog;
+use crate::game_log_file::GameLogFile;
 use crate::ports::{GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError};
 
 /// Starts `command` with `launcher`.
@@ -21,6 +22,7 @@ pub fn start_game<L: GameLauncher>(
         log: SharedGameLog::new(),
         decoder: Log4jXmlDecoder::new(),
         ready: VecDeque::new(),
+        file: None,
     })
 }
 
@@ -32,9 +34,19 @@ pub struct RunningGame<P> {
     decoder: Log4jXmlDecoder,
     /// Events already decoded and not returned yet (an XML log event can become several lines).
     ready: VecDeque<GameEvent>,
+    file: Option<GameLogFile>,
 }
 
 impl<P: GameProcess> RunningGame<P> {
+    /// Also writes every line the player sees to `file`, from now on.
+    #[must_use]
+    pub fn with_log_file(self, file: GameLogFile) -> Self {
+        Self {
+            file: Some(file),
+            ..self
+        }
+    }
+
     /// Waits for the next line or the exit. Each line is also kept in [`RunningGame::log`].
     ///
     /// Standard output goes through [`Log4jXmlDecoder`], so the XML log events of old versions
@@ -52,6 +64,9 @@ impl<P: GameProcess> RunningGame<P> {
         };
         if let GameEvent::Output(line) = &event {
             self.log.push(line.clone());
+            if let Some(file) = &mut self.file {
+                file.write(line);
+            }
         }
         Ok(event)
     }
@@ -209,6 +224,36 @@ mod tests {
             game.next_event().await,
             Ok(GameEvent::Exited(ExitStatus { code: Some(1) }))
         );
+    }
+
+    #[tokio::test]
+    async fn writes_what_the_player_sees_to_the_log_file() {
+        use launcher_domain::instance::{InstanceId, Timestamp};
+        use launcher_domain::log_redaction::Redactor;
+
+        use crate::ports::GameLogStore;
+        use crate::testing::InMemoryGameLogs;
+
+        let logs = InMemoryGameLogs::new();
+        let id = InstanceId::from_bits(1);
+        let writer = logs.create(&id, Timestamp::from_unix_seconds(0)).unwrap();
+        let xml = concat!(
+            r#"<log4j:Event logger="x" level="INFO" thread="t">"#,
+            "<log4j:Message><![CDATA[hello]]></log4j:Message></log4j:Event>"
+        );
+        let launcher =
+            ScriptedGameLauncher::new().program("java", Script::exiting(&[xml], &["oops"], 0));
+        let redactor = Redactor::new(Vec::new(), None, "/data");
+        let mut game = start_game(&launcher, &command("java"))
+            .unwrap()
+            .with_log_file(GameLogFile::new(writer, redactor));
+
+        let shown = read_until_exit(&mut game).await;
+
+        let written = logs.files(&id).remove(0).1;
+        let seen: Vec<String> = shown.into_iter().map(|(_, text)| text).collect();
+        assert_eq!(written, seen);
+        assert!(written.iter().any(|line| line.contains("hello")));
     }
 
     #[tokio::test]

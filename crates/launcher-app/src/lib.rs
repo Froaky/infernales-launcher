@@ -12,6 +12,7 @@ pub mod activity;
 pub mod cancellation;
 mod concurrency;
 pub mod game_log;
+pub mod game_log_file;
 pub mod ports;
 pub mod progress;
 pub mod retry;

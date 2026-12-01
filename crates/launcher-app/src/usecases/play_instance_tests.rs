@@ -10,8 +10,8 @@ use launcher_domain::version::rules::{Arch, OsName};
 use super::*;
 use crate::testing::store_contract::sample_instance;
 use crate::testing::{
-    FixedWallClock, InMemoryAccountStore, InMemoryInstances, InMemoryVersionSource,
-    RecordingProgress, Script, ScriptedGameLauncher,
+    FixedWallClock, InMemoryAccountStore, InMemoryGameLogs, InMemoryInstances,
+    InMemoryVersionSource, RecordingProgress, Script, ScriptedGameLauncher,
 };
 
 const JAVA: &str = "java";
@@ -118,6 +118,7 @@ type Subject = PlayInstance<
     InMemoryAccountStore,
     ZeroMd5,
     FixedWallClock,
+    InMemoryGameLogs,
     FakePreparation,
     ScriptedGameLauncher,
 >;
@@ -146,6 +147,7 @@ fn subject(outcome: Outcome, launcher: ScriptedGameLauncher) -> Subject {
             accounts,
             hasher: ZeroMd5,
             clock: FixedWallClock::at(1_800_000_000),
+            logs: InMemoryGameLogs::new(),
         },
         FakePreparation::new(outcome),
         launcher,
@@ -153,6 +155,7 @@ fn subject(outcome: Outcome, launcher: ScriptedGameLauncher) -> Subject {
             data: HostPath::new("/data", &OsName::Linux),
             environment: Environment::new(OsName::Linux, Arch::X86_64),
             launcher_version: "0.1.0".to_owned(),
+            home: Some("/home/ana".to_owned()),
         },
     )
 }
@@ -329,4 +332,38 @@ async fn reports_a_cancelled_repair_as_cancelled() {
         .await;
 
     assert_eq!(result, Err(PlayError::Cancelled));
+}
+
+#[tokio::test]
+async fn writes_a_log_file_of_the_play_named_after_its_start() {
+    let play = subject(Outcome::Ready, java_waiting());
+
+    let game = play
+        .play(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert!(game.is_ok());
+    let files = play.ports.logs.files(&id());
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].0, "infernales-2027-01-15_08-00-00.log");
+    assert_eq!(
+        files[0].1,
+        [
+            "Infernales 0.1.0 - Minecraft 1.7.10",
+            "Memory 3072 MB, extra JVM arguments: -XX:+UseG1GC -Dname=a b"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn plays_even_when_the_log_file_cannot_be_created() {
+    let play = subject(Outcome::Ready, java_waiting());
+    play.ports.logs.fail_writes_from_now_on();
+
+    let game = play
+        .play(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert!(game.is_ok());
+    assert_eq!(play.launcher.started().len(), 1);
 }

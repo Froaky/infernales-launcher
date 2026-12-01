@@ -11,6 +11,7 @@ mod launch_game;
 mod launcher_settings;
 mod list_versions;
 mod memory_advice;
+mod open_instance_folder;
 mod play_instance;
 mod resolve_version;
 mod start_game;
@@ -30,6 +31,7 @@ pub use launch_game::{LaunchGame, LaunchGameError, LaunchPorts, LaunchPreview, L
 pub use launcher_settings::{GetSettings, UpdateSettings};
 pub use list_versions::ListVersions;
 pub use memory_advice::GetMemoryAdvice;
+pub use open_instance_folder::{InstanceFolder, OpenInstanceFolder, OpenInstanceFolderError};
 pub use play_instance::{GamePreparation, Host, PlayError, PlayInstance, PlayPorts};
 pub use resolve_version::{MAX_INHERITANCE_DEPTH, ResolveError, ResolveVersion};
 pub use start_game::{RunningGame, start_game};

@@ -6,6 +6,7 @@
 mod asset_index_source;
 pub mod contract;
 mod downloads;
+mod game_logs;
 mod game_process;
 mod java_runtime_source;
 mod natives;
@@ -21,6 +22,7 @@ mod version_source;
 
 pub use asset_index_source::InMemoryAssetIndexSource;
 pub use downloads::{FakeDownloader, FakeSha1, InMemoryDisk};
+pub use game_logs::{InMemoryGameLogs, LogSubject, check_game_log_store_contract};
 pub use game_process::{Script, ScriptedGameLauncher, ScriptedProcess};
 pub use java_runtime_source::InMemoryJavaRuntimeSource;
 pub use natives::RecordingNativesExtractor;
@@ -82,6 +84,21 @@ mod tests {
             store_contract::StoreSubject {
                 store,
                 plant: move |damage| store.plant(damage),
+                keep_alive: (),
+            }
+        });
+    }
+
+    #[test]
+    fn the_in_memory_game_logs_honour_the_store_contract() {
+        check_game_log_store_contract(|| {
+            let store = InMemoryGameLogs::new();
+            let reader = store.clone();
+            LogSubject {
+                store,
+                read: move |instance: &launcher_domain::instance::InstanceId| {
+                    reader.files(instance)
+                },
                 keep_alive: (),
             }
         });

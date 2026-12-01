@@ -5,7 +5,9 @@ mod asset_index_source;
 mod clock;
 mod downloader;
 mod file_copier;
+mod folder_opener;
 mod game_folder_copier;
+mod game_log_store;
 mod game_process;
 mod identity;
 mod installed_files;
@@ -29,7 +31,9 @@ pub use asset_index_source::{AssetIndexError, AssetIndexSource};
 pub use clock::Clock;
 pub use downloader::{DownloadError, Downloader};
 pub use file_copier::FileCopier;
+pub use folder_opener::{FolderOpenError, FolderOpener};
 pub use game_folder_copier::GameFolderCopier;
+pub use game_log_store::{GameLogStore, LogStoreError, LogWriter};
 pub use game_process::{
     ExitStatus, GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError,
 };

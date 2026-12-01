@@ -6,6 +6,7 @@ use launcher_domain::account::OfflineAccount;
 use launcher_domain::install::layout::{self, UnsafeName};
 use launcher_domain::instance::{Instance, InstanceId};
 use launcher_domain::launch::{GameFolders, HostPath, LaunchCommand, LaunchSettings};
+use launcher_domain::log_redaction::Redactor;
 use launcher_domain::version::details::ResolvedVersion;
 use launcher_domain::version::rules::Environment;
 
@@ -17,10 +18,12 @@ use super::resolve_version::{ResolveError, ResolveVersion};
 use super::start_game::{RunningGame, start_game};
 use crate::accounts::offline_account;
 use crate::cancellation::CancellationToken;
+use crate::game_log_file::GameLogFile;
 use crate::ports::{
     AccountStore, AccountStoreError, AssetIndexSource, Downloader, FileCopier, GameLauncher,
-    InstalledFiles, InstanceRepository, InstanceStoreError, JavaRuntimeSource, Md5Hasher,
-    NativesExtractor, ProcessError, ProgressSink, RuntimeFiles, Stage, VersionSource, WallClock,
+    GameLogStore, InstalledFiles, InstanceRepository, InstanceStoreError, JavaRuntimeSource,
+    Md5Hasher, NativesExtractor, ProcessError, ProgressSink, RuntimeFiles, Stage, VersionSource,
+    WallClock,
 };
 
 /// Getting a version ready to run: what [`LaunchGame`] does, seen by [`PlayInstance`].
@@ -81,10 +84,13 @@ pub struct Host {
     pub environment: Environment,
     /// Version of this launcher, which the game receives.
     pub launcher_version: String,
+    /// The folder of the player's user, hidden from the log files of the game. Unknown when
+    /// the system does not say.
+    pub home: Option<String>,
 }
 
 /// The adapters [`PlayInstance`] needs besides the preparation and the process.
-pub struct PlayPorts<R, V, S, H, W> {
+pub struct PlayPorts<R, V, S, H, W, L> {
     /// Where instances are kept.
     pub instances: R,
     /// Where version files come from.
@@ -93,32 +99,40 @@ pub struct PlayPorts<R, V, S, H, W> {
     pub accounts: S,
     /// Derives offline UUIDs.
     pub hasher: H,
-    /// Dates the last play.
+    /// Dates the last play and names its log file.
     pub clock: W,
+    /// Where the log of each play is written.
+    pub logs: L,
 }
 
 /// Installs an instance, or installs what it lacks and starts its game.
-pub struct PlayInstance<R, V, S, H, W, P, G> {
-    ports: PlayPorts<R, V, S, H, W>,
+pub struct PlayInstance<R, V, S, H, W, L, P, G> {
+    ports: PlayPorts<R, V, S, H, W, L>,
     preparation: P,
     launcher: G,
     host: Host,
 }
 
-impl<R, V, S, H, W, P, G> PlayInstance<R, V, S, H, W, P, G>
+impl<R, V, S, H, W, L, P, G> PlayInstance<R, V, S, H, W, L, P, G>
 where
     R: InstanceRepository,
     V: VersionSource,
     S: AccountStore,
     H: Md5Hasher,
     W: WallClock,
+    L: GameLogStore,
     P: GamePreparation,
     G: GameLauncher,
 {
     /// The use case over `ports`, preparing with `preparation`, starting with `launcher`, on
     /// `host`.
     #[must_use]
-    pub fn new(ports: PlayPorts<R, V, S, H, W>, preparation: P, launcher: G, host: Host) -> Self {
+    pub fn new(
+        ports: PlayPorts<R, V, S, H, W, L>,
+        preparation: P,
+        launcher: G,
+        host: Host,
+    ) -> Self {
         Self {
             ports,
             preparation,
@@ -209,10 +223,40 @@ where
         }
         progress.stage(Stage::Starting);
         let game = start_game(&self.launcher, &command)?;
+        let game = match self.open_log_file(&instance, &account) {
+            Some(file) => game.with_log_file(file),
+            None => game,
+        };
         // The game already runs: failing to date the play must not stop it, and the next
         // play records it again.
         let _ = RecordPlayed::new(&self.ports.instances, &self.ports.clock).execute(id);
         Ok(game)
+    }
+
+    /// The log file of this play. Without one the game still plays: a log is never worth
+    /// stopping a game for.
+    fn open_log_file(&self, instance: &Instance, account: &OfflineAccount) -> Option<GameLogFile> {
+        let writer = self
+            .ports
+            .logs
+            .create(&instance.id, self.ports.clock.now())
+            .ok()?;
+        let redactor = Redactor::new(
+            vec![account.access_token().to_owned()],
+            self.host.home.as_deref(),
+            self.host.data.as_str(),
+        );
+        let mut file = GameLogFile::new(writer, redactor);
+        file.note(&format!(
+            "Infernales {} - Minecraft {}",
+            self.host.launcher_version, instance.version
+        ));
+        file.note(&format!(
+            "Memory {} MB, extra JVM arguments: {}",
+            instance.memory.maximum_mb(),
+            instance.jvm_arguments.as_slice().join(" ")
+        ));
+        Some(file)
     }
 
     fn account(&self) -> Result<OfflineAccount, PlayError> {
