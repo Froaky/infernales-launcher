@@ -51,7 +51,7 @@ fn writes_the_documented_format() {
     assert_eq!(
         document,
         serde_json::json!({
-            "schema_version": 2,
+            "schema_version": 3,
             "id": "3f9a0c1d2e4b5a69",
             "name": "Año nuevo (1.7)",
             "minecraft_version": "1.7.10",
@@ -111,7 +111,7 @@ fn loads_a_version_one_instance_with_the_defaults_and_loses_nothing() {
     let written =
         std::fs::read_to_string(instance_file(folder.path(), "0000000000000001")).unwrap();
     let document: serde_json::Value = serde_json::from_str(&written).unwrap();
-    assert_eq!(document["schema_version"], 2);
+    assert_eq!(document["schema_version"], 3);
     assert_eq!(
         document["display"],
         serde_json::json!({ "mode": "game_default" })
@@ -157,6 +157,10 @@ fn treats_invalid_fields_as_damage() {
         ("name", r#""""#),
         ("minecraft_version", r#""""#),
         ("loader", r#"{"type":"forge"}"#),
+        ("loader", r#"{"type":"fabric"}"#),
+        ("loader", r#"{"type":"fabric","version":""}"#),
+        ("loader", r#"{"type":"fabric","version":"../x"}"#),
+        ("loader", r#"{"type":"fabric","version":"0.1-beta"}"#),
         ("memory_mb", r#"{"max":1}"#),
         ("jvm_arguments", r#"["-Xmx4G"]"#),
         ("jvm_arguments", r#"[""]"#),
@@ -333,4 +337,81 @@ fn does_not_overwrite_an_existing_game_folder() {
         Ok(false)
     );
     assert!(folder.path().join("instances/1.7.10/game/old.txt").exists());
+}
+
+fn fabric_instance_json(schema_version: u32) -> String {
+    format!(
+        r#"{{"schema_version":{schema_version},"id":"0000000000000001","name":"Mods",
+            "minecraft_version":"1.20.1","loader":{{"type":"fabric","version":"0.20.1"}},
+            "memory_mb":{{"max":4096}},"jvm_arguments":[],"display":{{"mode":"game_default"}},
+            "created_at":5,"last_played":null}}"#
+    )
+}
+
+#[test]
+fn writes_a_fabric_instance_with_its_loader_build() {
+    let folder = TempDir::new();
+    let repository = JsonInstanceRepository::new(folder.path());
+    let instance = Instance {
+        loader: Loader::Fabric {
+            loader_version: LoaderVersion::parse("0.20.1").unwrap(),
+        },
+        ..sample_instance(1)
+    };
+
+    repository.save(&instance).unwrap();
+
+    let written =
+        std::fs::read_to_string(instance_file(folder.path(), "0000000000000001")).unwrap();
+    let document: serde_json::Value = serde_json::from_str(&written).unwrap();
+    assert_eq!(
+        document["loader"],
+        serde_json::json!({ "type": "fabric", "version": "0.20.1" })
+    );
+    assert_eq!(document["schema_version"], 3);
+    assert_eq!(repository.get(&instance.id), Ok(instance));
+}
+
+#[test]
+fn loads_a_version_two_instance_unchanged_and_saves_it_as_version_three() {
+    let folder = TempDir::new();
+    plant(
+        folder.path(),
+        "0000000000000001",
+        r#"{"schema_version":2,"id":"0000000000000001","name":"Old","minecraft_version":"1.20.1",
+            "loader":{"type":"vanilla"},"memory_mb":{"max":2048},"jvm_arguments":["-Dx=1"],
+            "display":{"mode":"fullscreen"},"created_at":5,"last_played":9}"#,
+    );
+    let repository = JsonInstanceRepository::new(folder.path());
+
+    let loaded = repository.get(&InstanceId::from_bits(1)).unwrap();
+
+    assert_eq!(loaded.loader, Loader::Vanilla);
+    assert_eq!(loaded.name.as_str(), "Old");
+    assert_eq!(loaded.jvm_arguments.as_slice(), ["-Dx=1"]);
+    assert_eq!(loaded.display, DisplayMode::Fullscreen);
+    assert_eq!(loaded.last_played, Some(Timestamp::from_unix_seconds(9)));
+    repository.save(&loaded).unwrap();
+    let written =
+        std::fs::read_to_string(instance_file(folder.path(), "0000000000000001")).unwrap();
+    let document: serde_json::Value = serde_json::from_str(&written).unwrap();
+    assert_eq!(document["schema_version"], 3);
+    assert_eq!(repository.get(&loaded.id), Ok(loaded));
+}
+
+#[test]
+fn reads_a_fabric_instance_of_version_three() {
+    let folder = TempDir::new();
+    plant(folder.path(), "0000000000000001", &fabric_instance_json(3));
+
+    let loaded = JsonInstanceRepository::new(folder.path())
+        .get(&InstanceId::from_bits(1))
+        .unwrap();
+
+    assert_eq!(
+        loaded.loader,
+        Loader::Fabric {
+            loader_version: LoaderVersion::parse("0.20.1").unwrap()
+        }
+    );
 }

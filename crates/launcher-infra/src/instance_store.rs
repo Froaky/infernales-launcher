@@ -1,10 +1,10 @@
 //! Instances on disk: `<data>/instances/<id>/instance.json`.
 //!
-//! Format, version 2 (`docs/ARQUITECTURA.md`, section 14):
+//! Format, version 3 (`docs/ARQUITECTURA.md`, section 14):
 //!
 //! ```json
 //! {
-//!   "schema_version": 2,
+//!   "schema_version": 3,
 //!   "id": "3f9a0c1d2e4b5a69",
 //!   "name": "Survival",
 //!   "minecraft_version": "1.20.1",
@@ -21,6 +21,11 @@
 //! or `{ "mode": "fullscreen" }`. Version 1 had neither `jvm_arguments` nor `display`: the
 //! migration adds the defaults, so older instances load unchanged.
 //!
+//! `loader` is `{ "type": "vanilla" }` or `{ "type": "fabric", "version": "0.16.10" }`. Version 3
+//! added the second one; version 2 files only ever held the first, so their migration changes
+//! nothing but the version number, which keeps an older launcher from reading (and saving over)
+//! an instance it cannot play.
+//!
 //! Dates are seconds since the Unix epoch. Unknown fields are ignored, so a newer launcher of
 //! the same version can add optional ones.
 
@@ -33,6 +38,7 @@ use launcher_app::ports::{
 use launcher_domain::install::layout;
 use launcher_domain::instance::{Instance, InstanceId, InstanceName, Loader, Timestamp};
 use launcher_domain::launch::{DisplayMode, JvmArguments, Memory, Resolution};
+use launcher_domain::loader::LoaderVersion;
 use launcher_domain::version::VersionId;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -41,9 +47,9 @@ use crate::files::resolve;
 use crate::versioned_json::{DocumentError, Migration, read_document, write_atomically};
 
 /// Current version of `instance.json`.
-pub const INSTANCE_SCHEMA_VERSION: u32 = 2;
+pub const INSTANCE_SCHEMA_VERSION: u32 = 3;
 /// Migrations of `instance.json`: entry `k` turns version `k + 1` into `k + 2`.
-const MIGRATIONS: [Migration; 1] = [add_play_settings];
+const MIGRATIONS: [Migration; 2] = [add_play_settings, allow_loaders];
 /// Suffix of a folder being deleted; it is not an identifier, so listing ignores it.
 const DELETING_SUFFIX: &str = ".deleting";
 
@@ -55,6 +61,11 @@ fn add_play_settings(mut document: Value) -> Value {
             .entry("display")
             .or_insert_with(|| json!({ "mode": "game_default" }));
     }
+    document
+}
+
+/// Version 3 added the Fabric loader. Every older `loader` is still valid as it is.
+fn allow_loaders(document: Value) -> Value {
     document
 }
 
@@ -76,6 +87,7 @@ struct InstanceFile {
 #[serde(tag = "type", rename_all = "snake_case")]
 enum LoaderFile {
     Vanilla,
+    Fabric { version: String },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -98,8 +110,11 @@ impl From<&Instance> for InstanceFile {
             id: instance.id.to_string(),
             name: instance.name.as_str().to_owned(),
             minecraft_version: instance.version.as_str().to_owned(),
-            loader: match instance.loader {
+            loader: match &instance.loader {
                 Loader::Vanilla => LoaderFile::Vanilla,
+                Loader::Fabric { loader_version } => LoaderFile::Fabric {
+                    version: loader_version.as_str().to_owned(),
+                },
             },
             memory_mb: MemoryFile {
                 max: instance.memory.maximum_mb(),
@@ -129,6 +144,9 @@ impl InstanceFile {
             version: VersionId::parse(&self.minecraft_version).ok()?,
             loader: match self.loader {
                 LoaderFile::Vanilla => Loader::Vanilla,
+                LoaderFile::Fabric { version } => Loader::Fabric {
+                    loader_version: LoaderVersion::parse(&version).ok()?,
+                },
             },
             memory: Memory::with_maximum(self.memory_mb.max).ok()?,
             jvm_arguments: JvmArguments::parse(&self.jvm_arguments).ok()?,

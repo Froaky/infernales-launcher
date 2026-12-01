@@ -4,6 +4,7 @@
 use launcher_domain::account::PlayerName;
 use launcher_domain::instance::{Instance, InstanceId, InstanceName, Loader, Timestamp};
 use launcher_domain::launch::{DisplayMode, JvmArguments, Memory, Resolution};
+use launcher_domain::loader::LoaderVersion;
 use launcher_domain::settings::{Language, LauncherSettings, OnGameStart};
 use launcher_domain::version::VersionId;
 
@@ -60,6 +61,7 @@ where
 {
     starts_empty(&make());
     keeps_what_is_saved(&make());
+    keeps_the_loader_of_what_is_saved(&make());
     replaces_on_save(&make());
     reports_unknown_instances(&make());
     deletes_instances(&make());
@@ -83,6 +85,20 @@ fn keeps_what_is_saved<R: InstanceRepository, P, G>(subject: &StoreSubject<R, P,
         subject.store.list(),
         Ok(vec![InstanceEntry::Readable(instance)])
     );
+}
+
+fn keeps_the_loader_of_what_is_saved<R: InstanceRepository, P, G>(subject: &StoreSubject<R, P, G>) {
+    let loader_version = LoaderVersion::parse("0.20.1").unwrap_or_else(|_| unreachable!());
+    let instance = Instance {
+        loader: Loader::Fabric { loader_version },
+        ..sample_instance(5)
+    };
+    subject
+        .store
+        .save(&instance)
+        .unwrap_or_else(|_| unreachable!());
+
+    assert_eq!(subject.store.get(&instance.id), Ok(instance));
 }
 
 fn replaces_on_save<R: InstanceRepository, P, G>(subject: &StoreSubject<R, P, G>) {
