@@ -15,6 +15,7 @@ mod instance_repository;
 mod java_runtime_source;
 mod legacy_game_folders;
 mod md5_hasher;
+mod mod_loader_installer;
 mod natives_extractor;
 mod progress_sink;
 mod runtime_files;
@@ -43,6 +44,7 @@ pub use instance_repository::{InstanceEntry, InstanceRepository, InstanceStoreEr
 pub use java_runtime_source::{JavaRuntimeSource, RuntimeSourceError};
 pub use legacy_game_folders::LegacyGameFolders;
 pub use md5_hasher::Md5Hasher;
+pub use mod_loader_installer::{LoaderError, ModLoaderInstaller};
 pub use natives_extractor::{NativesError, NativesExtractor};
 pub use progress_sink::{ProgressEvent, ProgressSink, Stage};
 pub use runtime_files::RuntimeFiles;

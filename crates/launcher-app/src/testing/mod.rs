@@ -9,6 +9,8 @@ mod downloads;
 mod game_logs;
 mod game_process;
 mod java_runtime_source;
+mod mod_loader;
+pub mod mod_loader_contract;
 mod natives;
 pub mod process_contract;
 mod progress;
@@ -25,6 +27,7 @@ pub use downloads::{FakeDownloader, FakeSha1, InMemoryDisk};
 pub use game_logs::{InMemoryGameLogs, LogSubject, check_game_log_store_contract};
 pub use game_process::{Script, ScriptedGameLauncher, ScriptedProcess};
 pub use java_runtime_source::InMemoryJavaRuntimeSource;
+pub use mod_loader::{FAKE_LIBRARY_REPOSITORY, FAKE_MAIN_CLASS, InMemoryModLoader};
 pub use natives::RecordingNativesExtractor;
 pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use runtime_files::RecordingRuntimeFiles;
@@ -115,6 +118,32 @@ mod tests {
                 keep_alive: (),
             }
         });
+    }
+
+    #[tokio::test]
+    async fn the_in_memory_mod_loader_honours_its_contract() {
+        use launcher_domain::loader::{LoaderBuild, LoaderKind, LoaderVersion};
+        use launcher_domain::version::VersionId;
+
+        let id = |raw: &str| VersionId::parse(raw).unwrap_or_else(|_| unreachable!());
+        let build = |raw: &str, is_stable| LoaderBuild {
+            version: LoaderVersion::parse(raw).unwrap_or_else(|_| unreachable!()),
+            is_stable,
+        };
+        let loader = InMemoryModLoader::new(
+            LoaderKind::Fabric,
+            vec![id("1.20.1"), id("1.16.5")],
+            vec![build("0.20.1", true), build("0.20.0", false)],
+        );
+
+        mod_loader_contract::check_mod_loader_installer_contract(
+            mod_loader_contract::ModLoaderSubject {
+                loader,
+                supported: id("1.20.1"),
+                unsupported: id("1.7.10"),
+            },
+        )
+        .await;
     }
 
     #[tokio::test]
