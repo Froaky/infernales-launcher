@@ -29,13 +29,40 @@ jobs:
       - name: Install the stable toolchain
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # The Tauri app is checked in a separate job; here only the core crates.
+      # The Tauri app is checked by the `tauri` job; here only the core crates.
       - name: Check formatting
         run: cargo fmt --check -p launcher-domain -p launcher-app -p launcher-infra -p launcher-cli
       - name: Lint
         run: cargo clippy -p launcher-domain -p launcher-app -p launcher-infra -p launcher-cli --all-targets -- -D warnings
       - name: Test
         run: cargo test -p launcher-domain -p launcher-app -p launcher-infra -p launcher-cli
+
+  # The desktop app (Tauri) is a composition root: nothing else compiles it, and a change to a
+  # port or a use case can break it without touching its own files. The release workflow
+  # builds it for real; this job only needs it to compile, pass its tests and keep the
+  # generated TypeScript types in sync with the Rust DTOs.
+  tauri:
+    name: Desktop app (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the stable toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The app embeds the built interface when it compiles; the folder only has to exist.
+      - name: Placeholder for the built interface
+        run: |
+          New-Item -ItemType Directory -Force app/ui/dist | Out-Null
+          Set-Content -Path app/ui/dist/index.html -Value '<!doctype html>'
+      - name: Check formatting
+        run: cargo fmt --check -p infernales-app
+      - name: Lint
+        run: cargo clippy -p infernales-app --all-targets --locked -- -D warnings
+      # The tests also write the TypeScript types (`ts-rs`) into app/ui/src/lib/api/generated.
+      - name: Test
+        run: cargo test -p infernales-app --locked
+      - name: Generated types are up to date
+        run: git diff --exit-code -- app/ui/src/lib/api/generated
 
   # The interface (Svelte): type check and unit tests. The release workflow builds it for real.
   ui:
