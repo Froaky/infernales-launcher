@@ -81,6 +81,15 @@ fn hex_value(digit: u8) -> Option<u8> {
     }
 }
 
+/// A digest of either algorithm: what a file was found to be, or what it must be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Digest {
+    /// SHA-1, what Mojang publishes.
+    Sha1(Sha1Hex),
+    /// SHA-512, what Modrinth publishes.
+    Sha512(Sha512Hex),
+}
+
 /// A SHA-512 digest, as Modrinth publishes it next to every file.
 ///
 /// Much stronger than SHA-1: it is what Infernales checks for mods, together with the size.

@@ -9,7 +9,7 @@ use launcher_domain::install::plan::{ExpectedHash, FileKind, PlannedFile};
 use launcher_domain::relative_path::RelativePath;
 
 use crate::cancellation::CancellationToken;
-use crate::ports::{DownloadError, Downloader, InstalledFiles, Sha1Hasher};
+use crate::ports::{DownloadError, Downloader, InstalledFiles, Sha1Hasher, Sha512Hasher};
 
 /// An allowed URL used by the contract.
 pub const ARTIFACT_URL: &str = "https://libraries.minecraft.net/org/example/lib/1.0/lib-1.0.jar";
@@ -47,7 +47,7 @@ pub async fn check_downloader_contract<H, D, F, G>(
     hasher: &H,
     build: impl Fn(&[(&str, &[u8])]) -> Subject<D, F, G>,
 ) where
-    H: Sha1Hasher,
+    H: Sha1Hasher + Sha512Hasher,
     D: Downloader,
     F: InstalledFiles,
 {
@@ -71,13 +71,13 @@ pub async fn check_downloader_contract<H, D, F, G>(
     }
     let cancelled = CancellationToken::new();
     cancelled.cancel();
-    let [planned, _] = verifiable_files(hasher);
+    let [planned, ..] = verifiable_files(hasher);
     let expected = DownloadError::Cancelled;
     fails_without_leaving_the_file(&build(served), &planned, &cancelled, expected).await;
 }
 
 /// The served artifact, checked once with its published hash and once with its checksum file.
-fn verifiable_files(hasher: &impl Sha1Hasher) -> [PlannedFile; 2] {
+fn verifiable_files(hasher: &(impl Sha1Hasher + Sha512Hasher)) -> [PlannedFile; 3] {
     let length = CONTENT.len() as u64;
     let maven = ExpectedHash::MavenChecksum {
         url: CHECKSUM_URL.to_owned(),
@@ -85,13 +85,15 @@ fn verifiable_files(hasher: &impl Sha1Hasher) -> [PlannedFile; 2] {
     [
         file(ARTIFACT_URL, published(hasher), Some(length)),
         file(ARTIFACT_URL, maven, None),
+        file(ARTIFACT_URL, published_sha512(hasher), Some(length)),
     ]
 }
 
 /// Files that must be refused, with the error each one must produce.
-fn refused_files(hasher: &impl Sha1Hasher) -> Vec<(PlannedFile, DownloadError)> {
+fn refused_files(hasher: &(impl Sha1Hasher + Sha512Hasher)) -> Vec<(PlannedFile, DownloadError)> {
     let length = CONTENT.len() as u64;
     let wrong = ExpectedHash::Published(hasher.sha1(b"something else"));
+    let wrong_sha512 = ExpectedHash::Sha512(hasher.sha512(b"something else"));
     let missing = format!("{ARTIFACT_URL}.missing");
     let foreign_host = DownloadError::HostNotAllowed {
         host: "evil.example".to_owned(),
@@ -100,6 +102,14 @@ fn refused_files(hasher: &impl Sha1Hasher) -> Vec<(PlannedFile, DownloadError)> 
         (
             file(ARTIFACT_URL, wrong, Some(length)),
             DownloadError::HashMismatch,
+        ),
+        (
+            file(ARTIFACT_URL, wrong_sha512, Some(length)),
+            DownloadError::HashMismatch,
+        ),
+        (
+            file(ARTIFACT_URL, published_sha512(hasher), Some(length + 1)),
+            DownloadError::SizeMismatch,
         ),
         (
             file(ARTIFACT_URL, published(hasher), Some(length + 1)),
@@ -123,6 +133,10 @@ fn refused_files(hasher: &impl Sha1Hasher) -> Vec<(PlannedFile, DownloadError)> 
 
 fn published(hasher: &impl Sha1Hasher) -> ExpectedHash {
     ExpectedHash::Published(hasher.sha1(CONTENT))
+}
+
+fn published_sha512(hasher: &impl Sha512Hasher) -> ExpectedHash {
+    ExpectedHash::Sha512(hasher.sha512(CONTENT))
 }
 
 fn file(url: &str, hash: ExpectedHash, size: Option<u64>) -> PlannedFile {

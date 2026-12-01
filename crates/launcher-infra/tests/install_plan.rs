@@ -105,7 +105,7 @@ async fn plans_the_fabric_profile_with_checksum_files_for_unhashed_libraries() {
         .iter()
         .filter_map(|file| match &file.hash {
             ExpectedHash::MavenChecksum { url } => Some(url.as_str()),
-            ExpectedHash::Published(_) => None,
+            ExpectedHash::Published(_) | ExpectedHash::Sha512(_) => None,
         })
         .collect();
     assert_eq!(
@@ -156,7 +156,7 @@ async fn every_url_of_every_plan_is_https_on_an_allowed_host() {
             for file in plan_for(&version, &system).files() {
                 let checksum = match &file.hash {
                     ExpectedHash::MavenChecksum { url } => Some(url),
-                    ExpectedHash::Published(_) => None,
+                    ExpectedHash::Published(_) | ExpectedHash::Sha512(_) => None,
                 };
                 for url in std::iter::once(&file.url).chain(checksum) {
                     assert!(ensure_allowed_url(&allowed, url).is_ok(), "{url}");

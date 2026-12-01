@@ -19,6 +19,11 @@ serde_json = { workspace = true }
 # Justification: checks the SHA-1 that Mojang publishes for every file. Reuses the digest 0.10
 # family already in the dependency tree; see the commit that added it for the measurements.
 sha1 = { workspace = true }
+# Justification: checks the SHA-512 that Modrinth publishes for every mod, which is much stronger
+# than the SHA-1 of the other sources. Already in the tree (tauri and wry use sha2 0.10) and
+# of the same digest 0.10 family as `sha1`; no default features, so it is the portable code.
+# Measurement and decision: docs/decisiones/0015-sha512-para-mods.md.
+sha2 = { workspace = true }
 # Justification: the UUID of an offline account is the MD5 of the player name, as Minecraft
 # computes it. Same digest 0.10 family as `sha1`, so it shares all of its dependencies.
 md-5 = { workspace = true }

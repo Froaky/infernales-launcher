@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::integrity::Sha1Hex;
+use crate::integrity::{Sha1Hex, Sha512Hex};
 use crate::relative_path::RelativePath;
 use crate::version::details::{Download, ResolvedVersion};
 use crate::version::library::LibraryArtifact;
@@ -31,6 +31,8 @@ pub enum FileKind {
     LogConfig,
     /// A file of a Java runtime.
     RuntimeFile,
+    /// A mod of an instance, downloaded to a staging folder first.
+    Mod,
 }
 
 /// How the content of a file is checked.
@@ -38,6 +40,9 @@ pub enum FileKind {
 pub enum ExpectedHash {
     /// The digest published in the version metadata.
     Published(Sha1Hex),
+    /// A SHA-512 digest, which Modrinth publishes for every file of a mod. Much stronger than
+    /// SHA-1, so mods are verified with it.
+    Sha512(Sha512Hex),
     /// The metadata has no digest (plain Maven entries, such as some of Fabric's). It is read
     /// from the checksum file at `url`, published by the same repository next to the artifact.
     ///

@@ -1,7 +1,7 @@
 //! [`Downloader`] over HTTP: streamed, hashed on the fly, written atomically.
 //!
 //! One pass over the body: each chunk is checked against the expected size, added to the
-//! SHA-1 and written to `<destination>.part` through a fixed buffer, so memory stays flat
+//! digest (SHA-1 or SHA-512, whichever the source published) and written to `<destination>.part` through a fixed buffer, so memory stays flat
 //! whatever the size of the file. Only a file whose size and hash match is renamed to its
 //! destination. Writes use `std::fs` for the reasons given in [`crate::files`].
 
@@ -13,11 +13,11 @@ use std::time::Duration;
 use launcher_app::cancellation::CancellationToken;
 use launcher_app::ports::{DownloadError, Downloader};
 use launcher_domain::install::plan::{ExpectedHash, PlannedFile};
-use launcher_domain::integrity::{Sha1Hex, parse_checksum_file};
+use launcher_domain::integrity::{Digest, parse_checksum_file};
 use launcher_domain::network::AllowedHosts;
 
 use crate::files::resolve;
-use crate::hash::IncrementalSha1;
+use crate::hash::IncrementalDigest;
 use crate::http::{UrlError, ensure_allowed_url};
 use crate::transport::{
     FetchError, HttpTransport, ResponseBody, STATUS_OK, TransportError, fetch_to_memory,
@@ -54,16 +54,19 @@ impl<T: HttpTransport> HttpDownloader<T> {
     }
 
     /// The hash the content must have: published, or read from the Maven checksum file.
-    async fn expected_hash(&self, hash: &ExpectedHash) -> Result<Sha1Hex, DownloadError> {
+    async fn expected_hash(&self, hash: &ExpectedHash) -> Result<Digest, DownloadError> {
         let url = match hash {
-            ExpectedHash::Published(sha1) => return Ok(*sha1),
+            ExpectedHash::Published(sha1) => return Ok(Digest::Sha1(*sha1)),
+            ExpectedHash::Sha512(sha512) => return Ok(Digest::Sha512(*sha512)),
             ExpectedHash::MavenChecksum { url } => url,
         };
         let text = fetch_to_memory(&self.transport, &self.allowed, url, CHECKSUM_FILE_LIMIT)
             .await
             .map_err(checksum_error)?;
         let text = std::str::from_utf8(&text).map_err(|_| DownloadError::ChecksumUnavailable)?;
-        parse_checksum_file(text).map_err(|_| DownloadError::ChecksumUnavailable)
+        parse_checksum_file(text)
+            .map(Digest::Sha1)
+            .map_err(|_| DownloadError::ChecksumUnavailable)
     }
 }
 
@@ -85,6 +88,7 @@ impl<T: HttpTransport> Downloader for HttpDownloader<T> {
         let mut body = response.body;
         let streamed = Stream {
             expected_size: file.size,
+            expected_digest: &expected,
             cancel,
             received,
         };
@@ -102,19 +106,20 @@ impl<T: HttpTransport> Downloader for HttpDownloader<T> {
 /// The rules applied to each chunk of a body.
 struct Stream<'a> {
     expected_size: Option<u64>,
+    expected_digest: &'a Digest,
     cancel: &'a CancellationToken,
     received: &'a (dyn Fn(u64) + Sync),
 }
 
 impl Stream<'_> {
-    /// Copies `body` into `partial`, returning its size and SHA-1.
+    /// Copies `body` into `partial`, returning its size and its digest.
     async fn copy(
         &self,
         body: &mut impl ResponseBody,
         partial: &mut PartialFile,
-    ) -> Result<(u64, Sha1Hex), DownloadError> {
+    ) -> Result<(u64, Digest), DownloadError> {
         let mut chunk = Vec::new();
-        let mut digest = IncrementalSha1::new();
+        let mut digest = IncrementalDigest::matching(self.expected_digest);
         let mut size = 0_u64;
         while body.next_chunk(&mut chunk).await.map_err(transport_error)? {
             if self.cancel.is_cancelled() {

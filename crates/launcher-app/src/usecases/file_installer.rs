@@ -186,7 +186,11 @@ impl<D: Downloader, F: InstalledFiles> FileInstaller<'_, D, F> {
             (Verification::Full, ExpectedHash::Published(expected)) => {
                 Ok(self.files.sha1_of(&file.destination).await? == Some(*expected))
             }
-            (Verification::Full, ExpectedHash::MavenChecksum { .. }) => Ok(false),
+            // Neither hash is available on disk: a SHA-512 would need its own read of the
+            // file, and mods are never repaired this way (they are checked when installed).
+            (Verification::Full, ExpectedHash::MavenChecksum { .. } | ExpectedHash::Sha512(_)) => {
+                Ok(false)
+            }
         }
     }
 }

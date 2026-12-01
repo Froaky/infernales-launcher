@@ -4,16 +4,17 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use launcher_domain::install::plan::{ExpectedHash, PlannedFile};
-use launcher_domain::integrity::{Sha1Hex, parse_checksum_file};
+use launcher_domain::integrity::{Digest, Sha1Hex, Sha512Hex, parse_checksum_file};
 use launcher_domain::network::AllowedHosts;
 use launcher_domain::relative_path::RelativePath;
 
 use crate::cancellation::CancellationToken;
 use crate::ports::{
-    DownloadError, Downloader, FileCopier, InstalledFiles, Sha1Hasher, StorageError,
+    DownloadError, Downloader, FileCopier, InstalledFiles, Sha1Hasher, Sha512Hasher, StorageError,
 };
 
 const DIGEST_LENGTH: usize = 20;
+const LONG_DIGEST_LENGTH: usize = 64;
 const HTTPS_PREFIX: &str = "https://";
 
 /// A deterministic stand-in for SHA-1, for tests of the inner layers, which cannot depend on
@@ -34,6 +35,20 @@ impl Sha1Hasher for FakeSha1 {
             *slot ^= length_byte;
         }
         Sha1Hex::from_bytes(digest)
+    }
+}
+
+impl Sha512Hasher for FakeSha1 {
+    fn sha512(&self, bytes: &[u8]) -> Sha512Hex {
+        let mut digest = [0_u8; LONG_DIGEST_LENGTH];
+        for (position, byte) in bytes.iter().enumerate() {
+            let slot = position % LONG_DIGEST_LENGTH;
+            digest[slot] = digest[slot].rotate_left(5) ^ byte;
+        }
+        for (slot, length_byte) in digest.iter_mut().zip(bytes.len().to_le_bytes()) {
+            *slot ^= length_byte;
+        }
+        Sha512Hex::from_bytes(digest)
     }
 }
 
@@ -110,7 +125,7 @@ pub struct FakeDownloader<H> {
     attempts: Mutex<Vec<String>>,
 }
 
-impl<H: Sha1Hasher> FakeDownloader<H> {
+impl<H: Sha1Hasher + Sha512Hasher> FakeDownloader<H> {
     /// A downloader that writes to `disk` and allows the official hosts.
     #[must_use]
     pub fn new(disk: InMemoryDisk<H>) -> Self {
@@ -171,16 +186,21 @@ impl<H: Sha1Hasher> FakeDownloader<H> {
         if file.size.is_some_and(|size| size != content.len() as u64) {
             return Err(DownloadError::SizeMismatch);
         }
-        if self.disk.hasher.sha1(content) != expected {
+        let actual = match expected {
+            Digest::Sha1(_) => Digest::Sha1(self.disk.hasher.sha1(content)),
+            Digest::Sha512(_) => Digest::Sha512(self.disk.hasher.sha512(content)),
+        };
+        if actual != expected {
             return Err(DownloadError::HashMismatch);
         }
         self.disk.write(&file.destination, content);
         Ok(())
     }
 
-    fn expected_hash(&self, hash: &ExpectedHash) -> Result<Sha1Hex, DownloadError> {
+    fn expected_hash(&self, hash: &ExpectedHash) -> Result<Digest, DownloadError> {
         match hash {
-            ExpectedHash::Published(sha1) => Ok(*sha1),
+            ExpectedHash::Published(sha1) => Ok(Digest::Sha1(*sha1)),
+            ExpectedHash::Sha512(sha512) => Ok(Digest::Sha512(*sha512)),
             ExpectedHash::MavenChecksum { url } => {
                 self.check_host(url)?;
                 let text = self
@@ -189,7 +209,9 @@ impl<H: Sha1Hasher> FakeDownloader<H> {
                     .ok_or(DownloadError::ChecksumUnavailable)?;
                 let text =
                     std::str::from_utf8(text).map_err(|_| DownloadError::ChecksumUnavailable)?;
-                parse_checksum_file(text).map_err(|_| DownloadError::ChecksumUnavailable)
+                parse_checksum_file(text)
+                    .map(Digest::Sha1)
+                    .map_err(|_| DownloadError::ChecksumUnavailable)
             }
         }
     }
@@ -228,7 +250,7 @@ impl<H: Sha1Hasher> FakeDownloader<H> {
     }
 }
 
-impl<H: Sha1Hasher + Send + Sync> Downloader for FakeDownloader<H> {
+impl<H: Sha1Hasher + Sha512Hasher + Send + Sync> Downloader for FakeDownloader<H> {
     fn fetch(
         &self,
         file: &PlannedFile,

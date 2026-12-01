@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use launcher_app::ports::Sha1Hasher;
+use launcher_app::ports::{Sha1Hasher, Sha512Hasher};
 use launcher_app::retry::{RetryPolicy, RetryingDownloader};
 use launcher_app::testing::FakeSleeper;
 use launcher_app::testing::contract::{Subject, check_downloader_contract};
@@ -9,7 +9,7 @@ use launcher_domain::relative_path::RelativePath;
 
 use super::*;
 use crate::files::LocalFiles;
-use crate::hash::RustCryptoSha1;
+use crate::hash::{IncrementalSha1, RustCryptoSha1, RustCryptoSha512};
 use crate::testing::{FakeReply, FakeTransport, TempDir, pattern_byte};
 
 const URL: &str = "https://piston-data.mojang.com/v1/objects/abc/client.jar";
@@ -36,9 +36,24 @@ async fn fetch(downloader: &impl Downloader, file: &PlannedFile) -> Result<(), D
         .await
 }
 
+/// Both hashes the downloader verifies, for the contract.
+struct Hashes;
+
+impl Sha1Hasher for Hashes {
+    fn sha1(&self, bytes: &[u8]) -> launcher_domain::integrity::Sha1Hex {
+        RustCryptoSha1.sha1(bytes)
+    }
+}
+
+impl Sha512Hasher for Hashes {
+    fn sha512(&self, bytes: &[u8]) -> launcher_domain::integrity::Sha512Hex {
+        RustCryptoSha512.sha512(bytes)
+    }
+}
+
 #[tokio::test]
 async fn honours_the_downloader_contract() {
-    check_downloader_contract(&RustCryptoSha1, |served| {
+    check_downloader_contract(&Hashes, |served| {
         let dir = TempDir::new();
         let transport = served
             .iter()
@@ -302,4 +317,28 @@ async fn streams_a_large_file_without_holding_it() {
             .len(),
         SIZE
     );
+}
+
+#[tokio::test]
+async fn verifies_a_sha512_and_leaves_nothing_when_it_does_not_match() {
+    let dir = TempDir::new();
+    let transport = FakeTransport::new().serve(URL, CONTENT);
+    let downloader = downloader(transport, &dir);
+    let mut file = planned(CONTENT);
+    file.kind = FileKind::Mod;
+    file.hash = ExpectedHash::Sha512(RustCryptoSha512.sha512(CONTENT));
+
+    assert_eq!(fetch(&downloader, &file).await, Ok(()));
+    assert_eq!(dir.files(), [DESTINATION]);
+
+    let other = TempDir::new();
+    let transport = FakeTransport::new().serve(URL, CONTENT);
+    let downloader = self::downloader(transport, &other);
+    file.hash = ExpectedHash::Sha512(RustCryptoSha512.sha512(b"something else"));
+
+    assert_eq!(
+        fetch(&downloader, &file).await,
+        Err(DownloadError::HashMismatch)
+    );
+    assert_eq!(other.files(), Vec::<String>::new());
 }
