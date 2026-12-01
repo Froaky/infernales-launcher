@@ -303,3 +303,16 @@ export async function onGameState(handler: (event: GameStateEvent) => void): Pro
 export async function onGameLog(handler: (event: GameLogEvent) => void): Promise<Unlisten> {
   return (await backend).listen(EVENTS.gameLog, handler);
 }
+
+/**
+ * The version of the installed app, as `tauri.conf.json` declares it. It is read locally:
+ * there is no network request.
+ * @throws {ApiError} Never in practice; kept for a uniform API.
+ */
+export async function getAppVersion(): Promise<string> {
+  try {
+    return await (await backend).appVersion();
+  } catch (failure) {
+    throw toApiError(failure);
+  }
+}

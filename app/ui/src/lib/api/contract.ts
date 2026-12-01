@@ -86,4 +86,6 @@ export interface Backend {
   invoke<C extends CommandName>(command: C, args: Commands[C]['args']): Promise<Commands[C]['result']>;
   /** Calls `handler` with the payload of every `event` until the returned function is called. */
   listen<E extends EventName>(event: E, handler: (payload: EventPayloads[E]) => void): Promise<Unlisten>;
+  /** The version of the installed app (the one in `tauri.conf.json`). */
+  appVersion(): Promise<string>;
 }

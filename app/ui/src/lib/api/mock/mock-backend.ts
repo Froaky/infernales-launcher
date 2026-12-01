@@ -63,6 +63,9 @@ export class MockFailures {
 
 const ANSWER_DELAY_MS = 120;
 
+/** The version the simulation reports; it is not a real release. */
+const MOCK_APP_VERSION = '0.0.0-simulated';
+
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -88,6 +91,7 @@ export function createMockBackend(): Backend {
       await wait(ANSWER_DELAY_MS);
       return core.run(command, args);
     },
+    appVersion: async () => MOCK_APP_VERSION,
     async listen(event, handler) {
       return events.add(event, handler);
     },

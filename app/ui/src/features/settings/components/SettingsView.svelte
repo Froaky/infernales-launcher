@@ -2,6 +2,7 @@
   import { t } from '../../../lib/i18n';
   import ErrorNotice from '../../../lib/ui/ErrorNotice.svelte';
   import { LANGUAGES, ON_GAME_START_OPTIONS, type SettingsStore } from '../settings.store.svelte';
+  import AboutPanel from './AboutPanel.svelte';
   import NetworkPanel from './NetworkPanel.svelte';
 
   let { store }: { store: SettingsStore } = $props();
@@ -49,6 +50,7 @@
     </fieldset>
 
     <NetworkPanel />
+    <AboutPanel />
   </div>
 </section>
 

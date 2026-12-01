@@ -7,7 +7,7 @@ Raíz de composición de la app de escritorio. Crate `infernales-app`.
 - `dto.rs` y `dto/`: las formas que ve la interfaz. De acá se generan los tipos de TypeScript (`ts-rs`) en `ui/src/lib/api/generated/`.
 - `error.rs`: `UiError { code, params }`. El `code` es una clave de traducción (`catalog.unreachable`), nunca texto.
 - `game_window.rs`: qué hace la ventana cuando el juego abre y cuando cierra (`on_game_start`). La decisión es una función pura; solo dos funciones finas tocan las ventanas.
-- `capabilities/default.json`: permisos de la ventana: solo escuchar y dejar de escuchar eventos (`core:event:allow-listen` y `allow-unlisten`). No hay plugins.
+- `capabilities/default.json`: permisos de la ventana: escuchar y dejar de escuchar eventos (`core:event:allow-listen` y `allow-unlisten`) y leer la versión de la app (`core:app:allow-version`, para el panel "Acerca de" de Ajustes). No hay plugins.
 - `tauri.conf.json`: una sola ventana y CSP estricta (solo recursos propios; sin red desde la interfaz).
 
 ## Contrato con la interfaz
