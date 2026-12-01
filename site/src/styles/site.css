@@ -124,6 +124,8 @@ details p { padding: 0 0 20px; color: var(--mu); }
 
 .descargar .acts { margin-top: 24px; }
 .descargar .fine { max-width: 70ch; }
+.descargar .acts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.descargar .hash code { font: 400 0.92em var(--f-mono); overflow-wrap: anywhere; }
 .cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px 56px; margin-top: 44px; }
 .cols h3 { font-size: 34px; margin-bottom: 8px; }
 .cols p { color: var(--mu); }

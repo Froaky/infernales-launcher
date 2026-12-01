@@ -2,7 +2,16 @@
 import Base from "../layouts/Base.astro";
 import Footer from "./Footer.astro";
 import { fill, getMessages, homePath, privacyPath, type Lang } from "../i18n/index";
-import { APP_VERSION, EXAMPLE_HASH, EXAMPLE_INSTALLER, RELEASES_URL, REPO_URL, VERIFY_GUIDE_URL } from "../site";
+import {
+  APP_VERSION,
+  EXAMPLE_HASH,
+  EXAMPLE_INSTALLER,
+  LATEST_RELEASE,
+  RELEASES_URL,
+  REPO_URL,
+  VERIFY_GUIDE_URL,
+  withBase,
+} from "../site";
 
 interface Props {
   lang: Lang;
@@ -10,7 +19,14 @@ interface Props {
 const { lang } = Astro.props;
 const t = getMessages(lang);
 const otherLang: Lang = lang === "es" ? "en" : "es";
-const version = { version: APP_VERSION };
+// The version the page talks about: the newest published release when the site was built with
+// it (the button downloads that one), otherwise the version of this source tree and a button to
+// the list of releases.
+const release = LATEST_RELEASE;
+const version = { version: release?.version ?? APP_VERSION };
+// Same unit as Windows' file properties (1 MB = 1024 × 1024 bytes), with the decimal mark of the language.
+const sizeInMb = release ? (release.installerBytes / (1024 * 1024)).toFixed(1) : "";
+const downloadValues = { ...version, size: lang === "es" ? sizeInMb.replace(".", ",") : sizeInMb };
 const hashCommand = `Get-FileHash .\\${EXAMPLE_INSTALLER} -Algorithm SHA256`;
 const attestCommand = `gh attestation verify .\\${EXAMPLE_INSTALLER} --repo Froaky/infernales-launcher`;
 ---
@@ -20,7 +36,7 @@ const attestCommand = `gh attestation verify .\\${EXAMPLE_INSTALLER} --repo Froa
   <header class="hero">
     <div class="wrap">
       <div class="top">
-        <a class="logo" href={homePath(lang)}><img src="/logo.svg" alt="" width="34" height="34" />Infernales</a>
+        <a class="logo" href={homePath(lang)}><img src={withBase("/logo.svg")} alt="" width="34" height="34" />Infernales</a>
         <nav aria-label={t.nav.label}>
           <a href="#funciones">{t.nav.features}</a>
           <a href="#descargar">{t.nav.download}</a>
@@ -33,7 +49,7 @@ const attestCommand = `gh attestation verify .\\${EXAMPLE_INSTALLER} --repo Froa
       </div>
       <div class="mega-row">
         <h1 class="mega">Infernales</h1>
-        <img src="/logo.svg" alt="" width="170" height="170" />
+        <img src={withBase("/logo.svg")} alt="" width="170" height="170" />
       </div>
       <p class="lead">{t.hero.lead}</p>
       <div class="acts">
@@ -42,7 +58,7 @@ const attestCommand = `gh attestation verify .\\${EXAMPLE_INSTALLER} --repo Froa
       </div>
       <p class="fine">{fill(t.hero.fine, version)}</p>
       <figure class="shot">
-        <img src="/captura-biblioteca.png" width="1256" height="839" alt={t.preview.alt} />
+        <img src={withBase("/captura-biblioteca.png")} width="1256" height="839" alt={t.preview.alt} />
         <figcaption>{fill(t.preview.caption, version)}</figcaption>
       </figure>
     </div>
@@ -78,8 +94,21 @@ const attestCommand = `gh attestation verify .\\${EXAMPLE_INSTALLER} --repo Froa
       <div class="wrap">
         <h2 class="titulo">{t.download.title}</h2>
         <p class="intro">{t.download.intro}</p>
-        <p class="acts"><a class="btn btn--rojo" href={RELEASES_URL} rel="noopener">{t.download.button}</a></p>
-        <p class="fine">{fill(t.download.button_note, version)}</p>
+        {release ? (
+          <>
+            <p class="acts">
+              <a class="btn btn--rojo" href={release.installerUrl} rel="noopener">{fill(t.download.direct_button, downloadValues)}</a>
+              <a class="btn btn--linea" href={RELEASES_URL} rel="noopener">{t.download.all_versions}</a>
+            </p>
+            <p class="fine">{fill(t.download.direct_note, downloadValues)}</p>
+            <p class="fine hash">{t.download.hash_label} <code>{release.sha256}</code></p>
+          </>
+        ) : (
+          <>
+            <p class="acts"><a class="btn btn--rojo" href={RELEASES_URL} rel="noopener">{t.download.button}</a></p>
+            <p class="fine">{fill(t.download.button_note, version)}</p>
+          </>
+        )}
         <div class="cols">
           <div>
             <h3>{t.download.requirements_title}</h3>

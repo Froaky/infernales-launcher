@@ -1,6 +1,6 @@
 ---
 import { getMessages, homePath, privacyPath, type Lang } from "../i18n/index";
-import { REPO_URL, VERIFY_GUIDE_URL } from "../site";
+import { REPO_URL, VERIFY_GUIDE_URL, withBase } from "../site";
 
 interface Props {
   lang: Lang;
@@ -12,7 +12,7 @@ const t = getMessages(lang);
   <div class="franja"></div>
   <div class="wrap">
     <div class="fgrid">
-      <a class="logo" href={homePath(lang)}><img src="/logo.svg" alt="" width="34" height="34" />Infernales</a>
+      <a class="logo" href={homePath(lang)}><img src={withBase("/logo.svg")} alt="" width="34" height="34" />Infernales</a>
       <div>
         <a href={REPO_URL} rel="noopener">{t.footer.code}</a> ·
         <a href={VERIFY_GUIDE_URL} rel="noopener">{t.footer.verify}</a> ·

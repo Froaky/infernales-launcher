@@ -68,6 +68,10 @@
   "download": {
     "title": "Download",
     "intro": "64-bit Windows 10 and 11. Free and open source. The installer is about 2 MB and installs for your user only, with no administrator rights.",
+    "direct_button": "Download Infernales {version} for Windows ({size} MB)",
+    "all_versions": "See all versions",
+    "direct_note": "It downloads a .exe file directly, with no GitHub account and nothing to install first. It is a prerelease and is not signed yet: Windows will warn about an “unknown publisher” (the explanation is below).",
+    "hash_label": "SHA256 of the installer:",
     "button": "See the releases on GitHub",
     "button_note": "Download the installer (the .exe file) and SHA256SUMS of version {version}. It is a prerelease, which is why GitHub doesn't mark it as “latest”.",
     "requirements_title": "Requirements",
@@ -134,6 +138,7 @@
     "services": "Actions that the user starts contact only these services: Mojang (<code>piston-meta.mojang.com</code>, <code>piston-data.mojang.com</code>, <code>launchermeta.mojang.com</code>, <code>launcher.mojang.com</code>, <code>libraries.minecraft.net</code>, <code>resources.download.minecraft.net</code>), Fabric (<code>meta.fabricmc.net</code>, <code>maven.fabricmc.net</code>) and Modrinth (<code>api.modrinth.com</code>, <code>cdn.modrinth.com</code>). The list is closed and enforced in code. Their requests are subject to each service's own privacy policy.",
     "hardware": "Hardware information read to recommend a configuration never leaves the computer. Account tokens, when a Microsoft account is used, are stored in the system keyring. (Microsoft sign-in is not available yet.)",
     "installer": "The Windows installer installs for the current user only and can be uninstalled from Windows' installed apps list; uninstalling does not delete your game data. If Microsoft's WebView2 runtime is not already installed, the installer downloads Microsoft's bootstrapper (from <code>go.microsoft.com</code>) and runs it. WebView2 is a separate Microsoft component and stays installed when Infernales is removed.",
+    "website": "This website is static: it uses no cookies, JavaScript, analytics or content from other sites. It is hosted on GitHub Pages, so GitHub, as the host, receives your IP address and the usual data of any web request when you visit it, and handles them under its own privacy policy. The download button downloads the installer from the releases published on GitHub.",
     "back": "Back to the home page"
   },
   "footer": {

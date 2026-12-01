@@ -1,3 +1,4 @@
+import { withBase } from "../site";
 import es from "./es.json";
 import en from "./en.json";
 
@@ -14,14 +15,14 @@ export function getMessages(lang: Lang): Messages {
   return messages[lang];
 }
 
-/** Path of the home page for a language: Spanish lives at the root. */
+/** Path of the home page for a language, with the folder of the site: Spanish lives at the root. */
 export function homePath(lang: Lang): string {
-  return lang === "es" ? "/" : "/en/";
+  return withBase(lang === "es" ? "/" : "/en/");
 }
 
-/** Path of the privacy policy page for a language. */
+/** Path of the privacy policy page for a language, with the folder of the site. */
 export function privacyPath(lang: Lang): string {
-  return lang === "es" ? "/privacidad/" : "/en/privacy/";
+  return withBase(lang === "es" ? "/privacidad/" : "/en/privacy/");
 }
 
 /** Fills the `{name}` placeholders of a translation. */

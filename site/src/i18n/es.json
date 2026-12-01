@@ -68,6 +68,10 @@
   "download": {
     "title": "Descargar",
     "intro": "Windows 10 y 11, de 64 bits. Gratis y de código abierto. El instalador pesa unos 2 MB y se instala solo para tu usuario, sin permisos de administrador.",
+    "direct_button": "Descargar Infernales {version} para Windows ({size} MB)",
+    "all_versions": "Ver todas las versiones",
+    "direct_note": "Se baja un archivo .exe directo, sin cuenta de GitHub ni nada que instalar antes. Es una prerelease y todavía no está firmada: Windows va a avisar de un “editor desconocido” (la explicación está más abajo).",
+    "hash_label": "SHA256 del instalador:",
     "button": "Ver las versiones en GitHub",
     "button_note": "Bajá el instalador (el archivo .exe) y SHA256SUMS de la versión {version}. Es una prerelease, por eso GitHub no la marca como “última”.",
     "requirements_title": "Requisitos",
@@ -134,6 +138,7 @@
     "services": "Las acciones que inicia el usuario contactan solo estos servicios: Mojang (<code>piston-meta.mojang.com</code>, <code>piston-data.mojang.com</code>, <code>launchermeta.mojang.com</code>, <code>launcher.mojang.com</code>, <code>libraries.minecraft.net</code>, <code>resources.download.minecraft.net</code>), Fabric (<code>meta.fabricmc.net</code>, <code>maven.fabricmc.net</code>) y Modrinth (<code>api.modrinth.com</code>, <code>cdn.modrinth.com</code>). La lista es cerrada y el código la hace cumplir. Esas solicitudes se rigen por la política de privacidad de cada servicio.",
     "hardware": "La información del equipo que se lee para recomendar una configuración nunca sale de la computadora. Los tokens de la cuenta, cuando se usa una cuenta de Microsoft, se guardan en el llavero del sistema. (El inicio de sesión con Microsoft todavía no está disponible.)",
     "installer": "El instalador de Windows instala solo para el usuario actual y se puede desinstalar desde la lista de aplicaciones instaladas de Windows; desinstalar no borra los datos del juego. Si el componente WebView2 de Microsoft no está instalado, el instalador baja el instalador de arranque de Microsoft (desde <code>go.microsoft.com</code>) y lo ejecuta. WebView2 es un componente aparte de Microsoft y queda instalado al quitar Infernales.",
+    "website": "Este sitio web es estático: no usa cookies, JavaScript, analíticas ni contenido de otros sitios. Está alojado en GitHub Pages, así que GitHub, como anfitrión, recibe tu dirección IP y los datos normales de cualquier pedido web cuando lo visitás, y los trata según su propia política de privacidad. El botón de descarga baja el instalador desde las versiones publicadas en GitHub.",
     "back": "Volver al inicio"
   },
   "footer": {

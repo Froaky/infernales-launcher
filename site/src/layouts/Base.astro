@@ -2,7 +2,7 @@
 import "../styles/tokens.css";
 import "../styles/site.css";
 import { LANGS, homePath, privacyPath, type Lang } from "../i18n/index";
-import { SITE_URL } from "../site";
+import { SITE_ORIGIN, withBase } from "../site";
 
 interface Props {
   lang: Lang;
@@ -14,7 +14,7 @@ interface Props {
 
 const { lang, title, description, page = "home" } = Astro.props;
 const pathOf = (code: Lang) => (page === "privacy" ? privacyPath(code) : homePath(code));
-const canonical = SITE_URL + pathOf(lang);
+const canonical = SITE_ORIGIN + pathOf(lang);
 ---
 <!doctype html>
 <html lang={lang}>
@@ -24,10 +24,10 @@ const canonical = SITE_URL + pathOf(lang);
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#E9E3D9" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
     <link rel="canonical" href={canonical} />
-    {LANGS.map((code) => <link rel="alternate" hreflang={code} href={SITE_URL + pathOf(code)} />)}
-    <link rel="alternate" hreflang="x-default" href={SITE_URL + pathOf("es")} />
+    {LANGS.map((code) => <link rel="alternate" hreflang={code} href={SITE_ORIGIN + pathOf(code)} />)}
+    <link rel="alternate" hreflang="x-default" href={SITE_ORIGIN + pathOf("es")} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

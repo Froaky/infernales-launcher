@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Footer from "./Footer.astro";
 import { getMessages, homePath, privacyPath, type Lang } from "../i18n/index";
+import { withBase } from "../site";
 
 interface Props {
   lang: Lang;
@@ -13,7 +14,7 @@ const otherLang: Lang = lang === "es" ? "en" : "es";
 <Base lang={lang} title={t.meta.privacy_title} description={t.meta.privacy_description} page="privacy">
   <div class="wrap">
     <div class="top">
-      <a class="logo" href={homePath(lang)}><img src="/logo.svg" alt="" width="34" height="34" />Infernales</a>
+      <a class="logo" href={homePath(lang)}><img src={withBase("/logo.svg")} alt="" width="34" height="34" />Infernales</a>
       <nav aria-label={t.nav.label}>
         <a class="keep" href={privacyPath(otherLang)} hreflang={otherLang} lang={otherLang}>{t.nav.language}</a>
       </nav>
@@ -27,6 +28,7 @@ const otherLang: Lang = lang === "es" ? "en" : "es";
       <p set:html={t.privacy.services} />
       <p>{t.privacy.hardware}</p>
       <p set:html={t.privacy.installer} />
+      <p>{t.privacy.website}</p>
       <p class="volver"><a href={homePath(lang)}>{t.privacy.back}</a></p>
     </div>
   </main>

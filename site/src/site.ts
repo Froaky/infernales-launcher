@@ -1,7 +1,16 @@
 import tauriConfig from "../../app/src-tauri/tauri.conf.json";
+import latestRelease from "./latest-release";
 
-/** Public address of the site, used for canonical and hreflang links. Placeholder until the owner chooses where to host it. */
-export const SITE_URL = "https://infernales.example";
+/** Address of the site without the folder it lives in (`astro.config.mjs`): used for canonical and hreflang links. */
+export const SITE_ORIGIN: string = import.meta.env.SITE ?? "https://froaky.github.io";
+
+/** Folder of the site on its host (`/infernales-launcher` on GitHub Pages, empty on a domain of its own). */
+const BASE: string = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
+
+/** Puts the folder of the site in front of an absolute path of the site (`/logo.svg`). */
+export function withBase(path: string): string {
+  return `${BASE}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 /** Source repository. */
 export const REPO_URL = "https://github.com/Froaky/infernales-launcher";
@@ -17,6 +26,13 @@ export const VERIFY_GUIDE_URL = `${REPO_URL}/blob/main/docs/VERIFICAR-RELEASE.md
 
 /** Version of the app this site describes: the one in `tauri.conf.json`, so it never goes stale. */
 export const APP_VERSION: string = tauriConfig.version;
+
+/**
+ * The newest published release, read from GitHub when the site is built (see
+ * `scripts/latest-release.mjs`), or `null` when it was built without it: the download section
+ * then falls back to the page of all the releases.
+ */
+export const LATEST_RELEASE = latestRelease;
 
 /** Name of the installer the verification section uses as its example. */
 export const EXAMPLE_INSTALLER = `Infernales_${APP_VERSION}_x64-setup.exe`;
