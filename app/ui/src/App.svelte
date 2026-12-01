@@ -12,9 +12,10 @@
   import { entryId } from './features/library/selection';
   import PlayPanel from './features/play/components/PlayPanel.svelte';
   import {
-    account, deleteInstance, gameConsole, instanceActions, instanceSettings, library, navigation, newInstance, play, settings,
+    account, deleteInstance, gameConsole, installedMods, instanceActions, instanceSettings, library, modSearch, modTray, mods,
+    navigation, newInstance, play, settings,
   } from './composition';
-  import type { InstanceEntryDto } from './lib/api';
+  import type { InstanceDto, InstanceEntryDto } from './lib/api';
   import { t } from './lib/i18n';
   import AppHeader from './lib/ui/AppHeader.svelte';
   import StatusBar from './lib/ui/StatusBar.svelte';
@@ -31,9 +32,25 @@
     deleteInstance.request({ id: entryId(entry), label });
   }
 
-  function deleteBlockedReason(id: string): string | null {
-    return play.isBusy(id) ? t('library.delete_blocked') : null;
+  /** Whether the game or the mods are busy in an instance: it cannot be deleted, changed or played. */
+  function isBusy(id: string): boolean {
+    return play.isBusy(id) || modTray.isBusy(id);
   }
+
+  function deleteBlockedReason(id: string): string | null {
+    return isBusy(id) ? t('library.delete_blocked') : null;
+  }
+
+  function openMods(instance: InstanceDto): void {
+    mods.openFor(instance.id, instance.loader === 'vanilla' ? 'recipes' : 'installed');
+    navigation.go('mods');
+  }
+
+  // How many mods each instance with a loader has, for its card and its panel.
+  $effect(() => {
+    const withLoader = library.instances.filter((instance) => instance.loader !== 'vanilla').map((instance) => instance.id);
+    if (withLoader.length > 0) void installedMods.loadCounts(withLoader);
+  });
 </script>
 
 <div class="window">
@@ -43,16 +60,30 @@
   <main>
     <!-- Both screens stay mounted once opened, so going back finds everything as it was. -->
     <div class="view" hidden={navigation.section !== 'library'}>
-      <LibraryView store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}>
+      <LibraryView
+        store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}
+        modCount={(id) => installedMods.countOf(id)} onopenmods={openMods}
+      >
         {#snippet playPanel(instance)}
-          <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
+          <PlayPanel instanceId={instance.id} store={play} {gameConsole} isBlocked={modTray.isBusy(instance.id)} />
         {/snippet}
         {#snippet manage(instance)}
-          <InstanceActions {instance} store={instanceActions} isBusy={play.isBusy(instance.id)} />
-          <InstanceSettings {instance} store={instanceSettings} isLocked={play.isBusy(instance.id)} />
+          <InstanceActions {instance} store={instanceActions} isBusy={isBusy(instance.id)} />
+          <InstanceSettings {instance} store={instanceSettings} isLocked={isBusy(instance.id)} />
         {/snippet}
       </LibraryView>
     </div>
+    <!-- The mods screen is its own chunk too: it is loaded the first time the tab opens. -->
+    {#if navigation.hasOpened('mods')}
+      <div class="view" hidden={navigation.section !== 'mods'}>
+        {#await import('./features/mods/components/ModsView.svelte') then module}
+          <module.default
+            store={mods} search={modSearch} tray={modTray} installed={installedMods}
+            instances={library.instances} preferredId={library.selectedId}
+          />
+        {/await}
+      </div>
+    {/if}
     {#if navigation.hasOpened('settings')}
       <div class="view" hidden={navigation.section !== 'settings'}>
         {#await import('./features/settings/components/SettingsView.svelte') then module}

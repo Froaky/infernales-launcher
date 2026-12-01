@@ -9,14 +9,16 @@
     selectedId: string | null;
     onselect: (id: string) => void;
     onnew: () => void;
+    /** How many mods an instance has, when known. */
+    modCount: (id: string) => number | undefined;
   }
 
-  let { entries, selectedId, onselect, onnew }: Props = $props();
+  let { entries, selectedId, onselect, onnew, modCount }: Props = $props();
 </script>
 
 <ul class="grid">
   {#each entries as entry (entryId(entry))}
-    <li><Poster {entry} isSelected={entryId(entry) === selectedId} {onselect} /></li>
+    <li><Poster {entry} isSelected={entryId(entry) === selectedId} modCount={modCount(entryId(entry))} {onselect} /></li>
   {/each}
   <li>
     <button type="button" class="new" onclick={onnew}>

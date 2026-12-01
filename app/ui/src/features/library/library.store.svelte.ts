@@ -1,4 +1,4 @@
-import { ApiError, listInstances, type InstanceEntryDto } from '../../lib/api';
+import { ApiError, listInstances, type InstanceDto, type InstanceEntryDto } from '../../lib/api';
 import { chooseSelection, entryId } from './selection';
 
 /** What the store needs from the core; the real function by default, a fake in tests. */
@@ -21,6 +21,11 @@ export class LibraryStore {
   /** The entries to draw; empty while loading or after a failure. */
   get entries(): readonly InstanceEntryDto[] {
     return this.state.status === 'ready' ? this.state.entries : [];
+  }
+
+  /** The instances that can be read, in the order of the list (the damaged ones are left out). */
+  get instances(): InstanceDto[] {
+    return this.entries.flatMap((entry) => (entry.status === 'ok' ? [entry.instance] : []));
   }
 
   /** The selected entry, if there is one. */

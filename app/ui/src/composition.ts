@@ -9,6 +9,10 @@ import { InstanceActionsStore } from './features/instance-actions/instance-actio
 import { suggestCopyName } from './features/instance-actions/copy-name';
 import { InstanceSettingsStore } from './features/instance-settings/instance-settings.store.svelte';
 import { LibraryStore } from './features/library/library.store.svelte';
+import { InstalledModsStore } from './features/mods/installed-mods.store.svelte';
+import { InstallTrayStore } from './features/mods/install-tray.store.svelte';
+import { ModSearchStore } from './features/mods/mod-search.store.svelte';
+import { ModsStore } from './features/mods/mods.store.svelte';
 import { NewInstanceStore } from './features/new-instance/new-instance.store.svelte';
 import { PlayStore } from './features/play/play.store.svelte';
 import { SettingsStore } from './features/settings/settings.store.svelte';
@@ -40,6 +44,27 @@ export const deleteInstance = new DeleteInstanceStore(
   () => void library.refresh(),
 );
 
+/** The mods installed in the selected instance, and how many mods each instance has. */
+export const installedMods = new InstalledModsStore();
+
+/** The search of mods for the selected instance. */
+export const modSearch = new ModSearchStore();
+
+/** What "to install" shows; after an installation the list of installed mods is read again. */
+export const modTray: InstallTrayStore = new InstallTrayStore(
+  (recipeId) => mods.recipeSlugs(recipeId),
+  (_instanceId, outcome) => {
+    if (outcome === 'completed') void installedMods.load();
+  },
+);
+
+/** The Mods tab; "create an instance with mods" opens the new instance screen already on mods. */
+export const mods: ModsStore = new ModsStore(
+  () => library.instances,
+  { search: modSearch, tray: modTray, installed: installedMods },
+  () => newInstance.open('mods'),
+);
+
 /**
  * The new instance screen. It asks for the player name when there is no account yet; the new
  * instance is selected in the library and, by default, the game starts at once.
@@ -48,9 +73,16 @@ export const newInstance = new NewInstanceStore(
   () => t('new_instance.default_name'),
   { hasAccount: () => account.account !== null, remember: (saved) => account.remember(saved) },
   (instance, intent) => {
-    void library.refresh(instance.id);
-    if (intent === 'play') void play.play(instance.id);
-    else navigation.go('mods');
+    const isInLibrary = library.refresh(instance.id);
+    if (intent === 'play') {
+      void play.play(instance.id);
+      return;
+    }
+    // The tab opens once the library knows the instance, so it never picks another one meanwhile.
+    void isInLibrary.then(() => {
+      mods.openFor(instance.id, 'recipes');
+      navigation.go('mods');
+    });
   },
 );
 

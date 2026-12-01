@@ -11,6 +11,13 @@ function entry(id: string): InstanceEntryDto {
 }
 
 describe('LibraryStore', () => {
+  it('lists the instances that can be read and leaves out the damaged ones', async () => {
+    const broken: InstanceEntryDto = { status: 'broken', id: 'x', error: { code: 'instance.corrupt', params: {} } };
+    const store = new LibraryStore({ listInstances: async () => [entry('a'), broken, entry('b')] });
+    await store.load();
+    expect(store.instances.map((instance) => instance.id)).toEqual(['a', 'b']);
+  });
+
   it('starts loading, then selects the first instance', async () => {
     const store = new LibraryStore({ listInstances: async () => [entry('a'), entry('b')] });
     expect(store.state.status).toBe('loading');

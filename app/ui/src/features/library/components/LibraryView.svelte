@@ -21,9 +21,13 @@
     ondelete: (entry: InstanceEntryDto) => void;
     /** Why an instance cannot be deleted right now, or `null`. */
     deleteBlockedReason: (id: string) => string | null;
+    /** How many mods an instance has, when known. */
+    modCount: (id: string) => number | undefined;
+    /** Opens the Mods tab on an instance. */
+    onopenmods: (instance: InstanceDto) => void;
   }
 
-  let { store, onnew, playPanel, manage, ondelete, deleteBlockedReason }: Props = $props();
+  let { store, onnew, playPanel, manage, ondelete, deleteBlockedReason, modCount, onopenmods }: Props = $props();
 
   onMount(() => store.load());
 
@@ -48,7 +52,7 @@
     {:else if listState.entries.length === 0}
       <EmptyLibrary {onnew} />
     {:else}
-      <PosterGrid entries={listState.entries} selectedId={store.selectedId} onselect={(id) => store.select(id)} {onnew} />
+      <PosterGrid entries={listState.entries} selectedId={store.selectedId} onselect={(id) => store.select(id)} {onnew} {modCount} />
     {/if}
   </div>
 
@@ -58,7 +62,7 @@
     {#snippet instanceManage()}{@render manage(instance)}{/snippet}
     <InstanceDetail
       {instance} playPanel={instancePlayPanel} manage={instanceManage} deleteBlockedReason={deleteBlockedReason(instance.id)}
-      ondelete={() => ondelete(selected)}
+      modCount={modCount(instance.id)} onopenmods={() => onopenmods(instance)} ondelete={() => ondelete(selected)}
     />
   {:else if selected?.status === 'broken'}
     <BrokenDetail id={selected.id} error={selected.error} ondelete={() => ondelete(selected)} />

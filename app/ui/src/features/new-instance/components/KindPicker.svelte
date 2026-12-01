@@ -12,7 +12,7 @@
   /** The ways to start. "A ready pack" belongs to a later milestone and shows as soon. */
   const OPTIONS = [
     { id: 'vanilla', isAvailable: true },
-    { id: 'mods', isAvailable: false },
+    { id: 'mods', isAvailable: true },
     { id: 'pack', isAvailable: false },
   ] as const;
 </script>

@@ -36,3 +36,19 @@ export function formatTimeAgo(epochSeconds: number, nowSeconds: number, locale: 
   if (days < DAYS_PER_MONTH) return formatter.format(-Math.floor(days / DAYS_PER_WEEK), 'week');
   return formatter.format(-Math.floor(days / DAYS_PER_MONTH), 'month');
 }
+
+const BYTES_PER_KB = 1024;
+
+/** A file size the way a person reads it: `340 KB` below a megabyte, `1.2 MB` from there up. */
+export function formatSize(bytes: number, locale: string): string {
+  if (bytes < BYTES_PER_MB) {
+    const kilobytes = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.max(1, Math.round(bytes / BYTES_PER_KB)));
+    return `${kilobytes} KB`;
+  }
+  return formatMegabytes(bytes, locale);
+}
+
+/** A big count in short form: `54 M`, `12 mil`; plain below a thousand. */
+export function formatCount(count: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(count);
+}

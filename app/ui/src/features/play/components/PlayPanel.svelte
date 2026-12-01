@@ -11,16 +11,18 @@
     instanceId: string;
     store: PlayStore;
     gameConsole: GameConsoleStore;
+    /** Something else is working in this instance (mods are being installed), so it cannot be played now. */
+    isBlocked?: boolean;
   }
 
-  let { instanceId, store, gameConsole }: Props = $props();
+  let { instanceId, store, gameConsole, isBlocked = false }: Props = $props();
 
   let isConsoleOpen = $state(false);
   const playState = $derived(store.stateOf(instanceId));
   const fillPercent = $derived(
     playState.phase === 'preparing' ? Math.round((progressFraction(playState.progress) ?? 0) * 100) : 0,
   );
-  const canPlay = $derived(canRequestPlay(playState));
+  const canPlay = $derived(canRequestPlay(playState) && !isBlocked);
   const label = $derived(
     playState.phase === 'preparing' ? t(`play.stage.${playState.progress?.stage ?? 'downloading_version'}`) :
     playState.phase === 'launching' ? t('play.starting') :

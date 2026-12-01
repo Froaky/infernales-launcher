@@ -6,15 +6,25 @@
   interface Props {
     entry: InstanceEntryDto;
     isSelected: boolean;
+    /** How many mods the instance has; `undefined` when it has no loader or was not read. */
+    modCount?: number;
     onselect: (id: string) => void;
   }
 
-  let { entry, isSelected, onselect }: Props = $props();
+  let { entry, isSelected, modCount, onselect }: Props = $props();
 
   const id = $derived(entryId(entry));
   const title = $derived(entry.status === 'ok' ? entry.instance.name : t('library.broken_title'));
   const subtitle = $derived(
-    entry.status === 'ok' ? `${entry.instance.version} · ${t('library.loader.vanilla')}` : id,
+    entry.status !== 'ok'
+      ? id
+      : [
+          entry.instance.version,
+          t(`library.loader.${entry.instance.loader}`),
+          modCount === undefined ? null : t(modCount === 1 ? 'library.mods_count_one' : 'library.mods_count_other', { count: modCount }),
+        ]
+          .filter((part) => part !== null)
+          .join(' · '),
   );
   const letter = $derived([...title][0]?.toUpperCase() ?? '?');
 </script>
