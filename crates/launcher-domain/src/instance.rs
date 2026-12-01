@@ -7,7 +7,7 @@
 use std::cmp::Ordering;
 use std::fmt;
 
-use crate::launch::Memory;
+use crate::launch::{DisplayMode, JvmArguments, Memory};
 use crate::version::VersionId;
 
 /// Stable identifier of an instance: 16 lowercase hexadecimal digits.
@@ -202,10 +202,67 @@ pub struct Instance {
     pub loader: Loader,
     /// Memory for the game.
     pub memory: Memory,
+    /// Extra JVM arguments, after the memory ones.
+    pub jvm_arguments: JvmArguments,
+    /// How the game's window is shown.
+    pub display: DisplayMode,
     /// When it was created.
     pub created_at: Timestamp,
     /// When it was last played, if ever.
     pub last_played: Option<Timestamp>,
+}
+
+/// What the player can change about how an instance plays, all at once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstanceSettings {
+    /// Memory for the game.
+    pub memory: Memory,
+    /// Extra JVM arguments, after the memory ones.
+    pub jvm_arguments: JvmArguments,
+    /// How the game's window is shown.
+    pub display: DisplayMode,
+}
+
+impl Instance {
+    /// The settings the player can change.
+    #[must_use]
+    pub fn settings(&self) -> InstanceSettings {
+        InstanceSettings {
+            memory: self.memory,
+            jvm_arguments: self.jvm_arguments.clone(),
+            display: self.display,
+        }
+    }
+
+    /// This instance with `settings` instead of its own.
+    #[must_use]
+    pub fn with_settings(self, settings: InstanceSettings) -> Self {
+        Self {
+            memory: settings.memory,
+            jvm_arguments: settings.jvm_arguments,
+            display: settings.display,
+            ..self
+        }
+    }
+
+    /// This instance with another name. Its identifier, and so its folder, does not change.
+    #[must_use]
+    pub fn renamed(self, name: InstanceName) -> Self {
+        Self { name, ..self }
+    }
+
+    /// A copy under a new identifier and name: same version, loader and settings, created at
+    /// `now` and never played.
+    #[must_use]
+    pub fn copy_as(&self, id: InstanceId, name: InstanceName, now: Timestamp) -> Self {
+        Self {
+            id,
+            name,
+            created_at: now,
+            last_played: None,
+            ..self.clone()
+        }
+    }
 }
 
 /// The order of the instance list: played ones first, most recent first; then the ones never

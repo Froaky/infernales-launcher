@@ -3,7 +3,7 @@
 
 use launcher_domain::account::PlayerName;
 use launcher_domain::instance::{Instance, InstanceId, InstanceName, Loader, Timestamp};
-use launcher_domain::launch::Memory;
+use launcher_domain::launch::{DisplayMode, JvmArguments, Memory, Resolution};
 use launcher_domain::version::VersionId;
 
 use crate::ports::{
@@ -39,6 +39,9 @@ pub fn sample_instance(bits: u64) -> Instance {
         version: VersionId::parse("1.7.10").unwrap_or_else(|_| unreachable!()),
         loader: Loader::Vanilla,
         memory: Memory::with_maximum(3072).unwrap_or_else(|_| unreachable!()),
+        jvm_arguments: JvmArguments::parse(["-XX:+UseG1GC", "-Dname=a b"])
+            .unwrap_or_else(|_| unreachable!()),
+        display: Resolution::new(1280, 720).map_or(DisplayMode::Fullscreen, DisplayMode::Window),
         created_at: Timestamp::from_unix_seconds(1_764_000_000),
         last_played: None,
     }

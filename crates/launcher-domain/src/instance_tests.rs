@@ -7,6 +7,8 @@ fn instance(bits: u64, created: u64, played: Option<u64>) -> Instance {
         version: VersionId::parse("1.7.10").unwrap(),
         loader: Loader::Vanilla,
         memory: Memory::default(),
+        jvm_arguments: JvmArguments::default(),
+        display: DisplayMode::GameDefault,
         created_at: Timestamp::from_unix_seconds(created),
         last_played: played.map(Timestamp::from_unix_seconds),
     }
@@ -145,4 +147,54 @@ fn breaks_ties_by_identifier() {
 #[test]
 fn timestamps_keep_their_seconds() {
     assert_eq!(Timestamp::from_unix_seconds(42).unix_seconds(), 42);
+}
+
+#[test]
+fn replaces_the_settings_and_nothing_else() {
+    let original = instance(1, 100, Some(200));
+    let settings = InstanceSettings {
+        memory: Memory::with_maximum(4096).unwrap(),
+        jvm_arguments: JvmArguments::parse(["-XX:+UseG1GC"]).unwrap(),
+        display: DisplayMode::Fullscreen,
+    };
+
+    let changed = original.clone().with_settings(settings.clone());
+
+    assert_eq!(changed.settings(), settings);
+    assert_eq!(changed.id, original.id);
+    assert_eq!(changed.name, original.name);
+    assert_eq!(changed.last_played, original.last_played);
+}
+
+#[test]
+fn renaming_keeps_the_identifier_and_the_rest() {
+    let original = instance(1, 100, Some(200));
+
+    let renamed = original
+        .clone()
+        .renamed(InstanceName::parse("Creative").unwrap());
+
+    assert_eq!(renamed.name.as_str(), "Creative");
+    assert_eq!(renamed.id, original.id);
+    assert_eq!(renamed.last_played, original.last_played);
+}
+
+#[test]
+fn a_copy_has_a_new_identity_and_date_and_the_same_settings() {
+    let mut original = instance(1, 100, Some(200));
+    original.jvm_arguments = JvmArguments::parse(["-Da=1"]).unwrap();
+    original.display = DisplayMode::Fullscreen;
+
+    let copy = original.copy_as(
+        InstanceId::from_bits(2),
+        InstanceName::parse("Copy").unwrap(),
+        Timestamp::from_unix_seconds(900),
+    );
+
+    assert_eq!(copy.id, InstanceId::from_bits(2));
+    assert_eq!(copy.name.as_str(), "Copy");
+    assert_eq!(copy.created_at, Timestamp::from_unix_seconds(900));
+    assert_eq!(copy.last_played, None);
+    assert_eq!(copy.version, original.version);
+    assert_eq!(copy.settings(), original.settings());
 }

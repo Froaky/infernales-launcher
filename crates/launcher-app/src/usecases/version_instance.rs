@@ -3,7 +3,7 @@
 use launcher_domain::instance::{
     Instance, InstanceName, InstanceNameError, Loader, Timestamp, library_order,
 };
-use launcher_domain::launch::Memory;
+use launcher_domain::launch::{DisplayMode, JvmArguments, Memory};
 use launcher_domain::version::VersionId;
 
 use super::instances::{CreateInstance, NewInstance};
@@ -111,6 +111,8 @@ where
             version: version.clone(),
             loader: Loader::Vanilla,
             memory,
+            jvm_arguments: JvmArguments::default(),
+            display: DisplayMode::GameDefault,
             created_at: self.ports.clock.now(),
             last_played: None::<Timestamp>,
         })

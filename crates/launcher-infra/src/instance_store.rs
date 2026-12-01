@@ -1,19 +1,25 @@
 //! Instances on disk: `<data>/instances/<id>/instance.json`.
 //!
-//! Format, version 1 (`docs/ARQUITECTURA.md`, section 14):
+//! Format, version 2 (`docs/ARQUITECTURA.md`, section 14):
 //!
 //! ```json
 //! {
-//!   "schema_version": 1,
+//!   "schema_version": 2,
 //!   "id": "3f9a0c1d2e4b5a69",
 //!   "name": "Survival",
 //!   "minecraft_version": "1.20.1",
 //!   "loader": { "type": "vanilla" },
 //!   "memory_mb": { "max": 2048 },
+//!   "jvm_arguments": ["-XX:+UseG1GC"],
+//!   "display": { "mode": "window", "width": 1280, "height": 720 },
 //!   "created_at": 1764500000,
 //!   "last_played": null
 //! }
 //! ```
+//!
+//! `display` is `{ "mode": "game_default" }`, `{ "mode": "window", "width": …, "height": … }`
+//! or `{ "mode": "fullscreen" }`. Version 1 had neither `jvm_arguments` nor `display`: the
+//! migration adds the defaults, so older instances load unchanged.
 //!
 //! Dates are seconds since the Unix epoch. Unknown fields are ignored, so a newer launcher of
 //! the same version can add optional ones.
@@ -26,19 +32,31 @@ use launcher_app::ports::{
 };
 use launcher_domain::install::layout;
 use launcher_domain::instance::{Instance, InstanceId, InstanceName, Loader, Timestamp};
-use launcher_domain::launch::Memory;
+use launcher_domain::launch::{DisplayMode, JvmArguments, Memory, Resolution};
 use launcher_domain::version::VersionId;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use crate::files::resolve;
 use crate::versioned_json::{DocumentError, Migration, read_document, write_atomically};
 
 /// Current version of `instance.json`.
-pub const INSTANCE_SCHEMA_VERSION: u32 = 1;
+pub const INSTANCE_SCHEMA_VERSION: u32 = 2;
 /// Migrations of `instance.json`: entry `k` turns version `k + 1` into `k + 2`.
-const MIGRATIONS: [Migration; 0] = [];
+const MIGRATIONS: [Migration; 1] = [add_play_settings];
 /// Suffix of a folder being deleted; it is not an identifier, so listing ignores it.
 const DELETING_SUFFIX: &str = ".deleting";
+
+/// Version 1 had no extra JVM arguments and no window choice: the game's own behaviour.
+fn add_play_settings(mut document: Value) -> Value {
+    if let Some(object) = document.as_object_mut() {
+        object.entry("jvm_arguments").or_insert_with(|| json!([]));
+        object
+            .entry("display")
+            .or_insert_with(|| json!({ "mode": "game_default" }));
+    }
+    document
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 struct InstanceFile {
@@ -48,6 +66,8 @@ struct InstanceFile {
     minecraft_version: String,
     loader: LoaderFile,
     memory_mb: MemoryFile,
+    jvm_arguments: Vec<String>,
+    display: DisplayFile,
     created_at: u64,
     last_played: Option<u64>,
 }
@@ -56,6 +76,14 @@ struct InstanceFile {
 #[serde(tag = "type", rename_all = "snake_case")]
 enum LoaderFile {
     Vanilla,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "mode", rename_all = "snake_case")]
+enum DisplayFile {
+    GameDefault,
+    Window { width: u32, height: u32 },
+    Fullscreen,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -76,6 +104,15 @@ impl From<&Instance> for InstanceFile {
             memory_mb: MemoryFile {
                 max: instance.memory.maximum_mb(),
             },
+            jvm_arguments: instance.jvm_arguments.as_slice().to_vec(),
+            display: match instance.display {
+                DisplayMode::GameDefault => DisplayFile::GameDefault,
+                DisplayMode::Window(window) => DisplayFile::Window {
+                    width: window.width(),
+                    height: window.height(),
+                },
+                DisplayMode::Fullscreen => DisplayFile::Fullscreen,
+            },
             created_at: instance.created_at.unix_seconds(),
             last_played: instance.last_played.map(Timestamp::unix_seconds),
         }
@@ -94,6 +131,14 @@ impl InstanceFile {
                 LoaderFile::Vanilla => Loader::Vanilla,
             },
             memory: Memory::with_maximum(self.memory_mb.max).ok()?,
+            jvm_arguments: JvmArguments::parse(&self.jvm_arguments).ok()?,
+            display: match self.display {
+                DisplayFile::GameDefault => DisplayMode::GameDefault,
+                DisplayFile::Window { width, height } => {
+                    DisplayMode::Window(Resolution::new(width, height).ok()?)
+                }
+                DisplayFile::Fullscreen => DisplayMode::Fullscreen,
+            },
             created_at: Timestamp::from_unix_seconds(self.created_at),
             last_played: self.last_played.map(Timestamp::from_unix_seconds),
         })

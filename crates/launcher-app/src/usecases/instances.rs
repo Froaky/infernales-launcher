@@ -3,7 +3,7 @@
 use launcher_domain::instance::{
     Instance, InstanceId, InstanceName, Loader, Timestamp, library_order,
 };
-use launcher_domain::launch::Memory;
+use launcher_domain::launch::{DisplayMode, JvmArguments, Memory};
 use launcher_domain::version::VersionId;
 
 use crate::activity::{Busy, InstanceActivity};
@@ -50,6 +50,8 @@ impl<R: InstanceRepository, I: InstanceIds, W: WallClock> CreateInstance<R, I, W
             version: new.version,
             loader: Loader::Vanilla,
             memory: new.memory,
+            jvm_arguments: JvmArguments::default(),
+            display: DisplayMode::GameDefault,
             created_at: self.clock.now(),
             last_played: None,
         };

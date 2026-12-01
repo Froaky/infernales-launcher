@@ -51,12 +51,14 @@ fn writes_the_documented_format() {
     assert_eq!(
         document,
         serde_json::json!({
-            "schema_version": 1,
+            "schema_version": 2,
             "id": "3f9a0c1d2e4b5a69",
             "name": "Año nuevo (1.7)",
             "minecraft_version": "1.7.10",
             "loader": { "type": "vanilla" },
             "memory_mb": { "max": 3072 },
+            "jvm_arguments": ["-XX:+UseG1GC", "-Dname=a b"],
+            "display": { "mode": "window", "width": 1280, "height": 720 },
             "created_at": 1_764_000_000,
             "last_played": null
         })
@@ -69,13 +71,63 @@ fn writes_the_documented_format() {
 }
 
 #[test]
+fn writes_every_display_mode_and_reads_it_back() {
+    let folder = TempDir::new();
+    let repository = JsonInstanceRepository::new(folder.path());
+
+    for display in [DisplayMode::GameDefault, DisplayMode::Fullscreen] {
+        let instance = Instance {
+            display,
+            ..sample_instance(7)
+        };
+        repository.save(&instance).unwrap();
+        assert_eq!(repository.get(&instance.id), Ok(instance));
+    }
+}
+
+#[test]
+fn loads_a_version_one_instance_with_the_defaults_and_loses_nothing() {
+    let folder = TempDir::new();
+    plant(
+        folder.path(),
+        "0000000000000001",
+        r#"{"schema_version":1,"id":"0000000000000001","name":"Survival","minecraft_version":"1.20.1",
+            "loader":{"type":"vanilla"},"memory_mb":{"max":4096},"created_at":5,"last_played":9}"#,
+    );
+    let repository = JsonInstanceRepository::new(folder.path());
+
+    let loaded = repository.get(&InstanceId::from_bits(1)).unwrap();
+
+    assert_eq!(loaded.name.as_str(), "Survival");
+    assert_eq!(loaded.version.as_str(), "1.20.1");
+    assert_eq!(loaded.memory.maximum_mb(), 4096);
+    assert_eq!(loaded.created_at, Timestamp::from_unix_seconds(5));
+    assert_eq!(loaded.last_played, Some(Timestamp::from_unix_seconds(9)));
+    assert!(loaded.jvm_arguments.is_empty());
+    assert_eq!(loaded.display, DisplayMode::GameDefault);
+
+    // Saving writes the new format without changing what the player had.
+    repository.save(&loaded).unwrap();
+    let written =
+        std::fs::read_to_string(instance_file(folder.path(), "0000000000000001")).unwrap();
+    let document: serde_json::Value = serde_json::from_str(&written).unwrap();
+    assert_eq!(document["schema_version"], 2);
+    assert_eq!(
+        document["display"],
+        serde_json::json!({ "mode": "game_default" })
+    );
+    assert_eq!(repository.get(&loaded.id), Ok(loaded));
+}
+
+#[test]
 fn reads_an_instance_with_fields_it_does_not_know() {
     let folder = TempDir::new();
     plant(
         folder.path(),
         "0000000000000001",
-        r#"{"schema_version":1,"id":"0000000000000001","name":"A","minecraft_version":"1.7.10",
-            "loader":{"type":"vanilla"},"memory_mb":{"max":1024},"created_at":5,"last_played":9,
+        r#"{"schema_version":2,"id":"0000000000000001","name":"A","minecraft_version":"1.7.10",
+            "loader":{"type":"vanilla"},"memory_mb":{"max":1024},"jvm_arguments":[],
+            "display":{"mode":"fullscreen"},"created_at":5,"last_played":9,
             "added_later":"ignored"}"#,
     );
 
@@ -91,8 +143,9 @@ fn treats_invalid_fields_as_damage() {
     let id = "0000000000000001";
     let valid = |field: &str, value: &str| {
         let mut document: serde_json::Value = serde_json::json!({
-            "schema_version": 1, "id": id, "name": "A", "minecraft_version": "1.7.10",
+            "schema_version": 2, "id": id, "name": "A", "minecraft_version": "1.7.10",
             "loader": { "type": "vanilla" }, "memory_mb": { "max": 1024 },
+            "jvm_arguments": [], "display": { "mode": "game_default" },
             "created_at": 5, "last_played": null
         });
         document[field] = serde_json::from_str(value).unwrap();
@@ -105,6 +158,12 @@ fn treats_invalid_fields_as_damage() {
         ("minecraft_version", r#""""#),
         ("loader", r#"{"type":"forge"}"#),
         ("memory_mb", r#"{"max":1}"#),
+        ("jvm_arguments", r#"["-Xmx4G"]"#),
+        ("jvm_arguments", r#"[""]"#),
+        ("jvm_arguments", r#"["-Da\nb"]"#),
+        ("display", r#"{"mode":"window","width":1,"height":720}"#),
+        ("display", r#"{"mode":"window","width":1280}"#),
+        ("display", r#"{"mode":"maximised"}"#),
         ("created_at", "-1"),
         ("schema_version", "0"),
     ] {

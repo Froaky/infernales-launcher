@@ -21,9 +21,7 @@ use launcher_app::usecases::{
 use launcher_domain::account::OfflineAccount;
 use launcher_domain::install::layout;
 use launcher_domain::instance::Instance;
-use launcher_domain::launch::{
-    DisplayMode, GameFolders, HostPath, JvmArguments, LaunchCommand, LaunchSettings,
-};
+use launcher_domain::launch::{GameFolders, HostPath, LaunchCommand, LaunchSettings};
 use launcher_domain::network::AllowedHosts;
 use launcher_infra::account_store::JsonAccountStore;
 use launcher_infra::app_paths::AppPaths;
@@ -188,8 +186,8 @@ fn launch_parts(
     let account = offline_account(shown.command.user.clone(), &RustCryptoMd5);
     let settings = LaunchSettings {
         memory: shown.instance.memory,
-        jvm_arguments: JvmArguments::default(),
-        display: DisplayMode::GameDefault,
+        jvm_arguments: shown.instance.jvm_arguments.clone(),
+        display: shown.instance.display,
         launcher_version: shown.host.launcher_version.clone(),
     };
     Ok((folders, account, settings))
