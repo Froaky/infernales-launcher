@@ -8,6 +8,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::launch::{DisplayMode, JvmArguments, Memory};
+use crate::loader::{LoaderKind, LoaderVersion};
 use crate::version::VersionId;
 
 /// Stable identifier of an instance: 16 lowercase hexadecimal digits.
@@ -163,12 +164,40 @@ pub enum InstanceNameError {
     Reserved,
 }
 
-/// The mod loader of an instance. Exhaustive on purpose: a new loader must be handled
-/// wherever instances are read, written or launched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The mod loader of an instance, with the build it was installed with. Exhaustive on purpose:
+/// a new loader must be handled wherever instances are read, written or launched.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Loader {
     /// Minecraft without mods.
     Vanilla,
+    /// Minecraft with the Fabric loader.
+    Fabric {
+        /// The build of Fabric Loader the instance plays with.
+        loader_version: LoaderVersion,
+    },
+}
+
+impl Loader {
+    /// Which kind of loader this is.
+    #[must_use]
+    pub fn kind(&self) -> LoaderKind {
+        match self {
+            Self::Vanilla => LoaderKind::Vanilla,
+            Self::Fabric { .. } => LoaderKind::Fabric,
+        }
+    }
+
+    /// The version file that plays `game` with this loader: the loader's profile, or `game`
+    /// itself without one.
+    #[must_use]
+    pub fn launch_version(&self, game: &VersionId) -> VersionId {
+        match self {
+            Self::Vanilla => game.clone(),
+            Self::Fabric { loader_version } => LoaderKind::Fabric
+                .profile_id(game, loader_version)
+                .unwrap_or_else(|| game.clone()),
+        }
+    }
 }
 
 /// A moment, in whole seconds since the Unix epoch. The clock is read outside the domain.
@@ -224,6 +253,13 @@ pub struct InstanceSettings {
 }
 
 impl Instance {
+    /// The version file the game starts from: the Minecraft version, or the profile of its
+    /// loader, which inherits everything else from that version.
+    #[must_use]
+    pub fn launch_version(&self) -> VersionId {
+        self.loader.launch_version(&self.version)
+    }
+
     /// The settings the player can change.
     #[must_use]
     pub fn settings(&self) -> InstanceSettings {

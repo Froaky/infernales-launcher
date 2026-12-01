@@ -198,3 +198,46 @@ fn a_copy_has_a_new_identity_and_date_and_the_same_settings() {
     assert_eq!(copy.version, original.version);
     assert_eq!(copy.settings(), original.settings());
 }
+
+fn fabric_instance() -> Instance {
+    Instance {
+        loader: Loader::Fabric {
+            loader_version: LoaderVersion::parse("0.20.1").unwrap(),
+        },
+        version: VersionId::parse("1.20.1").unwrap(),
+        ..instance(1, 100, None)
+    }
+}
+
+#[test]
+fn a_vanilla_instance_launches_its_minecraft_version() {
+    let vanilla = instance(1, 100, None);
+
+    assert_eq!(vanilla.launch_version(), vanilla.version);
+    assert_eq!(vanilla.loader.kind(), LoaderKind::Vanilla);
+}
+
+#[test]
+fn a_fabric_instance_launches_the_profile_of_its_build() {
+    let fabric = fabric_instance();
+
+    assert_eq!(
+        fabric.launch_version(),
+        VersionId::parse("fabric-loader-0.20.1-1.20.1").unwrap()
+    );
+    assert_eq!(fabric.loader.kind(), LoaderKind::Fabric);
+}
+
+#[test]
+fn a_copy_keeps_the_loader_and_its_build() {
+    let original = fabric_instance();
+
+    let copy = original.copy_as(
+        InstanceId::from_bits(2),
+        InstanceName::parse("Copy").unwrap(),
+        Timestamp::from_unix_seconds(900),
+    );
+
+    assert_eq!(copy.loader, original.loader);
+    assert_eq!(copy.launch_version(), original.launch_version());
+}
