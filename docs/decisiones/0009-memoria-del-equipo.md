@@ -29,7 +29,7 @@ Cómo se puede leer la RAM total sin `unsafe`:
 
 1. ¿Se resuelve con la biblioteca estándar? Linux y macOS sí; Windows no, sin `unsafe`.
 2. Peso: `cargo bloat --release --crates -p infernales-app` (2026-12-01): `sysinfo` **211 bytes** de código propio (casi todo se resuelve en `windows`, que ya estaba por Tauri: 3,4 KiB), `ntapi` y `memchr` ya en el árbol o despreciables. El ejecutable pasó de 5.114.368 a 5.214.208 bytes (+97,5 KiB) con **todo** el trabajo del H5 (ajustes, logs, copia, comandos); el presupuesto es de 6 MiB y queda en el 83 %.
-3. Dependencias que trae: `ntapi` (nuevo, solo Windows), `windows` 0.61 (ya estaba, misma versión que Tauri), `memchr` y `libc` (ya estaban).
+3. Dependencias que trae: `ntapi` (nuevo, solo Windows), `objc2-io-kit` (nuevo en el `Cargo.lock`, pero solo se compila en macOS y `sysinfo` es una dependencia de Windows: no se compila en ningún caso), `windows` 0.61 (ya estaba, misma versión que Tauri), `memchr` y `libc` (ya estaban).
 4. *Features*: solo `system`.
 5. Licencia: MIT, compatible (`cargo deny` pasa).
 6. Mantenimiento: activo; sin avisos de seguridad (`cargo deny`/`cargo audit`).
