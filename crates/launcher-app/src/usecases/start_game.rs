@@ -1,9 +1,12 @@
 //! Use case: start the game and follow it, keeping its recent output.
 
+use std::collections::VecDeque;
+
+use launcher_domain::game_output::Log4jXmlDecoder;
 use launcher_domain::launch::LaunchCommand;
 
 use crate::game_log::SharedGameLog;
-use crate::ports::{GameEvent, GameLauncher, GameProcess, ProcessError};
+use crate::ports::{GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError};
 
 /// Starts `command` with `launcher`.
 ///
@@ -16,6 +19,8 @@ pub fn start_game<L: GameLauncher>(
     Ok(RunningGame {
         process: launcher.start(command)?,
         log: SharedGameLog::new(),
+        decoder: Log4jXmlDecoder::new(),
+        ready: VecDeque::new(),
     })
 }
 
@@ -24,19 +29,47 @@ pub fn start_game<L: GameLauncher>(
 pub struct RunningGame<P> {
     process: P,
     log: SharedGameLog,
+    decoder: Log4jXmlDecoder,
+    /// Events already decoded and not returned yet (an XML log event can become several lines).
+    ready: VecDeque<GameEvent>,
 }
 
 impl<P: GameProcess> RunningGame<P> {
     /// Waits for the next line or the exit. Each line is also kept in [`RunningGame::log`].
     ///
+    /// Standard output goes through [`Log4jXmlDecoder`], so the XML log events of old versions
+    /// arrive as readable lines; everything else arrives as the game wrote it.
+    ///
     /// # Errors
     /// Returns [`ProcessError::Io`] when the process cannot be followed.
     pub async fn next_event(&mut self) -> Result<GameEvent, ProcessError> {
-        let event = self.process.next_event().await?;
+        let event = loop {
+            if let Some(event) = self.ready.pop_front() {
+                break event;
+            }
+            let event = self.process.next_event().await?;
+            self.decode(event);
+        };
         if let GameEvent::Output(line) = &event {
             self.log.push(line.clone());
         }
         Ok(event)
+    }
+
+    fn decode(&mut self, event: GameEvent) {
+        match event {
+            GameEvent::Output(line) if line.stream == OutputStream::Stdout => {
+                let lines = self.decoder.push(&line.text);
+                self.ready.extend(stdout_events(lines));
+            }
+            GameEvent::Exited(status) => {
+                // An event the game left open is shown before the exit.
+                let lines = self.decoder.finish();
+                self.ready.extend(stdout_events(lines));
+                self.ready.push_back(GameEvent::Exited(status));
+            }
+            other @ GameEvent::Output(_) => self.ready.push_back(other),
+        }
     }
 
     /// Ends the game now.
@@ -53,6 +86,15 @@ impl<P: GameProcess> RunningGame<P> {
     pub fn log(&self) -> &SharedGameLog {
         &self.log
     }
+}
+
+fn stdout_events(lines: Vec<String>) -> impl Iterator<Item = GameEvent> {
+    lines.into_iter().map(|text| {
+        GameEvent::Output(OutputLine {
+            stream: OutputStream::Stdout,
+            text,
+        })
+    })
 }
 
 #[cfg(test)]
@@ -93,6 +135,79 @@ mod tests {
                 (OutputStream::Stdout, "Setting user: Steve"),
                 (OutputStream::Stderr, "warning"),
             ]
+        );
+    }
+
+    async fn read_until_exit(
+        game: &mut RunningGame<impl GameProcess>,
+    ) -> Vec<(OutputStream, String)> {
+        let mut shown = Vec::new();
+        loop {
+            match game.next_event().await.unwrap() {
+                GameEvent::Output(line) => shown.push((line.stream, line.text)),
+                GameEvent::Exited(_) => return shown,
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn shows_the_xml_log_events_of_old_versions_as_readable_lines() {
+        let launcher = ScriptedGameLauncher::new().program(
+            "java",
+            Script::exiting(
+                &[
+                    r#"  <log4j:Event logger="bao" timestamp="1" level="INFO" thread="main">"#,
+                    "    <log4j:Message><![CDATA[Setting user: Dev]]></log4j:Message>",
+                    "  </log4j:Event>",
+                    "OpenAL initialized.",
+                ],
+                &["<log4j:Event is left alone on standard error"],
+                0,
+            ),
+        );
+        let mut game = start_game(&launcher, &command("java")).unwrap();
+
+        let shown = read_until_exit(&mut game).await;
+
+        assert_eq!(
+            shown,
+            [
+                (OutputStream::Stdout, "[INFO] Setting user: Dev".to_owned()),
+                (OutputStream::Stdout, "OpenAL initialized.".to_owned()),
+                (
+                    OutputStream::Stderr,
+                    "<log4j:Event is left alone on standard error".to_owned()
+                ),
+            ]
+        );
+        let kept: Vec<String> = game
+            .log()
+            .lines()
+            .into_iter()
+            .map(|line| line.text)
+            .collect();
+        assert_eq!(kept[0], "[INFO] Setting user: Dev");
+    }
+
+    #[tokio::test]
+    async fn shows_an_event_the_game_left_open_before_the_exit() {
+        let launcher = ScriptedGameLauncher::new().program(
+            "java",
+            Script::exiting(
+                &[r#"<log4j:Event logger="x" level="ERROR" thread="t">"#],
+                &[],
+                1,
+            ),
+        );
+        let mut game = start_game(&launcher, &command("java")).unwrap();
+
+        let shown = read_until_exit(&mut game).await;
+
+        assert_eq!(shown.len(), 1);
+        assert!(shown[0].1.starts_with("<log4j:Event"));
+        assert_eq!(
+            game.next_event().await,
+            Ok(GameEvent::Exited(ExitStatus { code: Some(1) }))
         );
     }
 

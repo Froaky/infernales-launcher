@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 pub mod account;
+pub mod game_output;
 pub mod install;
 pub mod instance;
 pub mod integrity;

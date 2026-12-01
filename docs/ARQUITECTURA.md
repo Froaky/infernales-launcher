@@ -295,6 +295,7 @@ infernales-launcher/
 | Assets legacy | `domain/install/assets.rs`, `domain/launch/command.rs`, `app/usecases/launch_game.rs` | Un índice `virtual` (el `legacy` de 1.6 a 1.7.2) se copia por nombre a `shared/assets/virtual/<índice>` (puerto `FileCopier`) y `${game_assets}` apunta ahí. Un índice `map_to_resources` (antes de 1.6) da `UnsupportedAssets` antes de bajar nada. |
 | Comando | `domain/launch/` | `build_launch_command`, función pura: argumentos de JVM de la versión (o los por defecto si no fija el classpath), `-Xmx`/`-Xms`, logging, clase principal y argumentos de juego, con las reglas y *features* del sistema. Rutas como texto del sistema (`HostPath`), separador de classpath por sistema. |
 | Proceso | puerto `GameLauncher`, `infra/process.rs`, `app/usecases/start_game.rs`, `app/game_log.rs` | Lanza con `tokio::process`, argumentos en arreglo, sin consola en Windows (`CREATE_NO_WINDOW`), lee la salida línea por línea y guarda las últimas 5.000 en `GameLog`. |
+| Salida legible | `domain/game_output.rs`, `app/usecases/start_game.rs` | `Log4jXmlDecoder`, regla pura y con estado: las versiones como la 1.7.10 escriben cada línea del log como un evento XML de log4j (`<log4j:Event level="INFO">` + `<log4j:Message><![CDATA[…]]>`, en varias líneas); el decodificador las vuelve `[INFO] mensaje` (más las líneas siguientes de un mensaje o de una excepción) y deja pasar tal cual todo lo demás. `RunningGame::next_event` lo aplica a la salida estándar, así que lo ven la consola de la app y la CLI. |
 | Caso de uso | `app/usecases/launch_game.rs` | `preview` (no escribe) y `prepare`: arma el comando primero, instala versión y runtime, extrae natives, copia assets `virtual` y devuelve el comando. |
 | CLI | `cli/play.rs` | `infernales-cli play --user <nombre> --version <id> [--dir] [--memory <MB>] [--print-command] [--dry-run]`. Desde el H4 juega la instancia que se llama como la versión (sección 14). |
 
@@ -302,7 +303,7 @@ infernales-launcher/
 
 **Seguridad de la extracción.** Cada nombre de entrada pasa por `entry_action`, que usa `RelativePath`: `..`, rutas absolutas, letras de unidad y barras invertidas rechazan **todo** el archivo, igual que una entrada que sea un enlace. Se desempaqueta en `<natives>.part` y solo reemplaza a la carpeta final si todo salió bien. Topes: 64 MB por entrada y 256 MB por archivo.
 
-**Proceso y memoria.** Cada línea se corta a 16 KB; el `GameLog` guarda las últimas 5.000 líneas en un búfer circular. Terminar el proceso es idempotente; después de la salida, `next_event` repite el mismo código.
+**Proceso y memoria.** Cada línea se corta a 16 KB; un evento XML a medias se guarda como mucho 128 KiB (`MAX_EVENT_BYTES`) y, si lo pasa o el juego termina antes de cerrarlo, se muestra tal como llegó; el `GameLog` guarda las últimas 5.000 líneas en un búfer circular. Terminar el proceso es idempotente; después de la salida, `next_event` repite el mismo código.
 
 **Límites conocidos:**
 
