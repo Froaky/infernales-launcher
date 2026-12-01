@@ -34,6 +34,12 @@ describe('isRetryable', () => {
     expect(isRetryable({ code: 'catalog.unreachable', params: {} })).toBe(true);
   });
 
+  it('offers a retry when Modrinth or the loader service cannot be reached or asks to wait', () => {
+    for (const code of ['mods.source_unreachable', 'mods.source_busy', 'loader.unreachable']) {
+      expect(isRetryable({ code, params: {} }), code).toBe(true);
+    }
+  });
+
   it('does not offer a retry for a validation error', () => {
     expect(isRetryable({ code: 'instance.name_empty', params: {} })).toBe(false);
   });

@@ -22,6 +22,9 @@ const RETRYABLE_CODES: ReadonlySet<string> = new Set([
   'download.rate_limited',
   'download.hash_mismatch',
   'download.size_mismatch',
+  'loader.unreachable',
+  'mods.source_unreachable',
+  'mods.source_busy',
   'storage.failed',
 ]);
 
