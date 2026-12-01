@@ -20,6 +20,8 @@ Infernales tiene que ser **liviano en peso y en uso de recursos**: un launcher n
 
 Una regresión de más del **5 %** sobre un presupuesto no se acepta sin una decisión registrada.
 
+**Primera medición del instalador (2026-12-01):** `Infernales_0.1.0_x64-setup.exe` pesa **1,83 MiB** (1.916.708 bytes) con el perfil *release* de la sección 2, `installMode = currentUser` y WebView2 por `downloadBootstrapper` (no se empaqueta ningún runtime). El presupuesto de 8 MB se mantiene: queda un margen grande para las historias que faltan, y bajarlo sería una decisión de producto. Lo que más lo haría crecer es cambiar el modo de WebView2: `embedBootstrapper` suma unos 1,8 MB y `offlineInstaller`, unos 127 MB, así que ese ajuste requiere una decisión registrada. `just size` y `release.yml` lo comprueban en cada compilación.
+
 ## 2. Rust: peso del ejecutable
 
 ```toml
