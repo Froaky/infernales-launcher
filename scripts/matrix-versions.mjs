@@ -7,7 +7,7 @@ import path from 'node:path';
 
 import { LATEST, parseArguments, USAGE } from './matrix/arguments.mjs';
 import { AppSession, findFreePort } from './matrix/app-driver.mjs';
-import { toMarkdownTable } from './matrix/report.mjs';
+import { toMarkdownTable, toMultiplayerTable } from './matrix/report.mjs';
 import { runVersion } from './matrix/run-version.mjs';
 import { killGames } from './matrix/windows-probe.mjs';
 
@@ -43,6 +43,7 @@ async function main() {
         stableSeconds: options.stableSeconds,
         screenshotsDir: options.screenshots,
         keepInstance: options.keepInstances,
+        multiplayer: options.multiplayer,
       });
       results.push(result);
       console.log(result.problems.length === 0 ? '   OK' : `   FAILED: ${result.problems.join('; ')}`);
@@ -53,6 +54,7 @@ async function main() {
     rmSync(dataDir, { recursive: true, force: true });
   }
   console.log(`\n${toMarkdownTable(results)}`);
+  if (options.multiplayer) console.log(`\n${toMultiplayerTable(results)}`);
   if (options.json) writeFileSync(options.json, JSON.stringify(results, null, 2));
   return results.every((result) => result.problems.length === 0) ? 0 : 1;
 }

@@ -34,3 +34,19 @@ export function toMarkdownTable(results) {
   const rows = results.map((result) => `| ${COLUMNS.map(([, cell]) => cell(result)).join(' | ')} |`);
   return [header, divider, ...rows].join('\n');
 }
+
+const BUTTON = { true: 'habilitado', false: 'EN GRIS', null: '-' };
+const CONNECTION = { refused: 'intentó y fue rechazada', 'no-attempt': 'NO lo intentó', 'not-tried': '-' };
+
+/** The multiplayer part as a Markdown table: the button of the title screen and joining localhost. */
+export function toMultiplayerTable(results) {
+  const header = '| Versión | Botón «Multiplayer» | Unirse a localhost | Resultado |';
+  const rows = results.map((result) => {
+    const multiplayer = result.multiplayer;
+    const button = BUTTON[String(multiplayer?.enabled ?? null)];
+    const connection = CONNECTION[multiplayer?.connection ?? 'not-tried'];
+    const outcome = multiplayer && multiplayer.problems.length === 0 ? 'OK' : `FALLA: ${(multiplayer?.problems ?? result.problems).join('; ') || 'sin datos'}`;
+    return `| ${result.version} | ${button} | ${connection} | ${outcome} |`;
+  });
+  return [header, '| --- | --- | --- | --- |', ...rows].join('\n');
+}

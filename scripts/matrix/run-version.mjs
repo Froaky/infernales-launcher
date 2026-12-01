@@ -6,6 +6,7 @@ import { labelsOf } from './app-driver.mjs';
 import { sleep, waitFor } from './cdp-client.mjs';
 import { describeJava, growth, measureDataFolder, newestGameLog } from './disk-usage.mjs';
 import { findFatalError, findMenuEvidence, isGameWindowOf } from './game-evidence.mjs';
+import { checkMultiplayer, prepareGameOptions } from './multiplayer.mjs';
 import { captureWindow, killGames, listGameProcesses } from './windows-probe.mjs';
 
 const POLL_MILLISECONDS = 2_000;
@@ -124,7 +125,7 @@ export async function checkBackToNormal(session, problems) {
  * becomes a problem of the result, and the game is always ended before returning.
  */
 export async function runVersion(session, version, options) {
-  const { dataDir, installTimeout, stableSeconds, screenshotsDir, keepInstance } = options;
+  const { dataDir, installTimeout, stableSeconds, screenshotsDir, keepInstance, multiplayer } = options;
   const result = { version, problems: [], java: null, installSeconds: null, windowSeconds: null, downloadedBytes: null, addedBytes: null, exitCode: null };
   const before = measureDataFolder(dataDir);
   let instance = null;
@@ -151,6 +152,11 @@ export async function runVersion(session, version, options) {
     const fatalLater = findFatalError(newestGameLog(dataDir, instance.id).text);
     if (fatalLater) result.problems.push(`fatal error after the menu: ${fatalLater}`);
     if (screenshotsDir) await captureWindow(alive.pid, path.join(screenshotsDir, `${version}.png`)).catch((error) => result.problems.push(`screenshot: ${error.message}`));
+
+    if (multiplayer) {
+      result.multiplayer = await checkMultiplayer(alive.pid, { version, dataDir, instanceId: instance.id, screenshotsDir, capture: captureWindow });
+      result.problems.push(...result.multiplayer.problems);
+    }
 
     result.exitCode = await closeGameFromTheApp(session, { id: instance.id, dataDir, problems: result.problems });
     result.exitMessage = await checkBackToNormal(session, result.problems);

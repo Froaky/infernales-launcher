@@ -32,3 +32,8 @@ test('rejects a version that cannot be a version', () => {
   assert.throws(() => parseArguments(['--versions', '1.8.9,../evil']), /"..\/evil" is not a version/);
   assert.throws(() => parseArguments(['--versions', ',']), /at least one version/);
 });
+
+test('checks multiplayer only when asked to', () => {
+  assert.equal(parseArguments([]).multiplayer, false);
+  assert.equal(parseArguments(['--multiplayer']).multiplayer, true);
+});

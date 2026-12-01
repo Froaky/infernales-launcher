@@ -19,6 +19,9 @@ Usage: node scripts/matrix-versions.mjs [options]
   --stable-seconds <n>      How long the game must stay up after reaching the menu (default: 10)
   --install-minutes <n>     Longest wait for one installation (default: 30)
   --keep-instances          Do not delete each instance after its run
+  --multiplayer             Also check "Multiplayer" with the offline account: the button of the title
+                            screen must be enabled and joining localhost (nothing listens there) must
+                            be tried and refused. Writes options.txt in each temporary instance.
   --screenshots <folder>    Save a PrintWindow picture of each game window there
   --json <file>             Also write the results as JSON
   --help                    This text
@@ -33,6 +36,7 @@ const DEFAULTS = {
   stableSeconds: 10,
   installMinutes: 30,
   keepInstances: false,
+  multiplayer: false,
   screenshots: null,
   json: null,
   help: false,
@@ -51,6 +55,7 @@ export function parseArguments(argv) {
     const flag = argv[index];
     if (flag === '--help') options.help = true;
     else if (flag === '--keep-instances') options.keepInstances = true;
+    else if (flag === '--multiplayer') options.multiplayer = true;
     else if (flag === '--versions') options.versions = parseVersions(takeValue(argv, ++index, flag));
     else if (flag in TEXT_OPTIONS) options[TEXT_OPTIONS[flag]] = takeValue(argv, ++index, flag);
     else if (flag in NUMBER_OPTIONS) options[NUMBER_OPTIONS[flag]] = parsePositiveInteger(takeValue(argv, ++index, flag), flag);
