@@ -15,6 +15,7 @@ pub mod game_logs;
 pub mod hash;
 pub mod http;
 pub mod instance_store;
+pub mod loaders;
 pub mod mojang;
 pub mod natives;
 pub mod process;
