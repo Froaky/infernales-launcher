@@ -1,21 +1,59 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import type { GameLogEvent, LogLineDto } from '../../lib/api';
+import { ApiError, type GameLogEvent, type LogLineDto } from '../../lib/api';
 import { MAX_LOG_LINES } from './game-log';
 import { GameConsoleStore, type ConsoleApi } from './game-console.store.svelte';
 
 const line = (text: string, stream: LogLineDto['stream'] = 'stdout'): LogLineDto => ({ stream, text });
 
-function setup(saved: LogLineDto[] = []) {
+function setup(saved: LogLineDto[] = [], openInstanceFolder: ConsoleApi['openInstanceFolder'] = vi.fn(async () => {})) {
   let emit: (event: GameLogEvent) => void = () => {};
   let releaseRead: () => void = () => {};
   const api: ConsoleApi = {
     getGameLog: () => new Promise((resolve) => { releaseRead = () => resolve(saved); }),
     onGameLog: async (handler) => { emit = handler; return () => {}; },
+    openInstanceFolder,
   };
-  const store = new GameConsoleStore(api);
-  return { store, emit: (id: string, ...lines: LogLineDto[]) => emit({ instance_id: id, lines }), releaseRead: () => releaseRead() };
+  const copy = vi.fn(async (_text: string) => true);
+  const store = new GameConsoleStore(api, copy);
+  return {
+    store, copy, openInstanceFolder,
+    emit: (id: string, ...lines: LogLineDto[]) => emit({ instance_id: id, lines }),
+    releaseRead: () => releaseRead(),
+  };
 }
+
+describe('GameConsoleStore: copy and logs folder', () => {
+  it('copies the lines of one instance as plain text', async () => {
+    const { store, emit, copy } = setup();
+    await store.start();
+    emit('a', line('one'), line('two', 'stderr'));
+    emit('b', line('other'));
+    expect(await store.copyLog('a')).toBe(true);
+    expect(copy).toHaveBeenCalledWith('one\ntwo');
+  });
+
+  it('says when the copy failed', async () => {
+    const store = new GameConsoleStore(
+      { getGameLog: async () => [], onGameLog: async () => () => {}, openInstanceFolder: async () => {} },
+      async () => false,
+    );
+    expect(await store.copyLog('a')).toBe(false);
+  });
+
+  it('opens the logs folder of the instance', async () => {
+    const { store, openInstanceFolder } = setup();
+    await store.openLogsFolder('a');
+    expect(openInstanceFolder).toHaveBeenCalledWith('a', 'logs');
+    expect(store.openError).toBeNull();
+  });
+
+  it('keeps the error when the folder cannot be opened', async () => {
+    const { store } = setup([], vi.fn(async () => { throw new ApiError('folder.unavailable'); }));
+    await store.openLogsFolder('a');
+    expect(store.openError?.code).toBe('folder.unavailable');
+  });
+});
 
 describe('GameConsoleStore', () => {
   it('collects live lines per instance', async () => {
@@ -61,6 +99,7 @@ describe('GameConsoleStore', () => {
     const store = new GameConsoleStore({
       getGameLog: async () => [],
       onGameLog: async () => { listeners += 1; return () => {}; },
+      openInstanceFolder: async () => {},
     });
     await store.start();
     await store.start();
