@@ -122,6 +122,24 @@ export async function checkBackToNormal(session, problems) {
 }
 
 /**
+ * Closes the game of `instance`, writes the options of the multiplayer check and plays it again.
+ * @returns {Promise<{ pid: number }>} the game that is up and has reached its menu.
+ */
+async function replayWithTestOptions(session, { instance, version, dataDir, installTimeout, stableSeconds, problems }) {
+  await closeGameFromTheApp(session, { id: instance.id, dataDir, problems });
+  await checkBackToNormal(session, problems);
+  prepareGameOptions(dataDir, instance.id);
+  const since = Date.now();
+  await pressPlay(session);
+  const outcome = await waitForWindowOrFailure(session, { id: instance.id, version, dataDir, timeout: installTimeout, since });
+  if (outcome.kind === 'failed') throw new Error(outcome.reason);
+  const menu = await waitForMenu(dataDir, instance.id);
+  if (menu.fatal) throw new Error(`fatal error in the game log: ${menu.fatal}`);
+  await sleep(stableSeconds * 1000);
+  return { pid: outcome.window.pid };
+}
+
+/**
  * Plays `version` in a new instance and reports what happened. It never throws: every failure
  * becomes a problem of the result, and the game is always ended before returning.
  */
@@ -156,7 +174,9 @@ export async function runVersion(session, version, options) {
     if (screenshotsDir) await captureWindow(alive.pid, path.join(screenshotsDir, `${version}.png`)).catch((error) => result.problems.push(`screenshot: ${error.message}`));
 
     if (multiplayer) {
-      result.multiplayer = await checkMultiplayer(alive.pid, { version, dataDir, instanceId: instance.id, screenshotsDir, capture: captureWindow });
+      // "Create and play" starts the game before the options of the check can be written: play it again.
+      const second = await replayWithTestOptions(session, { instance, version, dataDir, installTimeout, stableSeconds, problems: result.problems });
+      result.multiplayer = await checkMultiplayer(second.pid, { version, dataDir, instanceId: instance.id, screenshotsDir, capture: captureWindow });
       result.problems.push(...result.multiplayer.problems);
     }
 
