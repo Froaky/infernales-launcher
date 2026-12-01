@@ -8,6 +8,7 @@
 pub mod account;
 pub mod game_log_file;
 pub mod game_output;
+pub mod hardware;
 pub mod install;
 pub mod instance;
 pub mod integrity;
@@ -19,4 +20,5 @@ pub mod mods;
 pub mod network;
 pub mod relative_path;
 pub mod settings;
+pub mod tuning;
 pub mod version;
