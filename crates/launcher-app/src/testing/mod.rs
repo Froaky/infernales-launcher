@@ -9,8 +9,12 @@ mod downloads;
 mod game_logs;
 mod game_process;
 mod java_runtime_source;
+pub mod mod_data;
 mod mod_loader;
 pub mod mod_loader_contract;
+mod mod_source;
+pub mod mod_source_contract;
+mod mods;
 mod natives;
 pub mod process_contract;
 mod progress;
@@ -28,6 +32,10 @@ pub use game_logs::{InMemoryGameLogs, LogSubject, check_game_log_store_contract}
 pub use game_process::{Script, ScriptedGameLauncher, ScriptedProcess};
 pub use java_runtime_source::InMemoryJavaRuntimeSource;
 pub use mod_loader::{FAKE_LIBRARY_REPOSITORY, FAKE_MAIN_CLASS, InMemoryModLoader};
+pub use mod_source::InMemoryModSource;
+pub use mods::{
+    InMemoryModFiles, InMemoryModIcons, InMemoryModsStore, InMemoryRecipes, ModsDamage,
+};
 pub use natives::RecordingNativesExtractor;
 pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use runtime_files::RecordingRuntimeFiles;
@@ -143,6 +151,37 @@ mod tests {
                 unsupported: id("1.7.10"),
             },
         )
+        .await;
+    }
+
+    #[tokio::test]
+    async fn the_in_memory_mod_source_honours_its_contract() {
+        use launcher_domain::loader::LoaderKind;
+        use launcher_domain::mods::{ModTarget, ModVersionId, ProjectId};
+        use launcher_domain::version::VersionId;
+
+        let target = |game: &str| {
+            ModTarget::new(VersionId::parse(game).unwrap(), LoaderKind::Fabric).unwrap()
+        };
+        let source = InMemoryModSource::new()
+            .with_project(
+                mod_data::project("sodium"),
+                vec![mod_data::release("sodium", "1", Vec::new())],
+            )
+            .with_project(
+                mod_data::project("lithium"),
+                vec![mod_data::release("lithium", "1", Vec::new())],
+            );
+
+        mod_source_contract::check_mod_source_contract(mod_source_contract::ModSourceSubject {
+            source,
+            known: ProjectId::parse("sodium").unwrap(),
+            known_search: "sodium".to_owned(),
+            unknown: ProjectId::parse("nothing-here").unwrap(),
+            unknown_version: ModVersionId::parse("nothing-here-1").unwrap(),
+            target: target("1.20.1"),
+            unsupported: target("1.7.10"),
+        })
         .await;
     }
 

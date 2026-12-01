@@ -18,7 +18,7 @@ pub trait ProgressSink: Sync {
     }
 }
 
-/// A step of preparing and starting the game, in the order they happen.
+/// A step of preparing and starting the game, or of installing mods, in the order they happen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stage {
     /// Downloading the files of the Minecraft version.
@@ -29,6 +29,10 @@ pub enum Stage {
     ExtractingNatives,
     /// Starting the game process.
     Starting,
+    /// Asking the mod source for the versions and dependencies of an install.
+    ResolvingMods,
+    /// Downloading and verifying mods.
+    DownloadingMods,
 }
 
 /// How far an installation has gone.

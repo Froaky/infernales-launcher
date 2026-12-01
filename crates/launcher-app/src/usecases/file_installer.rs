@@ -133,44 +133,7 @@ impl<D: Downloader, F: InstalledFiles> FileInstaller<'_, D, F> {
         progress: &impl ProgressSink,
         cancel: &CancellationToken,
     ) -> Result<InstallReport, FileInstallError> {
-        let tracker = Tracker::new(&plan.pending, progress);
-        try_for_each_concurrent(&plan.pending, self.concurrency, |file| {
-            self.download(file, &tracker, cancel)
-        })
-        .await?;
-        if plan.pending.is_empty() {
-            tracker.report(None);
-        }
-        Ok(InstallReport {
-            downloaded_files: plan.pending.len(),
-            skipped_files: plan.satisfied.len(),
-            received_bytes: tracker.bytes_done.load(Ordering::Relaxed),
-        })
-    }
-
-    async fn download(
-        &self,
-        file: &PlannedFile,
-        tracker: &Tracker<'_, impl ProgressSink>,
-        cancel: &CancellationToken,
-    ) -> Result<(), FileInstallError> {
-        let received = |bytes| {
-            tracker.bytes_done.fetch_add(bytes, Ordering::Relaxed);
-            tracker.report(Some(&file.destination));
-        };
-        self.downloader
-            .fetch(file, cancel, &received)
-            .await
-            .map_err(|error| match error {
-                DownloadError::Cancelled => FileInstallError::Cancelled,
-                error => FileInstallError::Download {
-                    path: file.destination.clone(),
-                    error,
-                },
-            })?;
-        tracker.files_done.fetch_add(1, Ordering::Relaxed);
-        tracker.report(Some(&file.destination));
-        Ok(())
+        download_pending(self.downloader, self.concurrency, plan, progress, cancel).await
     }
 
     async fn is_valid(
@@ -193,6 +156,56 @@ impl<D: Downloader, F: InstalledFiles> FileInstaller<'_, D, F> {
             }
         }
     }
+}
+
+/// Downloads the pending files of `plan`, at most `concurrency` at a time, counting progress
+/// and stopping at the first failure or when `cancel` is cancelled. It needs no view of the
+/// data folder, so use cases that stage their files elsewhere (mods) share it.
+pub(crate) async fn download_pending<D: Downloader>(
+    downloader: &D,
+    concurrency: NonZeroUsize,
+    plan: &InstallationPlan,
+    progress: &impl ProgressSink,
+    cancel: &CancellationToken,
+) -> Result<InstallReport, FileInstallError> {
+    let tracker = Tracker::new(&plan.pending, progress);
+    try_for_each_concurrent(&plan.pending, concurrency, |file| {
+        download_one(downloader, file, &tracker, cancel)
+    })
+    .await?;
+    if plan.pending.is_empty() {
+        tracker.report(None);
+    }
+    Ok(InstallReport {
+        downloaded_files: plan.pending.len(),
+        skipped_files: plan.satisfied.len(),
+        received_bytes: tracker.bytes_done.load(Ordering::Relaxed),
+    })
+}
+
+async fn download_one<D: Downloader>(
+    downloader: &D,
+    file: &PlannedFile,
+    tracker: &Tracker<'_, impl ProgressSink>,
+    cancel: &CancellationToken,
+) -> Result<(), FileInstallError> {
+    let received = |bytes| {
+        tracker.bytes_done.fetch_add(bytes, Ordering::Relaxed);
+        tracker.report(Some(&file.destination));
+    };
+    downloader
+        .fetch(file, cancel, &received)
+        .await
+        .map_err(|error| match error {
+            DownloadError::Cancelled => FileInstallError::Cancelled,
+            error => FileInstallError::Download {
+                path: file.destination.clone(),
+                error,
+            },
+        })?;
+    tracker.files_done.fetch_add(1, Ordering::Relaxed);
+    tracker.report(Some(&file.destination));
+    Ok(())
 }
 
 /// Counters shared by the downloads running at once, and where they are reported.

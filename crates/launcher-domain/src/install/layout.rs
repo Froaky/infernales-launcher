@@ -39,6 +39,15 @@ const SETTINGS_FILE: &str = "settings.json";
 /// Name of the folder of an instance where the launcher keeps the logs of each play.
 const LOGS_FOLDER: &str = "logs";
 
+/// Name of the file where Infernales remembers the mods it installed in an instance.
+const MODS_FILE: &str = "mods.json";
+/// Name of the folder of the game where the loader looks for mods.
+const MODS_FOLDER: &str = "mods";
+/// Where the mods of an install are downloaded and checked before they reach the game.
+const MODS_STAGING_FOLDER: &str = "mods-staging";
+/// Icons of mods already downloaded, named by project.
+pub const MOD_ICONS: &str = "cache/mod-icons";
+
 /// Number of hexadecimal digits of the hash used as the folder of an asset object.
 const OBJECT_FOLDER_DIGITS: usize = 2;
 
@@ -182,6 +191,45 @@ pub fn instance_file(name: &str) -> Result<RelativePath, UnsafeName> {
     under(INSTANCES, &format!("{name}/{INSTANCE_FILE}"))
 }
 
+/// `instances/<name>/mods.json`: the mods Infernales installed in an instance, and why. It is
+/// next to the game folder, so the player cannot confuse it with a mod, and duplicating an
+/// instance copies it on purpose (the duplicate keeps knowing which mods are its own).
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_mods_file(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{MODS_FILE}"))
+}
+
+/// `instances/<name>/game/mods`, where the loader looks for mods.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_mods(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{GAME_FOLDER}/{MODS_FOLDER}"))
+}
+
+/// `instances/<name>/mods-staging`, where mods are downloaded and verified before they move
+/// to the game. Outside the game folder, so a half-finished install never shows up there.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `name` is not a plain folder name.
+pub fn instance_mods_staging(name: &str) -> Result<RelativePath, UnsafeName> {
+    let name = segment(name)?;
+    under(INSTANCES, &format!("{name}/{MODS_STAGING_FOLDER}"))
+}
+
+/// `cache/mod-icons/<project>.<extension>`: the icon of a mod, already downloaded.
+///
+/// # Errors
+/// Returns [`UnsafeName`] when `file` is not a plain file name.
+pub fn mod_icon(file: &str) -> Result<RelativePath, UnsafeName> {
+    let file = segment(file)?;
+    under(MOD_ICONS, file.as_str())
+}
+
 /// The folder that holds every instance.
 ///
 /// # Errors
@@ -295,6 +343,33 @@ mod tests {
         );
         assert!(virtual_assets("..").is_err());
         assert!(instance_game("../x").is_err());
+    }
+
+    #[test]
+    fn places_the_mods_of_an_instance_and_their_icons() {
+        let id = "3f9a0c1d2e4b5a69";
+        assert_eq!(
+            instance_mods_file(id).unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69/mods.json"
+        );
+        assert_eq!(
+            instance_mods(id).unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69/game/mods"
+        );
+        assert_eq!(
+            instance_mods_staging(id).unwrap().as_str(),
+            "instances/3f9a0c1d2e4b5a69/mods-staging"
+        );
+        assert_eq!(
+            mod_icon("AANobbMI.webp").unwrap().as_str(),
+            "cache/mod-icons/AANobbMI.webp"
+        );
+        for hostile in ["../x", "a/b", ""] {
+            assert!(instance_mods(hostile).is_err());
+            assert!(instance_mods_file(hostile).is_err());
+            assert!(instance_mods_staging(hostile).is_err());
+            assert!(mod_icon(hostile).is_err());
+        }
     }
 
     #[test]

@@ -80,6 +80,11 @@ impl<H: Sha1Hasher> InMemoryDisk<H> {
         self.lock().get(path).cloned()
     }
 
+    /// Deletes the file at `path`, if there is one.
+    pub fn remove(&self, path: &RelativePath) {
+        self.lock().remove(path);
+    }
+
     /// Every path that holds a file, sorted.
     #[must_use]
     pub fn paths(&self) -> Vec<String> {
