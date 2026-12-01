@@ -68,7 +68,11 @@ fn reason_of(entry: &PlanEntry, plan: &ModInstallPlan) -> String {
                         .map_or_else(|| project.to_string(), |other| other.project.title.clone())
                 })
                 .collect();
-            format!("needed by {}", names.join(", "))
+            if names.is_empty() {
+                "needed by another mod".to_owned()
+            } else {
+                format!("needed by {}", names.join(", "))
+            }
         }
     }
 }
