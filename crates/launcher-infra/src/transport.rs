@@ -9,7 +9,10 @@ use std::time::Duration;
 
 use launcher_domain::network::AllowedHosts;
 use reqwest::Url;
-use reqwest::header::RETRY_AFTER;
+use reqwest::header::{HeaderName, RETRY_AFTER};
+
+/// Seconds until a rate limit resets, as Modrinth sends them with a `429`.
+const RATELIMIT_RESET: HeaderName = HeaderName::from_static("x-ratelimit-reset");
 
 use crate::http::{UrlError, ensure_allowed_url};
 
@@ -106,16 +109,14 @@ impl HttpTransport for ReqwestTransport {
     }
 }
 
-/// Reads `Retry-After` when it is a number of seconds. The date form is ignored.
+/// How long the server asks to wait: `Retry-After` when it is a number of seconds (the date
+/// form is ignored), else `X-Ratelimit-Reset`, the seconds Modrinth says are left until its
+/// limit resets.
 fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
-    let seconds = headers
-        .get(RETRY_AFTER)?
-        .to_str()
-        .ok()?
-        .trim()
-        .parse()
-        .ok()?;
-    Some(Duration::from_secs(seconds))
+    let seconds = |name| headers.get(name)?.to_str().ok()?.trim().parse().ok();
+    seconds(RETRY_AFTER)
+        .or_else(|| seconds(RATELIMIT_RESET))
+        .map(Duration::from_secs)
 }
 
 /// The body of a `reqwest` response.
@@ -294,5 +295,15 @@ mod tests {
         );
         assert_eq!(retry_after(&headers), None);
         assert_eq!(retry_after(&HeaderMap::new()), None);
+    }
+
+    #[test]
+    fn falls_back_to_the_rate_limit_reset_of_modrinth() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-ratelimit-reset", HeaderValue::from_static("12"));
+        assert_eq!(retry_after(&headers), Some(Duration::from_secs(12)));
+
+        headers.insert(RETRY_AFTER, HeaderValue::from_static("3"));
+        assert_eq!(retry_after(&headers), Some(Duration::from_secs(3)));
     }
 }
