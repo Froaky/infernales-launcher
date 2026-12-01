@@ -13,7 +13,7 @@ use launcher_domain::mods::{ModProject, ModTarget, ModVersion, ModVersionId, Pro
 /// the use cases never download from an address it gives without the verified downloader, and
 /// never install a file whose hash and size it did not publish.
 ///
-/// To add a source (CurseForge, for example), implement this trait and register its host
+/// To add a source (`CurseForge`, for example), implement this trait and register its host
 /// with a recorded decision. The contract in `testing::mod_source_contract` runs against
 /// every implementation.
 pub trait ModSource: Sync {

@@ -58,6 +58,8 @@ pub struct PlanEntry {
 /// Why a mod the player asked for is not in the plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SkipReason {
+    /// The source has no such project.
+    NotFound,
     /// It has no version for the Minecraft version and loader of the instance.
     NoCompatibleVersion,
     /// A mod it cannot work without has no version for the instance.
@@ -130,6 +132,12 @@ impl Resolution {
             skipped: Vec::new(),
             needs: VecDeque::new(),
         }
+    }
+
+    /// What the mods have to work with.
+    #[must_use]
+    pub fn target(&self) -> &ModTarget {
+        &self.target
     }
 
     /// Adds a mod that was asked for (by the player, or an update of one that is installed),

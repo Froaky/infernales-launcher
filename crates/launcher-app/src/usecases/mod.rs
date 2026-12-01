@@ -11,6 +11,7 @@ mod launch_game;
 mod launcher_settings;
 mod list_versions;
 mod memory_advice;
+mod mods;
 mod open_instance_folder;
 mod play_instance;
 mod resolve_loader;
@@ -32,6 +33,12 @@ pub use launch_game::{LaunchGame, LaunchGameError, LaunchPorts, LaunchPreview, L
 pub use launcher_settings::{GetSettings, UpdateSettings};
 pub use list_versions::ListVersions;
 pub use memory_advice::GetMemoryAdvice;
+pub use mods::{
+    GetMod, GetModIcon, IconAddresses, InstallJob, InstallMods, InstalledModEntry,
+    InstanceModsOverview, ListInstanceMods, ListRecipes, ModDetail, ModInstallReport, ModPorts,
+    ModRequest, ModSearchResults, ModsError, PlanModRemoval, PlanMods, RemovalPreview,
+    RemovalReport, RemoveMods, ReportedMod, SearchMods, SearchQuery, UpdateScope,
+};
 pub use open_instance_folder::{InstanceFolder, OpenInstanceFolder, OpenInstanceFolderError};
 pub use play_instance::{GamePreparation, Host, PlayError, PlayInstance, PlayPorts};
 pub use resolve_loader::{ResolveLoader, ResolveLoaderError};
