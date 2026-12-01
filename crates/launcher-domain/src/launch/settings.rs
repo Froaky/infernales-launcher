@@ -14,8 +14,11 @@ impl Memory {
     pub const DEFAULT_MAXIMUM_MB: u32 = 2048;
     /// The smallest maximum accepted: less does not start modern versions.
     pub const LOWEST_MAXIMUM_MB: u32 = 512;
-    /// The largest maximum accepted (1 TiB), to catch typing mistakes.
-    pub const HIGHEST_MAXIMUM_MB: u32 = 1024 * 1024;
+    /// The largest maximum accepted: 64 GiB. The domain does not know how much memory the
+    /// computer has, so this is a fixed ceiling: above what any player's computer gives a game
+    /// and low enough to catch a typing mistake such as an extra zero. Whether the computer can
+    /// really give that much is not decided here.
+    pub const HIGHEST_MAXIMUM_MB: u32 = 64 * 1024;
     /// The starting memory, unless the maximum is lower.
     const MINIMUM_MB: u32 = 512;
 
@@ -60,7 +63,11 @@ impl Default for Memory {
 
 /// The maximum memory is outside the accepted range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("the maximum memory must be between 512 and 1048576 MB, got {maximum_mb}")]
+#[error(
+    "the maximum memory must be between {} and {} MB, got {maximum_mb}",
+    Memory::LOWEST_MAXIMUM_MB,
+    Memory::HIGHEST_MAXIMUM_MB
+)]
 pub struct MemoryError {
     /// The refused value.
     pub maximum_mb: u32,
@@ -119,5 +126,32 @@ mod tests {
             Err(MemoryError { maximum_mb: 256 })
         );
         assert!(Memory::with_maximum(Memory::HIGHEST_MAXIMUM_MB + 1).is_err());
+    }
+
+    #[test]
+    fn refuses_a_terabyte_that_used_to_be_accepted() {
+        assert_eq!(
+            Memory::with_maximum(1_048_576),
+            Err(MemoryError {
+                maximum_mb: 1_048_576
+            })
+        );
+    }
+
+    #[test]
+    fn accepts_exactly_sixty_four_gigabytes_and_no_more() {
+        assert_eq!(Memory::HIGHEST_MAXIMUM_MB, 65_536);
+        let highest = Memory::with_maximum(65_536).unwrap();
+        assert_eq!(highest.jvm_arguments(), ["-Xmx65536M", "-Xms512M"]);
+        assert!(Memory::with_maximum(65_537).is_err());
+    }
+
+    #[test]
+    fn explains_the_accepted_range_when_it_refuses() {
+        let error = Memory::with_maximum(1_048_576).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "the maximum memory must be between 512 and 65536 MB, got 1048576"
+        );
     }
 }

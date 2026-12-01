@@ -27,6 +27,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - La variable de entorno `INFERNALES_DATA_DIR` (ruta absoluta) reemplaza la carpeta de datos, para probar con una carpeta temporal.
 - La interfaz usa sus propias fuentes (Big Shoulders Display y Schibsted Grotesk, licencia OFL, 80 KiB en total) en lugar de caer a Impact, que se veía con contorno doble.
 - La consola del juego muestra las versiones viejas (como la 1.7.10) como líneas legibles (`[INFO] mensaje`) en lugar de los eventos XML de log4j crudos.
+- La memoria máxima de una instancia tiene un tope de 64 GiB (65.536 MB) en lugar de 1 TiB; el asistente lo muestra en su ayuda y un valor mayor da el error traducido de siempre.
 - Flujo de release (`release.yml`): con una etiqueta `v*` compila el instalador de Windows (NSIS, por usuario, de 1,8 MB) y prepara una prerelease en borrador con las sumas SHA256, el SBOM y la atestación de procedencia; la guía para comprobarlos está en `docs/VERIFICAR-RELEASE.md`. Todavía sin firma de código.
 
 ### Pendiente

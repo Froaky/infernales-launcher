@@ -311,10 +311,7 @@ fn tells_the_limits_of_memory_and_player_names() {
     let name = UiError::from(PlayerNameError::InvalidLength { length: 2 });
 
     assert_eq!(memory.params.get("min").map(String::as_str), Some("512"));
-    assert_eq!(
-        memory.params.get("max").map(String::as_str),
-        Some("1048576")
-    );
+    assert_eq!(memory.params.get("max").map(String::as_str), Some("65536"));
     assert_eq!(name.params.get("min").map(String::as_str), Some("3"));
     assert_eq!(name.params.get("max").map(String::as_str), Some("16"));
 }

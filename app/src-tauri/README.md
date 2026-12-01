@@ -20,7 +20,7 @@ Todos devuelven el resultado o fallan con un `UiError`.
 | Comando | Argumentos | Resultado | Notas |
 |---|---|---|---|
 | `list_versions` | `kinds: VersionKindDto[] \| null` | `VersionDto[]` | Solo `release` si `kinds` es `null`. |
-| `instance_limits` | — | `InstanceLimitsDto` | Memoria por defecto **2048 MB**, mínima **512**, máxima **1048576** (constantes de `launcher_domain::launch::Memory`); nombre de hasta **32** caracteres. |
+| `instance_limits` | — | `InstanceLimitsDto` | Memoria por defecto **2048 MB**, mínima **512**, máxima **65536** (64 GiB, un tope fijo porque el dominio no conoce la RAM del equipo; constantes de `launcher_domain::launch::Memory`); nombre de hasta **32** caracteres. |
 | `list_instances` | — | `InstanceEntryDto[]` | Unión etiquetada: `{ status: "ok", instance }` o `{ status: "broken", id, error }` (archivo dañado, ausente o de un esquema más nuevo). **Orden:** las jugadas primero, por última vez jugada descendente; después las nunca jugadas, por creación descendente; al final las dañadas. |
 | `create_instance` | `request: NewInstanceDto` | `InstanceDto` | `memory_mb: null` usa 2048. No descarga nada. |
 | `delete_instance` | `instance_id`, `confirm_deleting_worlds: bool` | `null` | **Borra los mundos.** Sin `true` falla con `instance.confirmation_required`. Funciona también con instancias dañadas. Se rechaza si la instancia tiene una operación o un juego activo. |

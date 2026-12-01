@@ -11,7 +11,7 @@ import type { VersionDto } from '../generated/VersionDto';
 export const MOCK_LIMITS: InstanceLimitsDto = {
   default_memory_mb: 2048,
   min_memory_mb: 512,
-  max_memory_mb: 1048576,
+  max_memory_mb: 65536,
   max_name_length: 32,
 };
 
