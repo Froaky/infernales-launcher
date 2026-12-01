@@ -453,7 +453,7 @@ Agregar Forge, CurseForge o un proveedor de skins = implementar un trait y regis
 | D4 | Plataformas del MVP | Solo Windows / las tres | Windows primero; el core ya nace portable |
 | D5 | Idiomas de UI | ES + EN | ES + EN desde H5 |
 | D6 | Dónde alojar el repo | Cuenta personal (Froaky) / organización | Cuenta personal al inicio; organización si hay contribuidores |
-| D7 | Firma de código | Certificado propio / SignPath OSS / Azure Trusted Signing | Investigar opciones gratuitas para OSS antes de H8 |
+| D7 | Firma de código | Certificado propio / SignPath OSS / Azure Trusted Signing | **Decidida: SignPath Foundation** (Azure no aplica desde Argentina). Ver `docs/decisiones/0008-firma-de-codigo-con-signpath.md` y `docs/FIRMA-DE-CODIGO.md` |
 | D8 | Financiación | Donaciones, auspiciantes en la web, beneficios sin límites de funciones | Propuesta: "sin publicidad en el launcher" y donaciones. **Falta confirmar.** |
 | D9 | Dirección visual | A, B o C | **Decidida: app C (vitrina) y web C (lana)**, con la paleta de poncho. |
 
