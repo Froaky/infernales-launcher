@@ -3,7 +3,7 @@
 
   import type { InstanceDto } from '../../../lib/api';
   import { formatMemory, formatTimeAgo } from '../../../lib/format/format';
-  import { currentLocale, t } from '../../../lib/i18n';
+  import { getLocale, t } from '../../../lib/i18n';
   import { posterColorNumber } from '../selection';
 
   interface Props {
@@ -21,9 +21,9 @@
   const lastPlayed = $derived(
     instance.last_played === null
       ? t('library.never_played')
-      : formatTimeAgo(instance.last_played, nowSeconds, currentLocale),
+      : formatTimeAgo(instance.last_played, nowSeconds, getLocale()),
   );
-  const created = $derived(formatTimeAgo(instance.created_at, nowSeconds, currentLocale));
+  const created = $derived(formatTimeAgo(instance.created_at, nowSeconds, getLocale()));
 </script>
 
 <aside class="detail" aria-label={t('library.detail_label')}>
@@ -32,7 +32,7 @@
     <div class="chips">
       <span class="chip">{instance.version}</span>
       <span class="chip">{t('library.no_mods')}</span>
-      <span class="chip">{formatMemory(instance.memory_mb, currentLocale)}</span>
+      <span class="chip">{formatMemory(instance.memory_mb, getLocale())}</span>
     </div>
     <div class="franja"></div>
   </div>

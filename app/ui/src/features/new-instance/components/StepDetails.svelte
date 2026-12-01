@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { currentLocale, t } from '../../../lib/i18n';
+  import { getLocale, t } from '../../../lib/i18n';
   import { errorMessage } from '../../../lib/i18n/error-message';
   import { formatMemory } from '../../../lib/format/format';
   import ErrorNotice from '../../../lib/ui/ErrorNotice.svelte';
@@ -35,7 +35,7 @@
       {errorMessage(memoryError)}
     {:else if limits}
       {t('new_instance.memory_hint', {
-        default: formatMemory(limits.default_memory_mb, currentLocale),
+        default: formatMemory(limits.default_memory_mb, getLocale()),
         min: limits.min_memory_mb,
         max: limits.max_memory_mb,
       })}

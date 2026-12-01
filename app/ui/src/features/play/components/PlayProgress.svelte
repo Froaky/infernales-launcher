@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { OperationProgressEvent } from '../../../lib/api';
   import { formatMegabytes } from '../../../lib/format/format';
-  import { currentLocale, t } from '../../../lib/i18n';
+  import { getLocale, t } from '../../../lib/i18n';
   import { progressFraction } from '../play-machine';
 
   interface Props {
@@ -31,7 +31,7 @@
         <span>{t('play.files', { done: progress.files_done, total: progress.files_total })}</span>
       {/if}
       {#if hasBytes}
-        <span>{formatMegabytes(progress.bytes_done, currentLocale)} / {formatMegabytes(progress.bytes_total, currentLocale)}</span>
+        <span>{formatMegabytes(progress.bytes_done, getLocale())} / {formatMegabytes(progress.bytes_total, getLocale())}</span>
       {/if}
     </p>
     {#if progress.current}<p class="current mono muted" aria-hidden="true">{progress.current}</p>{/if}
