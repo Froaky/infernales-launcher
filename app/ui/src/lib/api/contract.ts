@@ -6,6 +6,9 @@
  */
 import type { AccountDto } from './generated/AccountDto';
 import type { EventName } from './generated/EventName';
+import type { InstanceFolderDto } from './generated/InstanceFolderDto';
+import type { InstanceSettingsDto } from './generated/InstanceSettingsDto';
+import type { SettingsDto } from './generated/SettingsDto';
 import type { GameLogEvent } from './generated/GameLogEvent';
 import type { GameStateEvent } from './generated/GameStateEvent';
 import type { InstanceDto } from './generated/InstanceDto';
@@ -29,9 +32,22 @@ export interface Commands {
     args: { instance_id: string; confirm_deleting_worlds: boolean };
     result: null;
   };
+  update_instance_settings: {
+    args: { instance_id: string; settings: InstanceSettingsDto };
+    result: InstanceDto;
+  };
+  rename_instance: { args: { instance_id: string; name: string }; result: InstanceDto };
+  duplicate_instance: { args: { instance_id: string; name: string }; result: InstanceDto };
+  open_instance_folder: {
+    args: { instance_id: string; kind: InstanceFolderDto };
+    result: null;
+  };
+  get_settings: { args: Record<string, never>; result: SettingsDto };
+  update_settings: { args: { settings: SettingsDto }; result: SettingsDto };
   get_account: { args: Record<string, never>; result: AccountDto | null };
   set_account: { args: { name: string }; result: AccountDto };
   install_instance: { args: { instance_id: string }; result: OperationId };
+  repair_instance: { args: { instance_id: string }; result: OperationId };
   play_instance: { args: { instance_id: string }; result: OperationId };
   cancel_operation: { args: { operation_id: OperationId }; result: null };
   stop_game: { args: { instance_id: string }; result: null };

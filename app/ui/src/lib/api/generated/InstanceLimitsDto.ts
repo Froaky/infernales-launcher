@@ -5,7 +5,8 @@
  */
 export type InstanceLimitsDto = { 
 /**
- * Memory used when the player does not choose one, in megabytes.
+ * Memory used when the player does not choose one, in megabytes. The same as
+ * `recommended_memory_mb`.
  */
 default_memory_mb: number, 
 /**
@@ -13,10 +14,35 @@ default_memory_mb: number,
  */
 min_memory_mb: number, 
 /**
- * Largest accepted maximum memory, in megabytes.
+ * Largest accepted maximum memory, in megabytes: three quarters of the memory of this
+ * computer, or 65536 when it could not be read.
  */
 max_memory_mb: number, 
 /**
+ * The memory of this computer in megabytes, or `null` when it could not be read.
+ */
+total_memory_mb: number | null, 
+/**
+ * The memory suggested for this computer, in megabytes.
+ */
+recommended_memory_mb: number, 
+/**
  * Longest accepted instance name, in characters.
  */
-max_name_length: number, };
+max_name_length: number, 
+/**
+ * Most extra JVM arguments an instance accepts.
+ */
+max_jvm_arguments: number, 
+/**
+ * Longest accepted JVM argument, in characters.
+ */
+max_jvm_argument_length: number, 
+/**
+ * Smallest accepted side of the game window, in pixels.
+ */
+min_window_side: number, 
+/**
+ * Largest accepted side of the game window, in pixels.
+ */
+max_window_side: number, };

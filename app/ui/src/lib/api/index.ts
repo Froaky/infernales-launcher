@@ -10,18 +10,24 @@ import { EVENTS, type Backend, type CommandName, type Commands, type Unlisten } 
 import type { AccountDto } from './generated/AccountDto';
 import type { GameLogEvent } from './generated/GameLogEvent';
 import type { GameStateDto } from './generated/GameStateDto';
+import type { DisplayDto } from './generated/DisplayDto';
 import type { GameStateEvent } from './generated/GameStateEvent';
 import type { InstanceDto } from './generated/InstanceDto';
 import type { InstanceEntryDto } from './generated/InstanceEntryDto';
+import type { InstanceFolderDto } from './generated/InstanceFolderDto';
 import type { InstanceLimitsDto } from './generated/InstanceLimitsDto';
+import type { InstanceSettingsDto } from './generated/InstanceSettingsDto';
+import type { LanguageDto } from './generated/LanguageDto';
 import type { LoaderDto } from './generated/LoaderDto';
 import type { LogLineDto } from './generated/LogLineDto';
 import type { LogStreamDto } from './generated/LogStreamDto';
 import type { NewInstanceDto } from './generated/NewInstanceDto';
 import type { OperationFinishedEvent } from './generated/OperationFinishedEvent';
+import type { OnGameStartDto } from './generated/OnGameStartDto';
 import type { OperationId } from './generated/OperationId';
 import type { OperationOutcomeDto } from './generated/OperationOutcomeDto';
 import type { OperationProgressEvent } from './generated/OperationProgressEvent';
+import type { SettingsDto } from './generated/SettingsDto';
 import type { StageDto } from './generated/StageDto';
 import type { UiError } from './generated/UiError';
 import type { VersionDto } from './generated/VersionDto';
@@ -30,20 +36,26 @@ import { tauriBackend } from './tauri-backend';
 
 export type {
   AccountDto,
+  DisplayDto,
   GameLogEvent,
   GameStateDto,
   GameStateEvent,
   InstanceDto,
   InstanceEntryDto,
+  InstanceFolderDto,
   InstanceLimitsDto,
+  InstanceSettingsDto,
+  LanguageDto,
   LoaderDto,
   LogLineDto,
   LogStreamDto,
   NewInstanceDto,
+  OnGameStartDto,
   OperationFinishedEvent,
   OperationId,
   OperationOutcomeDto,
   OperationProgressEvent,
+  SettingsDto,
   StageDto,
   UiError,
   Unlisten,
@@ -150,6 +162,58 @@ export async function deleteInstance(
     instance_id: instanceId,
     confirm_deleting_worlds: confirmation.confirmDeletingWorlds,
   });
+}
+
+/**
+ * Replaces the memory, the extra JVM arguments and the window of an instance. They apply the
+ * next time the game starts. Fails with `operation.already_running` or `game.already_running`
+ * while the instance installs or plays, and with `instance.memory_above_computer` when the
+ * computer cannot give that much memory (see `InstanceLimitsDto.max_memory_mb`).
+ */
+export async function updateInstanceSettings(
+  instanceId: string,
+  settings: InstanceSettingsDto,
+): Promise<InstanceDto> {
+  return call('update_instance_settings', { instance_id: instanceId, settings });
+}
+
+/** Renames an instance. The name is only a label, so it does not have to be unique. */
+export async function renameInstance(instanceId: string, name: string): Promise<InstanceDto> {
+  return call('rename_instance', { instance_id: instanceId, name });
+}
+
+/**
+ * Copies an instance with its worlds under a new identifier and the name `name`. It can take a
+ * while with big worlds. Fails while the source installs or plays.
+ */
+export async function duplicateInstance(instanceId: string, name: string): Promise<InstanceDto> {
+  return call('duplicate_instance', { instance_id: instanceId, name });
+}
+
+/** Shows the game folder or the logs of an instance in the file manager of the system. */
+export async function openInstanceFolder(
+  instanceId: string,
+  kind: InstanceFolderDto,
+): Promise<void> {
+  await call('open_instance_folder', { instance_id: instanceId, kind });
+}
+
+/**
+ * Checks the hash of every file of an instance and downloads again what is damaged. Worlds
+ * and options are not touched. Reports like `installInstance`.
+ */
+export async function repairInstance(instanceId: string): Promise<OperationId> {
+  return call('repair_instance', { instance_id: instanceId });
+}
+
+/** The settings of the launcher: the saved ones, or the defaults before any was saved. */
+export async function getSettings(): Promise<SettingsDto> {
+  return call('get_settings', NO_ARGS);
+}
+
+/** Saves the settings of the launcher and returns them. Both choices are always sent. */
+export async function updateSettings(settings: SettingsDto): Promise<SettingsDto> {
+  return call('update_settings', { settings });
 }
 
 /**

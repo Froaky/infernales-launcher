@@ -7,6 +7,7 @@ import type { AccountDto } from '../generated/AccountDto';
 import type { InstanceDto } from '../generated/InstanceDto';
 import type { InstanceEntryDto } from '../generated/InstanceEntryDto';
 import type { NewInstanceDto } from '../generated/NewInstanceDto';
+import type { SettingsDto } from '../generated/SettingsDto';
 import type { UiError } from '../generated/UiError';
 import type { MockEvents, MockFailures } from './mock-backend';
 import { BROKEN_INSTANCE_ID, initialInstances, MOCK_LIMITS, MOCK_VERSIONS } from './mock-data';
@@ -20,7 +21,11 @@ const error = (code: string, params: Record<string, string> = {}): UiError => ({
 
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/;
 const FORBIDDEN_NAME_CHARACTER = /[\\/:*?"<>|\u0000-\u001f]/;
-const LONG_COMMANDS: ReadonlySet<CommandName> = new Set(['install_instance', 'play_instance']);
+const LONG_COMMANDS: ReadonlySet<CommandName> = new Set([
+  'install_instance',
+  'repair_instance',
+  'play_instance',
+]);
 
 /** Answers every command of the contract from memory. */
 export class MockCore {
@@ -28,6 +33,7 @@ export class MockCore {
   private readonly broken = new Set<string>([BROKEN_INSTANCE_ID]);
   private readonly installed = new Set<string>();
   private account: AccountDto | null = null;
+  private settings: SettingsDto = { language: 'es', on_game_start: 'keep_open' };
   private readonly games: MockGames;
   private readonly operations: MockOperations;
   private readonly handlers: Handlers;
@@ -46,9 +52,16 @@ export class MockCore {
       list_instances: () => this.list(),
       create_instance: ({ request }) => this.create(request),
       delete_instance: (args) => this.delete(args.instance_id, args.confirm_deleting_worlds),
+      update_instance_settings: ({ instance_id, settings }) => this.change(instance_id, settings),
+      rename_instance: ({ instance_id, name }) => this.change(instance_id, { name }),
+      duplicate_instance: ({ instance_id, name }) => this.duplicate(instance_id, name),
+      open_instance_folder: () => null,
+      get_settings: () => this.settings,
+      update_settings: ({ settings }) => (this.settings = settings),
       get_account: () => this.account,
       set_account: ({ name }) => this.setAccount(name),
       install_instance: ({ instance_id }) => this.start(instance_id, 'install'),
+      repair_instance: ({ instance_id }) => this.start(instance_id, 'install'),
       play_instance: ({ instance_id }) => this.start(instance_id, 'play'),
       cancel_operation: ({ operation_id }) => this.operations.cancel(operation_id),
       stop_game: ({ instance_id }) => this.games.stop(instance_id),
@@ -101,11 +114,27 @@ export class MockCore {
       version: request.version,
       loader: 'vanilla',
       memory_mb: memory,
+      jvm_arguments: [],
+      display: { mode: 'game_default' },
       created_at: Math.floor(Date.now() / 1000),
       last_played: null,
     };
     this.instances.set(instance.id, instance);
     return instance;
+  }
+
+  /** Applies `changes` to an instance, without the validation the core does. */
+  private change(id: string, changes: Partial<InstanceDto>): InstanceDto {
+    const instance = this.instances.get(id);
+    if (!instance) throw error('instance.not_found');
+    Object.assign(instance, changes);
+    return instance;
+  }
+
+  private duplicate(id: string, name: string): InstanceDto {
+    const copy = { ...this.change(id, {}), id: randomId(), name, last_played: null };
+    this.instances.set(copy.id, copy);
+    return copy;
   }
 
   private delete(id: string, confirmed: boolean): null {

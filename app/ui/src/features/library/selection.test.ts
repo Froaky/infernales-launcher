@@ -5,7 +5,7 @@ import { chooseSelection, entryId, posterColorNumber } from './selection';
 
 function ok(id: string): InstanceEntryDto {
   const instance: InstanceDto = {
-    id, name: id, version: '1.21.4', loader: 'vanilla', memory_mb: 2048, created_at: 0, last_played: null,
+    id, name: id, version: '1.21.4', loader: 'vanilla', memory_mb: 2048, jvm_arguments: [], display: { mode: 'game_default' }, created_at: 0, last_played: null,
   };
   return { status: 'ok', instance };
 }

@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, type InstanceDto, type VersionDto, type VersionKindDto } from '../../lib/api';
 import { NewInstanceStore, type NewInstanceApi } from './new-instance.store.svelte';
 
-const LIMITS = { default_memory_mb: 2048, min_memory_mb: 512, max_memory_mb: 16384, max_name_length: 32 };
+const LIMITS = {
+  default_memory_mb: 2048, min_memory_mb: 512, max_memory_mb: 16384, total_memory_mb: 32768,
+  recommended_memory_mb: 2048, max_name_length: 32, max_jvm_arguments: 32,
+  max_jvm_argument_length: 256, min_window_side: 320, max_window_side: 16384,
+};
 
 const VERSIONS: Record<VersionKindDto, VersionDto[]> = {
   release: [{ id: '1.21.4', kind: 'release' }, { id: '1.20.1', kind: 'release' }],
@@ -14,7 +18,7 @@ const VERSIONS: Record<VersionKindDto, VersionDto[]> = {
 
 const CREATED: InstanceDto = {
   id: '0123456789abcdef', name: 'Mi mundo', version: '1.21.4', loader: 'vanilla',
-  memory_mb: 2048, created_at: 0, last_played: null,
+  memory_mb: 2048, jvm_arguments: [], display: { mode: 'game_default' }, created_at: 0, last_played: null,
 };
 
 function setup(overrides: Partial<NewInstanceApi> = {}) {

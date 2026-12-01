@@ -9,10 +9,16 @@ import type { VersionDto } from '../generated/VersionDto';
 
 /** The same limits the core enforces. */
 export const MOCK_LIMITS: InstanceLimitsDto = {
-  default_memory_mb: 2048,
+  default_memory_mb: 4096,
   min_memory_mb: 512,
-  max_memory_mb: 65536,
+  max_memory_mb: 12288,
+  total_memory_mb: 16384,
+  recommended_memory_mb: 4096,
   max_name_length: 32,
+  max_jvm_arguments: 32,
+  max_jvm_argument_length: 256,
+  min_window_side: 320,
+  max_window_side: 16384,
 };
 
 /** Versions the simulated catalog knows. */
@@ -40,6 +46,8 @@ export function initialInstances(): InstanceDto[] {
       version: '1.20.1',
       loader: 'vanilla',
       memory_mb: 4096,
+      jvm_arguments: [],
+      display: { mode: 'game_default' },
       created_at: NOW_SECONDS - 30 * DAY_SECONDS,
       last_played: NOW_SECONDS - DAY_SECONDS,
     },
@@ -49,6 +57,8 @@ export function initialInstances(): InstanceDto[] {
       version: '1.7.10',
       loader: 'vanilla',
       memory_mb: 2048,
+      jvm_arguments: [],
+      display: { mode: 'game_default' },
       created_at: NOW_SECONDS - 3 * DAY_SECONDS,
       last_played: null,
     },

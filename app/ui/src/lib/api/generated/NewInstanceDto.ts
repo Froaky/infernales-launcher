@@ -13,6 +13,7 @@ name: string,
  */
 version: string, 
 /**
- * Maximum memory in megabytes; 2048 when `null`.
+ * Maximum memory in megabytes; the one recommended for this computer when `null`
+ * (`recommended_memory_mb` of the limits).
  */
 memory_mb: number | null, };
