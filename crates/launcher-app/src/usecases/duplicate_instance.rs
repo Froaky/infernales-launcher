@@ -156,6 +156,26 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_of_a_fabric_instance_keeps_its_loader_build() {
+        let fabric = Instance {
+            loader: launcher_domain::instance::Loader::Fabric {
+                loader_version: launcher_domain::loader::LoaderVersion::parse("0.20.1").unwrap(),
+            },
+            ..source()
+        };
+        let fixture = Fixture::new();
+        fixture.repository.save(&fabric).unwrap();
+
+        let copy = fixture
+            .duplicate()
+            .execute(&source_id(), name("Copy"))
+            .unwrap();
+
+        assert_eq!(copy.loader, fabric.loader);
+        assert_eq!(copy.launch_version(), fabric.launch_version());
+    }
+
+    #[test]
     fn the_name_may_repeat_the_original() {
         let fixture = Fixture::new();
 

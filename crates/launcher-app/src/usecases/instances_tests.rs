@@ -176,3 +176,20 @@ fn does_not_record_a_play_of_a_damaged_instance() {
 
     assert_eq!(result, Err(InstanceStoreError::Corrupt));
 }
+
+#[test]
+fn deletes_a_fabric_instance_like_any_other() {
+    let fabric = Instance {
+        loader: Loader::Fabric {
+            loader_version: launcher_domain::loader::LoaderVersion::parse("0.20.1").unwrap(),
+        },
+        ..sample_instance(1)
+    };
+    let repository = InMemoryInstances::with([fabric]);
+    let delete = DeleteInstance::new(&repository, InstanceActivity::new());
+    let yes = DeleteConfirmation::from_answer(true).unwrap();
+
+    delete.execute(&InstanceId::from_bits(1), yes).unwrap();
+
+    assert_eq!(repository.list(), Ok(Vec::new()));
+}

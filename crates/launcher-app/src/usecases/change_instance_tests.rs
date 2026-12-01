@@ -154,3 +154,22 @@ fn does_not_rename_an_instance_that_is_busy_or_missing() {
     );
     assert_eq!(repository.get(&id()), Ok(sample_instance(1)));
 }
+
+#[test]
+fn renaming_a_fabric_instance_keeps_its_loader_build() {
+    let fabric = Instance {
+        loader: launcher_domain::instance::Loader::Fabric {
+            loader_version: launcher_domain::loader::LoaderVersion::parse("0.20.1").unwrap(),
+        },
+        ..sample_instance(1)
+    };
+    let repository = InMemoryInstances::with([fabric.clone()]);
+    let rename = RenameInstance::new(&repository, InstanceActivity::new());
+
+    let renamed = rename
+        .execute(&id(), InstanceName::parse("Creative").unwrap())
+        .unwrap();
+
+    assert_eq!(renamed.loader, fabric.loader);
+    assert_eq!(repository.get(&id()), Ok(renamed));
+}
