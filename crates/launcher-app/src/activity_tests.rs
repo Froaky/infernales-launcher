@@ -102,3 +102,19 @@ fn cancels_every_operation_but_no_game() {
     assert!(installing.cancellation().is_cancelled());
     assert!(!playing.cancellation().is_cancelled());
 }
+
+#[test]
+fn tells_whether_an_operation_is_running_apart_from_games() {
+    let activity = InstanceActivity::new();
+    assert!(!activity.has_running_operations());
+
+    let installing = activity.start_operation(&instance(1)).unwrap();
+    assert!(activity.has_running_operations());
+
+    installing.mark_game_running();
+    assert!(!activity.has_running_operations());
+    assert!(activity.has_running_games());
+
+    let _maintenance = activity.start_maintenance(&instance(2)).unwrap();
+    assert!(!activity.has_running_operations());
+}

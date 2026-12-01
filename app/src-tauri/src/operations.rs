@@ -12,8 +12,9 @@ use launcher_app::activity::OperationLease;
 use launcher_app::game_log::LogBatcher;
 use launcher_app::ports::{Clock, GameEvent, GameProcess};
 use launcher_app::progress::ThrottledProgress;
-use launcher_app::usecases::{PlayError, RunningGame};
+use launcher_app::usecases::{GetSettings, PlayError, RunningGame};
 use launcher_domain::instance::InstanceId;
+use launcher_domain::settings::OnGameStart;
 use launcher_infra::time::SystemClock;
 use tauri::{AppHandle, Manager};
 
@@ -23,6 +24,7 @@ use crate::dto::{
 };
 use crate::error::UiError;
 use crate::events::{UiProgress, emit};
+use crate::game_window;
 use crate::state::{AppState, GameControl, RealPlay};
 
 /// What a background operation works on.
@@ -59,6 +61,26 @@ pub async fn run_install(operation: Operation) {
             operation.lease.cancellation(),
         )
         .await;
+    complete(operation, result);
+}
+
+/// Checks every file of the instance, downloads again what is damaged, then reports the
+/// outcome.
+pub async fn run_repair(operation: Operation) {
+    let progress = operation.progress();
+    let result = operation
+        .play
+        .repair(
+            &operation.instance,
+            &progress,
+            operation.lease.cancellation(),
+        )
+        .await;
+    complete(operation, result);
+}
+
+/// Frees the instance, then tells the window how the operation ended.
+fn complete(operation: Operation, result: Result<(), PlayError>) {
     let Operation {
         app,
         lease,
@@ -90,24 +112,64 @@ pub async fn run_play(operation: Operation) {
     let id = OperationId(lease.id().to_string());
     match result {
         Ok(game) => {
-            lease.mark_game_running();
-            let control = GameControl::default();
-            app.state::<AppState>()
-                .games
-                .started(&instance, control.clone(), game.log().clone());
-            send_state(&app, &instance, GameStateDto::Running, None);
-            finish(&app, id, &instance, None);
-            let exit_code = follow(&app, &instance, game, &control).await;
-            app.state::<AppState>().games.exited(&instance);
-            drop(lease);
-            send_state(&app, &instance, GameStateDto::Exited, exit_code);
-            exit_if_nothing_is_left(&app);
+            let running = Running {
+                app,
+                instance,
+                lease,
+                operation: id,
+            };
+            running.follow_until_exit(game).await;
         }
         Err(error) => {
             drop(lease);
             finish(&app, id, &instance, Some(error));
         }
     }
+}
+
+/// A game that has just opened: the window, the instance and its reservation.
+struct Running {
+    app: AppHandle,
+    instance: InstanceId,
+    lease: OperationLease,
+    operation: OperationId,
+}
+
+impl Running {
+    /// Announces the running game, follows it until it exits, then frees the instance and
+    /// announces the exit. What happens to the window is the player's choice.
+    async fn follow_until_exit<P: GameProcess>(self, game: RunningGame<P>) {
+        let Self {
+            app,
+            instance,
+            lease,
+            operation,
+        } = self;
+        lease.mark_game_running();
+        let control = GameControl::default();
+        let state = app.state::<AppState>();
+        state
+            .games
+            .started(&instance, control.clone(), game.log().clone());
+        send_state(&app, &instance, GameStateDto::Running, None);
+        finish(&app, operation, &instance, None);
+        let choice = on_game_start(&app);
+        game_window::game_started(&app, choice, state.activity.has_running_operations());
+        let exit_code = follow(&app, &instance, game, &control).await;
+        state.games.exited(&instance);
+        drop(lease);
+        send_state(&app, &instance, GameStateDto::Exited, exit_code);
+        game_window::game_exited(&app, choice, state.activity.has_running_games());
+        exit_if_nothing_is_left(&app);
+    }
+}
+
+/// What the player chose to do with the window when a game opens.
+fn on_game_start(app: &AppHandle) -> OnGameStart {
+    let state = app.state::<AppState>();
+    GetSettings::new(&state.settings, &state.locale)
+        .execute()
+        .on_game_start
 }
 
 fn finish(

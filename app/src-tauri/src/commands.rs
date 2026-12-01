@@ -4,8 +4,10 @@
 //! `src-tauri`.
 
 pub mod account;
+pub mod instance_changes;
 pub mod instances;
 pub mod operations;
+pub mod settings;
 
 use launcher_app::usecases::ListVersions;
 use launcher_domain::version::VersionKind;

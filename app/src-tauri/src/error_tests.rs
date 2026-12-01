@@ -2,17 +2,21 @@ use std::collections::BTreeSet;
 
 use launcher_app::activity::{Busy, UnknownOperation};
 use launcher_app::ports::{
-    AccountStoreError, AssetIndexError, DownloadError, InstanceStoreError, NativesError,
-    ProcessError, RuntimeSourceError, StorageError, VersionSourceError,
+    AccountStoreError, AssetIndexError, DownloadError, FolderOpenError, InstanceStoreError,
+    NativesError, ProcessError, RuntimeSourceError, SettingsStoreError, StorageError,
+    VersionSourceError,
 };
 use launcher_app::usecases::{
-    ConfirmationRequired, DeleteInstanceError, InstallError, LaunchGameError, PlayError,
-    ResolveError, RuntimeInstallError,
+    ChangeInstanceError, ConfirmationRequired, DeleteInstanceError, DuplicateInstanceError,
+    InstallError, LaunchGameError, OpenInstanceFolderError, PlayError, ResolveError,
+    RuntimeInstallError,
 };
 use launcher_domain::account::PlayerNameError;
 use launcher_domain::install::layout::UnsafeName;
 use launcher_domain::instance::{InstanceNameError, InvalidInstanceId};
-use launcher_domain::launch::{LaunchError, MemoryError};
+use launcher_domain::launch::{
+    JvmArgumentsError, LaunchError, MemoryAdviceError, MemoryError, ResolutionError,
+};
 use launcher_domain::relative_path::RelativePath;
 use launcher_domain::version::{VersionId, VersionIdError};
 
@@ -260,6 +264,120 @@ fn every_error() -> Vec<(UiError, &'static str)> {
     ]
 }
 
+/// The errors of instance settings, launcher settings and folders.
+fn every_settings_error() -> Vec<(UiError, &'static str)> {
+    vec![
+        (
+            MemoryAdviceError::OutOfRange(MemoryError { maximum_mb: 1 }).into(),
+            "instance.invalid_memory",
+        ),
+        (
+            MemoryAdviceError::AboveComputer { highest_mb: 6144 }.into(),
+            "instance.memory_above_computer",
+        ),
+        (
+            JvmArgumentsError::Empty.into(),
+            "instance.jvm_argument_empty",
+        ),
+        (
+            JvmArgumentsError::TooLong { max: 256 }.into(),
+            "instance.jvm_argument_too_long",
+        ),
+        (
+            JvmArgumentsError::ControlCharacter.into(),
+            "instance.jvm_argument_control_character",
+        ),
+        (
+            JvmArgumentsError::MemoryFlag {
+                argument: "-Xmx4G".to_owned(),
+            }
+            .into(),
+            "instance.jvm_argument_memory",
+        ),
+        (
+            JvmArgumentsError::TooMany { max: 32 }.into(),
+            "instance.jvm_too_many_arguments",
+        ),
+        (
+            ResolutionError {
+                width: 1,
+                height: 1,
+            }
+            .into(),
+            "instance.invalid_resolution",
+        ),
+        (
+            ChangeInstanceError::Busy(Busy::OperationRunning).into(),
+            "operation.already_running",
+        ),
+        (
+            ChangeInstanceError::Memory(MemoryAdviceError::AboveComputer { highest_mb: 1 }).into(),
+            "instance.memory_above_computer",
+        ),
+        (
+            ChangeInstanceError::Store(InstanceStoreError::NotFound).into(),
+            "instance.not_found",
+        ),
+        (
+            DuplicateInstanceError::Busy(Busy::GameRunning).into(),
+            "game.already_running",
+        ),
+        (
+            DuplicateInstanceError::Store(InstanceStoreError::Storage).into(),
+            "storage.failed",
+        ),
+        (
+            OpenInstanceFolderError::NotFound.into(),
+            "instance.not_found",
+        ),
+        (OpenInstanceFolderError::Storage.into(), "storage.failed"),
+        (
+            OpenInstanceFolderError::Open(FolderOpenError::Unavailable).into(),
+            "folder.unavailable",
+        ),
+        (FolderOpenError::Storage.into(), "storage.failed"),
+        (SettingsStoreError::Corrupt.into(), "settings.corrupt"),
+        (
+            SettingsStoreError::UnsupportedSchema { version: 9 }.into(),
+            "settings.unsupported_schema",
+        ),
+        (SettingsStoreError::Storage.into(), "storage.failed"),
+    ]
+}
+
+#[test]
+fn maps_every_settings_error_to_its_code() {
+    for (error, code) in every_settings_error() {
+        assert_eq!(error.code, code, "{error:?}");
+    }
+}
+
+#[test]
+fn tells_the_limits_behind_a_refused_setting() {
+    let above = UiError::from(MemoryAdviceError::AboveComputer { highest_mb: 6144 });
+    let resolution = UiError::from(ResolutionError {
+        width: 1,
+        height: 99_999,
+    });
+    let memory_flag = UiError::from(JvmArgumentsError::MemoryFlag {
+        argument: "-Xmx4G".to_owned(),
+    });
+
+    assert_eq!(above.params.get("max").map(String::as_str), Some("6144"));
+    assert_eq!(
+        resolution.params.get("min").map(String::as_str),
+        Some("320")
+    );
+    assert_eq!(
+        resolution.params.get("max").map(String::as_str),
+        Some("16384")
+    );
+    assert_eq!(
+        memory_flag.params.get("argument").map(String::as_str),
+        Some("-Xmx4G")
+    );
+}
+
 #[test]
 fn maps_every_error_to_its_code() {
     for (error, code) in every_error() {
@@ -277,6 +395,7 @@ fn every_code_is_translated_in_both_languages() {
     let (es, en) = (keys(ES), keys(EN));
     let mut codes: BTreeSet<String> = every_error()
         .into_iter()
+        .chain(every_settings_error())
         .map(|(error, _)| error.code)
         .collect();
     // Codes the commands produce directly, without an error type.

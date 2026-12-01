@@ -3,6 +3,8 @@
 mod account;
 mod events;
 mod instance;
+mod instance_settings;
+mod settings;
 
 pub use account::AccountDto;
 pub use events::{
@@ -10,6 +12,8 @@ pub use events::{
     OperationId, OperationOutcomeDto, OperationProgressEvent, StageDto,
 };
 pub use instance::{InstanceDto, InstanceEntryDto, InstanceLimitsDto, NewInstanceDto};
+pub use instance_settings::{DisplayDto, InstanceFolderDto, InstanceSettingsDto};
+pub use settings::SettingsDto;
 
 use launcher_domain::version::{VersionKind, VersionSummary};
 use serde::{Deserialize, Serialize};
@@ -113,6 +117,11 @@ mod tests {
                 version: "1.7.10".to_owned(),
                 loader: instance::LoaderDto::Vanilla,
                 memory_mb: 2048,
+                jvm_arguments: vec!["-XX:+UseG1GC".to_owned()],
+                display: DisplayDto::Window {
+                    width: 1280,
+                    height: 720,
+                },
                 created_at: 1,
                 last_played: None,
             },
@@ -123,6 +132,11 @@ mod tests {
         assert_eq!(json["status"], "ok");
         assert_eq!(json["instance"]["loader"], "vanilla");
         assert!(json["instance"]["last_played"].is_null());
+        assert_eq!(json["instance"]["jvm_arguments"][0], "-XX:+UseG1GC");
+        assert_eq!(
+            json["instance"]["display"],
+            serde_json::json!({ "mode": "window", "width": 1280, "height": 720 })
+        );
     }
 
     #[test]

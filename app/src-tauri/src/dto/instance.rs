@@ -2,10 +2,11 @@
 
 use launcher_app::ports::InstanceEntry;
 use launcher_domain::instance::{Instance, InstanceName, Loader, Timestamp};
-use launcher_domain::launch::Memory;
+use launcher_domain::launch::{JvmArguments, Memory, MemoryAdvice, Resolution};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::DisplayDto;
 use crate::error::UiError;
 
 /// The mod loader of an instance. Only plain Minecraft exists for now.
@@ -31,6 +32,10 @@ pub struct InstanceDto {
     pub loader: LoaderDto,
     /// Maximum memory for the game, in megabytes.
     pub memory_mb: u32,
+    /// Extra JVM arguments, one per item, after the memory ones.
+    pub jvm_arguments: Vec<String>,
+    /// How the game's window is shown.
+    pub display: DisplayDto,
     /// When it was created, in seconds since the Unix epoch.
     #[ts(type = "number")]
     pub created_at: u64,
@@ -66,7 +71,8 @@ pub struct NewInstanceDto {
     pub name: String,
     /// Minecraft version, such as `1.21.4`.
     pub version: String,
-    /// Maximum memory in megabytes; 2048 when `null`.
+    /// Maximum memory in megabytes; the one recommended for this computer when `null`
+    /// (`recommended_memory_mb` of the limits).
     pub memory_mb: Option<u32>,
 }
 
@@ -74,14 +80,28 @@ pub struct NewInstanceDto {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[ts(export, export_to = "../../ui/src/lib/api/generated/")]
 pub struct InstanceLimitsDto {
-    /// Memory used when the player does not choose one, in megabytes.
+    /// Memory used when the player does not choose one, in megabytes. The same as
+    /// `recommended_memory_mb`.
     pub default_memory_mb: u32,
     /// Smallest accepted maximum memory, in megabytes.
     pub min_memory_mb: u32,
-    /// Largest accepted maximum memory, in megabytes.
+    /// Largest accepted maximum memory, in megabytes: three quarters of the memory of this
+    /// computer, or 65536 when it could not be read.
     pub max_memory_mb: u32,
+    /// The memory of this computer in megabytes, or `null` when it could not be read.
+    pub total_memory_mb: Option<u32>,
+    /// The memory suggested for this computer, in megabytes.
+    pub recommended_memory_mb: u32,
     /// Longest accepted instance name, in characters.
     pub max_name_length: u32,
+    /// Most extra JVM arguments an instance accepts.
+    pub max_jvm_arguments: u32,
+    /// Longest accepted JVM argument, in characters.
+    pub max_jvm_argument_length: u32,
+    /// Smallest accepted side of the game window, in pixels.
+    pub min_window_side: u32,
+    /// Largest accepted side of the game window, in pixels.
+    pub max_window_side: u32,
 }
 
 impl From<Loader> for LoaderDto {
@@ -100,6 +120,8 @@ impl From<Instance> for InstanceDto {
             version: instance.version.as_str().to_owned(),
             loader: instance.loader.into(),
             memory_mb: instance.memory.maximum_mb(),
+            jvm_arguments: instance.jvm_arguments.as_slice().to_vec(),
+            display: instance.display.into(),
             created_at: instance.created_at.unix_seconds(),
             last_played: instance.last_played.map(Timestamp::unix_seconds),
         }
@@ -121,14 +143,21 @@ impl From<InstanceEntry> for InstanceEntryDto {
 }
 
 impl InstanceLimitsDto {
-    /// The limits the core enforces.
+    /// The limits the core enforces on a computer that `advice` describes.
     #[must_use]
-    pub fn current() -> Self {
+    pub fn for_advice(advice: MemoryAdvice) -> Self {
+        let count = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
         Self {
-            default_memory_mb: Memory::DEFAULT_MAXIMUM_MB,
+            default_memory_mb: advice.recommended_mb(),
             min_memory_mb: Memory::LOWEST_MAXIMUM_MB,
-            max_memory_mb: Memory::HIGHEST_MAXIMUM_MB,
-            max_name_length: u32::try_from(InstanceName::MAX_LEN).unwrap_or(u32::MAX),
+            max_memory_mb: advice.highest_mb(),
+            total_memory_mb: advice.total_mb(),
+            recommended_memory_mb: advice.recommended_mb(),
+            max_name_length: count(InstanceName::MAX_LEN),
+            max_jvm_arguments: count(JvmArguments::MAX_COUNT),
+            max_jvm_argument_length: count(JvmArguments::MAX_LENGTH),
+            min_window_side: Resolution::LOWEST_SIDE,
+            max_window_side: Resolution::HIGHEST_SIDE,
         }
     }
 }

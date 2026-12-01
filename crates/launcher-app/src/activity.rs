@@ -126,6 +126,16 @@ impl InstanceActivity {
         }
     }
 
+    /// Whether any instance is installing, repairing or starting its game. A game that is
+    /// already running does not count.
+    #[must_use]
+    pub fn has_running_operations(&self) -> bool {
+        self.lock()
+            .slots
+            .values()
+            .any(|slot| matches!(slot, Slot::Operation { .. }))
+    }
+
     /// Whether any instance has a game running.
     #[must_use]
     pub fn has_running_games(&self) -> bool {

@@ -10,6 +10,7 @@ mod commands;
 mod dto;
 mod error;
 mod events;
+mod game_window;
 mod operations;
 mod state;
 
@@ -37,9 +38,16 @@ fn main() -> ExitCode {
             commands::instances::list_instances,
             commands::instances::create_instance,
             commands::instances::delete_instance,
+            commands::instance_changes::update_instance_settings,
+            commands::instance_changes::rename_instance,
+            commands::instance_changes::duplicate_instance,
+            commands::instance_changes::open_instance_folder,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
             commands::account::get_account,
             commands::account::set_account,
             commands::operations::install_instance,
+            commands::operations::repair_instance,
             commands::operations::play_instance,
             commands::operations::cancel_operation,
             commands::operations::stop_game,

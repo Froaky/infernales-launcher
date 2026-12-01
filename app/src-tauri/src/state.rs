@@ -17,6 +17,9 @@ use launcher_infra::account_store::JsonAccountStore;
 use launcher_infra::app_paths::AppPaths;
 use launcher_infra::download::HttpDownloader;
 use launcher_infra::files::LocalFiles;
+use launcher_infra::folder_opener::SystemFolderOpener;
+use launcher_infra::game_folder_copier::LocalGameFolderCopier;
+use launcher_infra::game_logs::FileGameLogStore;
 use launcher_infra::hash::{RustCryptoMd5, RustCryptoSha1};
 use launcher_infra::http::client_for;
 use launcher_infra::instance_store::JsonInstanceRepository;
@@ -25,6 +28,9 @@ use launcher_infra::mojang::{
 };
 use launcher_infra::natives::ZipNativesExtractor;
 use launcher_infra::process::TokioGameLauncher;
+use launcher_infra::settings_store::JsonSettingsStore;
+use launcher_infra::system_locale::OsSystemLocale;
+use launcher_infra::system_memory::OsSystemMemory;
 use launcher_infra::time::{RandomInstanceIds, SystemWallClock, TokioSleeper};
 use launcher_infra::transport::ReqwestTransport;
 use tokio::sync::Notify;
@@ -47,6 +53,7 @@ pub type RealPlay = PlayInstance<
     JsonAccountStore,
     RustCryptoMd5,
     SystemWallClock,
+    FileGameLogStore,
     RealLaunch,
     TokioGameLauncher,
 >;
@@ -57,6 +64,16 @@ pub struct AppState {
     pub instances: JsonInstanceRepository,
     /// The chosen account.
     pub accounts: JsonAccountStore,
+    /// Where the settings of the launcher are kept.
+    pub settings: JsonSettingsStore,
+    /// The memory of the computer, read the first time it is needed.
+    pub memory: OsSystemMemory,
+    /// The language of the system, read the first time it is needed.
+    pub locale: OsSystemLocale,
+    /// Shows folders in the file manager.
+    pub opener: SystemFolderOpener,
+    /// Copies the game folder when an instance is duplicated.
+    pub copier: LocalGameFolderCopier,
     /// Names new instances.
     pub ids: RandomInstanceIds,
     /// Installs and plays; shared with the tasks that run operations.
@@ -81,6 +98,7 @@ impl AppState {
             ),
             environment,
             launcher_version: env!("CARGO_PKG_VERSION").to_owned(),
+            home: home_folder(),
         };
         let allowed = AllowedHosts::official();
         let transport = ReqwestTransport::new(client_for(&allowed)?);
@@ -94,11 +112,17 @@ impl AppState {
             accounts: JsonAccountStore::new(data),
             hasher: RustCryptoMd5,
             clock: SystemWallClock,
+            logs: FileGameLogStore::new(data),
         };
         let launch = real_launch(transport, allowed, data);
         Ok(Self {
             instances: JsonInstanceRepository::new(data),
             accounts: JsonAccountStore::new(data),
+            settings: JsonSettingsStore::new(data),
+            memory: OsSystemMemory::new(),
+            locale: OsSystemLocale::new(),
+            opener: SystemFolderOpener::new(data),
+            copier: LocalGameFolderCopier::new(data),
             ids: RandomInstanceIds::new(),
             play: Arc::new(PlayInstance::new(ports, launch, TokioGameLauncher, host)),
             activity: InstanceActivity::new(),
@@ -115,6 +139,15 @@ impl AppState {
 pub fn data_folder() -> Result<PathBuf, Box<dyn std::error::Error>> {
     let paths = AppPaths::from_environment()?;
     Ok(std::path::absolute(paths.data_dir())?)
+}
+
+/// The folder of the user, hidden from the log files of the game. Unknown when the system does
+/// not say.
+fn home_folder() -> Option<String> {
+    let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var(variable)
+        .ok()
+        .filter(|home| !home.trim().is_empty())
 }
 
 fn current_environment() -> Environment {

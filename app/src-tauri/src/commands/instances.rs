@@ -1,10 +1,9 @@
 //! Commands about instances: limits, list, create and delete.
 
 use launcher_app::usecases::{
-    CreateInstance, DeleteConfirmation, DeleteInstance, ListInstances, NewInstance,
+    CreateInstance, DeleteConfirmation, DeleteInstance, GetMemoryAdvice, ListInstances, NewInstance,
 };
 use launcher_domain::instance::{InstanceId, InstanceName};
-use launcher_domain::launch::Memory;
 use launcher_domain::version::VersionId;
 use launcher_infra::time::SystemWallClock;
 use tauri::State;
@@ -14,9 +13,12 @@ use crate::error::UiError;
 use crate::state::AppState;
 
 /// The limits of the instance form: default and accepted memory, longest name.
+#[allow(clippy::needless_pass_by_value)]
 #[tauri::command(rename_all = "snake_case")]
-pub fn instance_limits() -> InstanceLimitsDto {
-    InstanceLimitsDto::current()
+pub async fn instance_limits(state: State<'_, AppState>) -> Result<InstanceLimitsDto, UiError> {
+    Ok(InstanceLimitsDto::for_advice(
+        GetMemoryAdvice::new(&state.memory).execute(),
+    ))
 }
 
 /// Every instance, last played first, then newest first. Damaged ones are listed as `broken`.
@@ -35,11 +37,11 @@ pub async fn create_instance(
     state: State<'_, AppState>,
     request: NewInstanceDto,
 ) -> Result<InstanceDto, UiError> {
-    let memory_mb = request.memory_mb.unwrap_or(Memory::DEFAULT_MAXIMUM_MB);
+    let advice = GetMemoryAdvice::new(&state.memory).execute();
     let new = NewInstance {
         name: InstanceName::parse(&request.name)?,
         version: VersionId::parse(request.version.trim())?,
-        memory: Memory::with_maximum(memory_mb)?,
+        memory: advice.choose(request.memory_mb)?,
     };
     let create = CreateInstance::new(&state.instances, &state.ids, SystemWallClock);
     Ok(create.execute(new)?.into())

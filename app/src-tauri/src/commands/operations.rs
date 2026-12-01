@@ -10,7 +10,7 @@ use tauri::{AppHandle, State};
 
 use crate::dto::{LogLineDto, OperationId};
 use crate::error::UiError;
-use crate::operations::{Operation, run_install, run_play};
+use crate::operations::{Operation, run_install, run_play, run_repair};
 use crate::state::AppState;
 
 /// Prefix of the text form of an operation id (`op-7`).
@@ -40,6 +40,18 @@ pub async fn play_instance(
 }
 
 /// Reserves the instance and runs `work` on it in the background.
+/// Checks the hash of every file of the instance and downloads again what is damaged. It
+/// reports like [`install_instance`] and never touches the worlds.
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command(rename_all = "snake_case")]
+pub async fn repair_instance(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    instance_id: String,
+) -> Result<OperationId, UiError> {
+    start(app, &state, &instance_id, run_repair)
+}
+
 fn start<F>(
     app: AppHandle,
     state: &AppState,
