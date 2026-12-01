@@ -4,6 +4,7 @@
  */
 import { EVENTS } from '../contract';
 import type { LogLineDto } from '../generated/LogLineDto';
+import type { ModInstallReportDto } from '../generated/ModInstallReportDto';
 import type { OperationOutcomeDto } from '../generated/OperationOutcomeDto';
 import type { StageDto } from '../generated/StageDto';
 import type { UiError } from '../generated/UiError';
@@ -28,6 +29,10 @@ export interface RunPlan {
   readonly isInstalled: boolean;
   /** Fail halfway through the first stage with this error. */
   readonly failure: UiError | undefined;
+  /** The stages to show instead of the installation of the game (mods). */
+  readonly stages?: ReadonlyArray<{ stage: StageDto; files: number; bytes: number }>;
+  /** What `operation-finished` carries when it completes (mods). */
+  readonly report?: ModInstallReportDto;
 }
 
 interface Running {
@@ -66,7 +71,7 @@ export class MockOperations {
   }
 
   private async simulate(id: string, run: Running, plan: RunPlan, onSuccess: () => void) {
-    const stages = plan.isInstalled ? [] : STAGE_SIZES;
+    const stages = plan.stages ?? (plan.isInstalled ? [] : STAGE_SIZES);
     let outcome: OperationOutcomeDto = 'completed';
     let error: UiError | null = null;
     for (const [index, size] of stages.entries()) {
@@ -93,7 +98,7 @@ export class MockOperations {
       instance_id: run.instanceId,
       outcome,
       error,
-      mods: null,
+      mods: outcome === 'completed' ? (plan.report ?? null) : null,
     });
   }
 

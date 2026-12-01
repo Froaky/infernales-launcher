@@ -91,7 +91,7 @@ describe('the simulated core: rename, duplicate and folders', () => {
     const copy = core.run('duplicate_instance', { instance_id: SURVIVAL, name: 'Copia' });
     expect(copy.id).not.toBe(SURVIVAL);
     expect(copy).toMatchObject({ name: 'Copia', last_played: null, version: '1.20.1' });
-    expect(core.run('list_instances', {})).toHaveLength(4);
+    expect(core.run('list_instances', {})).toHaveLength(5);
   });
 
   it('knows which folders exist', () => {

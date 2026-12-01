@@ -12,7 +12,7 @@ import type { SettingsDto } from '../generated/SettingsDto';
 import type { MockEvents, MockFailures } from './mock-backend';
 import { BROKEN_INSTANCE_ID, initialInstances, MOCK_LIMITS, MOCK_VERSIONS } from './mock-data';
 import { mockLoaderOptions, uiError as error, validateDisplay, validateJvmArguments, validateMemory, validateName } from './mock-rules';
-import { MOCK_MODS_HANDLERS } from './mock-mods';
+import { MockMods } from './mock-mods';
 import { MockGames, MockOperations } from './mock-runs';
 
 type Handlers = {
@@ -40,6 +40,7 @@ export class MockCore {
   private readonly games: MockGames;
   private readonly operations: MockOperations;
   private readonly handlers: Handlers;
+  private readonly mods: MockMods;
 
   constructor(
     events: MockEvents,
@@ -48,6 +49,13 @@ export class MockCore {
     for (const instance of initialInstances()) this.instances.set(instance.id, instance);
     this.games = new MockGames(events);
     this.operations = new MockOperations(events);
+    this.mods = new MockMods({
+      instance: (id) => this.get(id),
+      ensureIdle: (id) => this.ensureIdle(id),
+      operations: this.operations,
+      takeFailure: () => this.failures.take('install_mods'),
+    });
+    this.mods.seed('5c0ffee5deadbeef');
     this.handlers = {
       list_versions: ({ kinds }) =>
         MOCK_VERSIONS.filter((version) => (kinds ?? ['release']).includes(version.kind)),
@@ -70,10 +78,10 @@ export class MockCore {
       cancel_operation: ({ operation_id }) => this.operations.cancel(operation_id),
       stop_game: ({ instance_id }) => this.games.stop(instance_id),
       get_game_log: ({ instance_id }) => this.games.log(instance_id),
-      ...MOCK_MODS_HANDLERS,
-      // Installing and updating mods are operations; the simulation shows the usual stages.
-      install_mods: ({ instance_id }) => this.start(instance_id, 'install'),
-      update_mods: ({ instance_id }) => this.start(instance_id, 'install'),
+      ...this.mods.handlers(),
+      // Installing and updating mods are operations with their own stages and report.
+      install_mods: ({ instance_id, selection }) => this.mods.startInstall(instance_id, selection),
+      update_mods: ({ instance_id, project_ids }) => this.mods.startUpdate(instance_id, project_ids),
     };
   }
 
@@ -173,6 +181,7 @@ export class MockCore {
     this.instances.delete(id);
     this.broken.delete(id);
     this.installed.delete(id);
+    this.mods.forget(id);
     return null;
   }
 

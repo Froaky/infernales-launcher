@@ -54,6 +54,18 @@ export function initialInstances(): InstanceDto[] {
       last_played: NOW_SECONDS - DAY_SECONDS,
     },
     {
+      id: '5c0ffee5deadbeef',
+      name: 'Rendimiento',
+      version: '1.20.1',
+      loader: 'fabric',
+      loader_version: '0.20.1',
+      memory_mb: 4096,
+      jvm_arguments: [],
+      display: { mode: 'game_default' },
+      created_at: NOW_SECONDS - 10 * DAY_SECONDS,
+      last_played: NOW_SECONDS - 2 * DAY_SECONDS,
+    },
+    {
       id: '7b1e2d3c4f5a6b7c',
       name: 'Nostalgia (1.7.10)',
       version: '1.7.10',
