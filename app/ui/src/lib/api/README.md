@@ -20,6 +20,8 @@ Responde todos los comandos con datos en memoria: dos instancias, una dañada, n
 - desde la consola del navegador: `infernalesMock.failNext('play_instance', 'download.interrupted', { file: 'x.jar' })`;
 - desde la dirección: `?mockFail=install_instance:download.hash_mismatch,set_account:storage.failed`.
 
+Los comandos del H5 (`update_instance_settings`, `rename_instance`, `duplicate_instance`, `open_instance_folder`, `repair_instance`, `get_settings`, `update_settings`) existen en la simulación solo para que los tipos compilen: aplican el cambio en memoria sin validar nada. Las reglas reales (límites de memoria y de argumentos, nombres, ocupado) están en el núcleo y en `app/src-tauri/README.md`.
+
 Una instalación o un "jugar" con error a pedido fallan a mitad de la primera etapa. Solo se activa en desarrollo: `import.meta.env.DEV` es `false` en el *build* de producción y la simulación no entra al paquete.
 
 Qué NO es: no tiene estado de pantalla ni reglas; eso va en los stores de cada feature.

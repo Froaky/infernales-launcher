@@ -327,12 +327,16 @@ infernales-launcher/
 | Adaptadores | `infra/{instance_store,account_store,versioned_json,time,app_paths}.rs` | JSON con `schema_version` y escritura atómica; reloj de calendario, ids aleatorios e `INFERNALES_DATA_DIR`. |
 | App de escritorio | `app/src-tauri/src/{state,commands,operations,events,error}.rs` | El contrato con la interfaz está en [`app/src-tauri/README.md`](../app/src-tauri/README.md). |
 
-**`instance.json`** (versión 1), en `instances/<id>/`:
+**`instance.json`** (versión 2), en `instances/<id>/`:
 
 ```json
-{ "schema_version": 1, "id": "3f9a0c1d2e4b5a69", "name": "Survival", "minecraft_version": "1.20.1",
-  "loader": { "type": "vanilla" }, "memory_mb": { "max": 2048 }, "created_at": 1764500000, "last_played": null }
+{ "schema_version": 2, "id": "3f9a0c1d2e4b5a69", "name": "Survival", "minecraft_version": "1.20.1",
+  "loader": { "type": "vanilla" }, "memory_mb": { "max": 2048 },
+  "jvm_arguments": ["-XX:+UseG1GC"], "display": { "mode": "window", "width": 1280, "height": 720 },
+  "created_at": 1764500000, "last_played": null }
 ```
+
+`display` es `{ "mode": "game_default" }`, `{ "mode": "window", "width": …, "height": … }` o `{ "mode": "fullscreen" }`. La versión 1 no tenía `jvm_arguments` ni `display`: la migración los agrega con sus valores por defecto y no toca nada más (decisión [0011](decisiones/0011-ajustes-por-instancia.md)).
 
 **`accounts.json`** (versión 1), sin tokens; el UUID se deriva del nombre:
 
@@ -342,7 +346,7 @@ infernales-launcher/
 
 Difieren del boceto de `PLANIFICACION.md` 6.6: las fechas son segundos Unix y la memoria solo guarda el máximo, porque el mínimo se deriva (sección 13).
 
-**Versiones del formato.** Un archivo de una versión anterior pasa en memoria por la tabla de migraciones (`versioned_json.rs`, hoy vacía) y se reescribe en el formato nuevo la próxima vez que se guarda. Uno de una versión más nueva no se lee ni se pisa: la instancia aparece como dañada (`instance.unsupported_schema`) y la cuenta no se reemplaza. Un archivo dañado no se borra: la instancia aparece en la lista como `broken` y se puede borrar; una cuenta dañada se reemplaza al elegir un nombre nuevo. Los archivos de más de 1 MB se rechazan sin leerse.
+**Versiones del formato.** Un archivo de una versión anterior pasa en memoria por la tabla de migraciones (`versioned_json.rs`; hoy `instance.json` tiene una, de la versión 1 a la 2) y se reescribe en el formato nuevo la próxima vez que se guarda. Uno de una versión más nueva no se lee ni se pisa: la instancia aparece como dañada (`instance.unsupported_schema`) y la cuenta no se reemplaza. Un archivo dañado no se borra: la instancia aparece en la lista como `broken` y se puede borrar; una cuenta dañada se reemplaza al elegir un nombre nuevo. Los archivos de más de 1 MB se rechazan sin leerse.
 
 **Escritura atómica.** Se escribe `<archivo>.tmp`, se sincroniza al disco y se renombra encima del original.
 
@@ -358,3 +362,36 @@ Difieren del boceto de `PLANIFICACION.md` 6.6: las fechas son segundos Unix y la
 - Una versión que no existe se detecta al instalar o jugar, no al crear la instancia (crear no usa la red).
 - Con la ventana cerrada y el juego abierto no hay ícono de bandeja: el proceso termina cuando termina el juego.
 - Al terminar el juego desde el launcher, Windows informa el código de salida 1.
+
+## 15. Ajustes, logs y operaciones sobre instancias (H5, núcleo)
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Argumentos de JVM | `domain/launch/jvm_arguments.rs` | `JvmArguments`: lista validada (hasta 32 de 256 caracteres, sin vacíos, sin caracteres de control, sin `-Xmx`/`-Xms`). |
+| Ventana | `domain/launch/settings.rs`, `launch/command.rs` | `Resolution` (320 a 16.384 por lado) y `DisplayMode` (`GameDefault`, `Window`, `Fullscreen`). El comando agrega `--width/--height` o `--fullscreen` si la versión no los agregó (versiones modernas por la característica `has_custom_resolution`, viejas siempre). Los argumentos extra van después de la memoria. |
+| Memoria según el equipo | `domain/launch/memory_advice.rs`, puerto `SystemMemory`, `infra/system_memory.rs` | `recommended_memory_mb` (la mitad de la RAM, entre 2 y 8 GB, nunca más de la mitad ni menos de 512 MB), `highest_memory_mb` (tres cuartos de la RAM) y `MemoryAdvice`, que acepta o rechaza un valor. Sin RAM conocida cae a 2.048 MB y 65.536 MB. Decisión [0009](decisiones/0009-memoria-del-equipo.md). |
+| Ajustes de la instancia | `domain/instance.rs`, `app/usecases/change_instance.rs` | `InstanceSettings` (memoria, argumentos, ventana). `UpdateInstanceSettings` y `RenameInstance` reservan la instancia como mantenimiento: se niegan mientras instala o juega. |
+| Duplicar | `app/usecases/duplicate_instance.rs`, puerto `GameFolderCopier`, `infra/game_folder_copier.rs` | `DuplicateInstance`: id nuevo, nombre dado, fecha nueva, mismos ajustes y copia de `game/` sin seguir enlaces, armada aparte y movida entera al final. |
+| Abrir carpetas | `app/usecases/open_instance_folder.rs`, puerto `FolderOpener`, `infra/folder_opener.rs` | `game` o `logs`; el adaptador recibe una `RelativePath` y lanza el explorador del sistema sin shell. |
+| Reparar | `app/usecases/play_instance.rs` | `PlayInstance::repair`: `install` con `Verification::Full`. |
+| Ajustes del launcher | `domain/settings.rs`, `app/usecases/launcher_settings.rs`, puerto `SettingsStore`, `infra/settings_store.rs` | `Language`, `OnGameStart`, `LauncherSettings`; `GetSettings` (con el puerto `SystemLocale`, `infra/system_locale.rs`) y `UpdateSettings`. Decisión [0012](decisiones/0012-ajustes-del-launcher.md). |
+| Logs del juego | `domain/game_log_file.rs`, `domain/log_redaction.rs`, `app/game_log_file.rs`, puerto `GameLogStore`, `infra/game_logs.rs` | Un archivo por partida, rotado a 10, acotado a 8 MiB y sin token ni carpeta del usuario. Decisión [0010](decisiones/0010-logs-del-juego-en-disco.md). |
+| Ventana al abrir el juego | `app/src-tauri/src/game_window.rs` | Aplica `on_game_start`; ver su README. |
+
+**`settings.json`** (versión 1), en la carpeta de datos, con escritura atómica:
+
+```json
+{ "schema_version": 1, "language": "es", "on_game_start": "keep_open" }
+```
+
+Mismas reglas de versión que `instance.json`: uno de un launcher más nuevo no se lee ni se pisa, y uno dañado se reemplaza al guardar. Leerlo nunca falla: sin archivo, o con uno inutilizable, se usan los valores por defecto (idioma del sistema si es `es` o `en`, si no `es`; `keep_open`).
+
+**Falsificaciones** (en `launcher_app::testing`): `InMemorySettingsStore`, `FixedSystemMemory`, `FixedSystemLocale`, `RecordingGameFolderCopier` e `InMemoryGameLogs`, con las baterías de contrato `check_settings_store_contract` y `check_game_log_store_contract`.
+
+**Límites conocidos:**
+
+- El nombre de un log lleva la hora de inicio en UTC.
+- Duplicar una instancia deja afuera los enlaces simbólicos de su carpeta de juego.
+- La memoria total se lee una vez por ejecución; si el equipo cambia su RAM con la app abierta (una máquina virtual, por ejemplo) no se entera.
+- El idioma del sistema en Windows sale de `reg query`; sin `PreferredUILanguages` usa el formato regional.
+- `infernales-cli play` escribe el log de la partida como la app, pero no aplica `on_game_start` (no tiene ventana).

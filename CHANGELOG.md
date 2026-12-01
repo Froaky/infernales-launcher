@@ -29,6 +29,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - La consola del juego muestra las versiones viejas (como la 1.7.10) como líneas legibles (`[INFO] mensaje`) en lugar de los eventos XML de log4j crudos.
 - La memoria máxima de una instancia tiene un tope de 64 GiB (65.536 MB) en lugar de 1 TiB; el asistente lo muestra en su ayuda y un valor mayor da el error traducido de siempre.
 - Flujo de release (`release.yml`): con una etiqueta `v*` compila el instalador de Windows (NSIS, por usuario, de 1,8 MB) y prepara una prerelease en borrador con las sumas SHA256, el SBOM y la atestación de procedencia; la guía para comprobarlos está en `docs/VERIFICAR-RELEASE.md`. Todavía sin firma de código.
+- Ajustes por instancia (núcleo): argumentos extra de la JVM (una lista validada, sin `-Xmx`/`-Xms`) y ventana del juego (tamaño o pantalla completa), que el lanzamiento aplica tanto en versiones modernas como en las viejas. `instance.json` sube a la versión 2; las instancias anteriores cargan sin perder nada.
+- Memoria según el equipo: `instance_limits` informa la RAM total y la memoria recomendada (la mitad, entre 2 y 8 GB), y el tope máximo pasa a ser tres cuartos de la RAM real. Una instancia nueva sin memoria elegida usa la recomendada.
+- Operaciones sobre instancias (núcleo): renombrar, duplicar con los mundos (sin seguir enlaces simbólicos), abrir la carpeta del juego o de los logs en el explorador y reparar (verifica el hash de todo, Java incluido, y baja de nuevo lo dañado).
+- Ajustes del launcher (`settings.json`): idioma (`es` o `en`, por defecto el del sistema) y qué hace la ventana al abrir el juego (`keep_open`, `minimize` o `close`). Con `minimize` la ventana vuelve al cerrar el juego; con `close` se libera el WebView2 y el launcher sale cuando el juego termina.
+- Log de cada partida en `instances/<id>/logs/`, rotado a los 10 últimos, de hasta 8 MiB y sin el token de la sesión ni la carpeta del usuario.
+- La integración continua compila, revisa y prueba la app de escritorio en Windows, y comprueba que los tipos de TypeScript generados no se quedaron atrás de los de Rust.
 
 ### Pendiente
 
