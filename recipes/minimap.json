@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "minimap",
+  "name": { "es": "Minimapa", "en": "Minimap" },
+  "description": {
+    "es": "Un mapa en una esquina de la pantalla y un mapa grande de todo lo que ya recorriste.",
+    "en": "A map in a corner of the screen and a big map of everywhere you have been."
+  },
+  "mods": [
+    {
+      "slug": "xaeros-minimap",
+      "reason": {
+        "es": "Muestra el minimapa en pantalla, con tu posición y lo que hay alrededor.",
+        "en": "Shows the minimap on screen, with your position and what is around you."
+      }
+    },
+    {
+      "slug": "xaeros-world-map",
+      "reason": {
+        "es": "Abre un mapa grande con todo el mundo que exploraste.",
+        "en": "Opens a big map of the whole world you explored."
+      }
+    }
+  ]
+}

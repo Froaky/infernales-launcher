@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "id": "smooth-performance",
+  "name": { "es": "Que corra más fluido", "en": "Run smoother" },
+  "description": {
+    "es": "Más cuadros por segundo y menos tirones, sin cambiar cómo se ve el juego.",
+    "en": "More frames per second and fewer stutters, without changing how the game looks."
+  },
+  "mods": [
+    {
+      "slug": "sodium",
+      "reason": {
+        "es": "Reemplaza el motor de dibujo del juego y sube mucho los cuadros por segundo.",
+        "en": "Replaces the game's renderer and raises the frame rate a lot."
+      }
+    },
+    {
+      "slug": "lithium",
+      "reason": {
+        "es": "Hace más rápida la lógica del mundo: mobs, bloques y chunks.",
+        "en": "Speeds up the game's logic: mobs, blocks and chunks."
+      }
+    },
+    {
+      "slug": "ferrite-core",
+      "reason": {
+        "es": "Gasta menos memoria RAM.",
+        "en": "Uses less RAM."
+      }
+    },
+    {
+      "slug": "immediatelyfast",
+      "reason": {
+        "es": "Acelera el dibujo de la interfaz, los textos y los objetos.",
+        "en": "Speeds up drawing the interface, text and items."
+      }
+    },
+    {
+      "slug": "entityculling",
+      "reason": {
+        "es": "No dibuja lo que está tapado, como mobs detrás de paredes.",
+        "en": "Skips drawing what is hidden, such as mobs behind walls."
+      }
+    }
+  ]
+}

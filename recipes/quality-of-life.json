@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "id": "quality-of-life",
+  "name": { "es": "Mejoras para jugar mejor", "en": "Quality of life" },
+  "description": {
+    "es": "Pequeñas ayudas que hacen más cómodo jugar, sin cambiar las reglas del juego.",
+    "en": "Small helpers that make the game more comfortable, without changing its rules."
+  },
+  "mods": [
+    {
+      "slug": "modmenu",
+      "reason": {
+        "es": "Agrega un menú para ver y configurar tus mods.",
+        "en": "Adds a menu to see and configure your mods."
+      }
+    },
+    {
+      "slug": "appleskin",
+      "reason": {
+        "es": "Muestra cuánta comida te da cada alimento.",
+        "en": "Shows how much food each item gives you."
+      }
+    },
+    {
+      "slug": "jade",
+      "reason": {
+        "es": "Dice qué bloque o mob estás mirando, sin abrir nada.",
+        "en": "Tells you which block or mob you are looking at, without opening anything."
+      }
+    },
+    {
+      "slug": "mouse-tweaks",
+      "reason": {
+        "es": "Mover muchos objetos en el inventario con el mouse es más rápido.",
+        "en": "Moving many items around the inventory with the mouse is faster."
+      }
+    },
+    {
+      "slug": "dynamic-fps",
+      "reason": {
+        "es": "Baja el consumo cuando la ventana del juego está en segundo plano.",
+        "en": "Lowers resource use when the game window is in the background."
+      }
+    }
+  ]
+}

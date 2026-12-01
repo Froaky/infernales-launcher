@@ -23,6 +23,7 @@ pub mod mods_store;
 pub mod mojang;
 pub mod natives;
 pub mod process;
+pub mod recipes;
 pub mod settings_store;
 pub mod system_locale;
 pub mod system_memory;

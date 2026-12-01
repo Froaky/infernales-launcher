@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "shaders",
+  "name": { "es": "Shaders", "en": "Shaders" },
+  "description": {
+    "es": "Luces, sombras y agua realistas. Los shaders se eligen después dentro del juego.",
+    "en": "Realistic light, shadows and water. You pick the shaders later, inside the game."
+  },
+  "mods": [
+    {
+      "slug": "iris",
+      "reason": {
+        "es": "Carga los shaders en el juego.",
+        "en": "Loads shaders into the game."
+      }
+    },
+    {
+      "slug": "sodium",
+      "reason": {
+        "es": "Iris lo necesita, y además mejora los cuadros por segundo.",
+        "en": "Iris needs it, and it also improves the frame rate."
+      }
+    }
+  ]
+}
