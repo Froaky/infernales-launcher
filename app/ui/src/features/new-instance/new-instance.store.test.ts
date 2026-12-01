@@ -86,10 +86,29 @@ describe('NewInstanceStore', () => {
     expect(store.step).toBe(2);
   });
 
-  it('creates the instance on the last step with the default memory when none is typed', async () => {
+  it('starts with the memory recommended for the computer', async () => {
+    const { store } = setup();
+    store.open();
+    await vi.waitFor(() => expect(store.memoryText).toBe(String(LIMITS.recommended_memory_mb)));
+    store.close();
+    store.open();
+    expect(store.memoryText).toBe(String(LIMITS.recommended_memory_mb));
+  });
+
+  it('does not overwrite memory the player typed before the limits arrived', async () => {
+    const { store } = setup();
+    store.open();
+    store.memoryText = '3000';
+    await vi.waitFor(() => expect(store.limits).not.toBeNull());
+    expect(store.memoryText).toBe('3000');
+  });
+
+  it('creates the instance on the last step with the recommended memory when none is typed', async () => {
     const { store, createInstance, onCreated } = setup();
     store.open();
     await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
+    await vi.waitFor(() => expect(store.memoryText).not.toBe(''));
+    store.memoryText = '';
     await store.advance();
     await store.advance();
     expect(store.step).toBe(3);

@@ -78,7 +78,7 @@ export class NewInstanceStore {
     this.filter = 'stable';
     this.selectedVersion = null;
     this.name = this.defaultName();
-    this.memoryText = '';
+    this.memoryText = this.limits ? String(this.limits.recommended_memory_mb) : '';
     this.errors = {};
     this.isOpen = true;
     void this.loadLimits();
@@ -174,6 +174,8 @@ export class NewInstanceStore {
     if (this.limits) return;
     try {
       this.limits = await this.api.getInstanceLimits();
+      // The recommended memory is the starting value, unless the player already typed one.
+      if (this.memoryText === '') this.memoryText = String(this.limits.recommended_memory_mb);
     } catch {
       // Without limits the form simply shows no hint: the core still validates the memory.
     }

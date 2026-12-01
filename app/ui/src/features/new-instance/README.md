@@ -7,6 +7,8 @@ El asistente de tres pasos para crear una instancia: qué jugar, qué versión, 
 - `error-field.ts`: a qué campo pertenece cada código de error.
 - `components/`: `NewInstanceDialog` (el `<dialog>` y los botones), un componente por paso y `VersionList` (la lista virtualizada, un `listbox` accesible por teclado).
 
+La memoria empieza en la **recomendada para el equipo** (`recommended_memory_mb` de `getInstanceLimits`), salvo que el jugador ya haya escrito otra.
+
 Solo "Minecraft normal" está activo; "Con mods" y "Pack listo" se ven deshabilitados con "Pronto".
 
 Qué NO es: no valida el nombre ni la memoria (lo hace el núcleo) y no agrega la instancia a la lista (avisa con `onCreated`).
