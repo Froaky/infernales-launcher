@@ -1,6 +1,6 @@
 # Pruebas manuales con la app instalada
 
-Lo que las pruebas automáticas no cubren: que las versiones de Minecraft que la gente juega **arranquen de verdad** con la app instalada. Son dos scripts de Node que manejan la interfaz real por el protocolo de depuración de WebView2 (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=…`), como lo haría una persona: crean la instancia con el asistente, pulsan «Jugar», esperan la ventana del juego y el menú principal, pulsan «Cerrar el juego» y miden.
+Lo que las pruebas automáticas no cubren: que las versiones de Minecraft que la gente juega **arranquen de verdad** con la app instalada. Son scripts de Node que manejan la interfaz real por el protocolo de depuración de WebView2 (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=…`), como lo haría una persona: crean la instancia con el asistente, pulsan «Jugar», esperan la ventana del juego y el menú principal, pulsan «Cerrar el juego» y miden.
 
 **No entran en `just check` ni en la CI**: abren ventanas y bajan gigas. Hay que correrlos a mano antes de publicar una versión.
 
@@ -11,6 +11,8 @@ Con el instalador de la última release instalado (`/S`, ver [`VERIFICAR-RELEASE
 ```powershell
 node scripts/matrix-versions.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
 node scripts/matrix-hard-cases.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
+node scripts/matrix-first-use.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
+node scripts/matrix-mods.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
 ```
 
 - `--versions 1.8.9,1.20.1,latest` elige las versiones (`latest` es la última estable); `--port` fija el puerto de depuración (por defecto uno libre); `--screenshots <carpeta>` guarda una captura de la ventana de cada juego (solo de esa ventana, con `PrintWindow`); `--json <archivo>` guarda los resultados; `--help` lista el resto.
@@ -56,16 +58,39 @@ Las nueve juntas ocupan **2,4 GB** (librerías 349 MB, recursos 1,3 GB, clientes
 
 ## Primer uso
 
-Carpeta de datos vacía, app recién abierta, última estable (26.3), manejando la pantalla como una persona. **6 clics**; el criterio del plan es menos de 3 sin contar escribir el nombre. Propuesta para llegar a 2: [`decisiones/0020`](decisiones/0020-primer-uso-en-dos-clics.md).
+Carpeta de datos vacía, app recién abierta, última estable (26.3), manejando la pantalla como una persona (`node scripts/matrix-first-use.mjs --exe <app>`; escribir el nombre no cuenta como clic). El plan pide menos de 3.
 
-1. «Crear instancia» (pantalla vacía).
-2. «Siguiente» (paso 1, «¿Qué querés jugar?»: solo «Minecraft normal» está disponible).
-3. «Siguiente» (paso 2: la primera estable ya viene elegida).
-4. «Crear instancia» (paso 3: «Mi mundo» y la memoria recomendada ya vienen puestos).
-5. «Jugar».
-6. Escribir el nombre de jugador y «Guardar»: recién ahí empieza a instalar y a abrir el juego.
+| | Clics | Recorrido |
+|---|---|---|
+| **Antes** (0.1.0, asistente de tres pasos) | **6** | «Crear instancia» · «Siguiente» (¿Qué querés jugar?) · «Siguiente» (versión) · «Crear instancia» (nombre y memoria) · «Jugar» · «Guardar» (nombre de jugador) |
+| **Ahora** (decisión [`0020`](decisiones/0020-primer-uso-en-dos-clics.md), binario de producción de la rama `feat/h6-ui`) | **2** | «Crear instancia» · escribir el nombre de jugador · «Crear y jugar» |
 
-Los mensajes de error de ese camino (versiones, descargas, Java, natives, proceso, disco, nombre, memoria) existen en español y en inglés (`check-i18n` lo exige) y ahora todos dicen qué hacer (una prueba de la interfaz lo exige).
+Medido con el binario de producción: el script termina cuando llega `game-state: running` (el proceso del juego existe) y cuenta **2 clics**. Con «Con mods» elegido en la misma pantalla son 3 («Crear instancia», «Con mods», «Crear y elegir mods») y la persona queda en «¿Qué querés lograr?».
+
+Los mensajes de error de ese camino (versiones, descargas, Java, natives, proceso, disco, nombre, memoria) existen en español y en inglés (`check-i18n` lo exige) y ahora todos dicen qué hacer (una prueba de la interfaz lo exige). Los de nombre de jugador y memoria salen en la misma pantalla, junto a su campo.
+
+## Recorrido de mods (2026-12-01)
+
+`node scripts/matrix-mods.mjs --exe <app> [--screenshots <carpeta>]`: la app real, **Modrinth de verdad** y el juego, en una carpeta de datos nueva que se borra al terminar. Maneja la interfaz como una persona (sin atajos al núcleo, salvo el aviso del mod sin versión, ver abajo). Binario de producción de `feat/h6-ui`, Windows 11, conexión doméstica.
+
+| Paso | Resultado |
+|---|---|
+| Crear una instancia **Fabric 1.20.1** con el asistente («Con mods», «Elegí por mí») | OK: Fabric Loader 0.20.1, la pestaña Mods se abre en «¿Qué querés lograr?» (5 clics con el cambio de versión) |
+| **Iris solo** desde la búsqueda y la bandeja | OK: el resumen muestra Iris 1.7.6+1.20.1 (2,6 MB) y **Sodium como dependencia** («lo necesita Iris Shaders», versión beta marcada); se instalaron los 2 |
+| Quitar Sodium con Iris instalado | OK: bloqueado, dice quién lo necesita y ofrece quitarlos juntos; sin botón de quitarlo solo |
+| Receta «Que corra más fluido» | OK: 6 mods en el resumen (Sodium se actualiza, Lithium, FerriteCore, ImmediatelyFast, Entity Culling y Fabric API como dependencia de Entity Culling), 5,5 MB |
+| **Cancelar** una instalación a mitad (receta «Mejoras para jugar mejor») | OK: el estado pasa a «cancelado», **ningún jar nuevo** en la carpeta de mods y nada en `mods-staging`; al instalar de nuevo, los 5 mods quedan instalados |
+| Un mod sin versión para 1.20.1 | OK: el núcleo lo informa como aviso (`no_compatible_version`) y el resto sigue. Con la interfaz real no se llega a uno: la búsqueda solo muestra mods que sirven para la instancia. El aviso en pantalla se vio con el simulador |
+| «Actualizar todo» | OK: se dejó una versión vieja de Sodium en `mods.json` (carpeta de prueba) y el plan lista solo Sodium; después, «todos tus mods ya están en su versión más nueva» |
+| Quitar un mod **sin** dependientes (Lithium) y uno **con** dependientes (Sodium con Iris) | OK: el primero pide una confirmación sencilla; el segundo muestra quién lo necesita y se quitan juntos; los archivos desaparecen de la carpeta |
+| Un `.jar` puesto a mano | OK: aparece como «Agregado a mano» al abrir «Instalados» y no se toca |
+| **Jugar** esa instancia | OK: abre la ventana «Minecraft* 1.20.1» (el asterisco lo pone Fabric) y el menú principal; el log dice `Loading Minecraft 1.20.1 with Fabric Loader 0.20.1` y `Loading 72 mods` (Fabric API trae decenas de módulos) y lista appleskin, dynamic_fps, entityculling, fabric-api, ferritecore, immediatelyfast, jade, modmenu, mousetweaks… las instalaciones de la receta; «Cerrar el juego» lo termina |
+
+Una instalación de unos pocos mods pequeños tarda menos de un segundo; la mayor parte del tiempo está en armar el plan (varios pedidos a Modrinth).
+
+**Hallazgo (no es un fallo de Infernales).** Un `.jar` falso puesto a mano (texto con extensión `.jar`) hace que Fabric cierre el juego con código 1 antes de abrir la ventana: es lo que hace Fabric con un archivo que no es un mod. Infernales lo muestra como «Agregado a mano» y no lo toca, así que quitarlo es cosa de la persona. Una mejora futura puede avisarlo antes de jugar.
+
+**Lo que no se probó con la red real.** Cortar la red: el cliente HTTP de la app no usa el proxy del sistema ni se puede cortar un adaptador sin tocar la PC de la persona, así que los errores del servicio (`mods.source_unreachable`, `mods.source_busy`) se comprobaron con el simulador: el mensaje sale traducido y con «Reintentar». Tampoco se probó un mod con conflicto (`incompatible`) contra Modrinth.
 
 ## Casos difíciles
 
