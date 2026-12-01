@@ -159,6 +159,10 @@ Reglas de la interfaz:
 - Cero textos fijos: todo pasa por `i18n`.
 - TypeScript en modo estricto, sin `any`.
 
+**La pestaña Mods (H6, pantallas).** Vive en `features/mods/` y se carga a pedido la primera vez que se abre (un fragmento aparte, como Ajustes); sus stores sí están en el paquete inicial porque la biblioteca necesita la cantidad de mods de cada instancia. Son cuatro y cada uno hace una cosa: `ModsStore` (instancia y entrada abierta, las apunta a todas a la misma), `InstallTrayStore` (la bandeja «Para instalar»: planear → mostrar → confirmar → progreso → resumen; **solo `confirm()` instala y solo desde un plan que se mostró**, y manda solo ids), `ModSearchStore` y `InstalledModsStore` (también el flujo de quitar). El estado compartido de «qué sección está abierta» está en `lib/stores/navigation.svelte.ts`. Las reglas puras (cuentas del plan, qué se pidió, quién necesita a quién) están en archivos `.ts` sin estado, con pruebas.
+
+**La pantalla «Nueva instancia» (decisión [0020](decisiones/0020-primer-uso-en-dos-clics.md)).** Es una sola pantalla: qué jugar (normal / con mods / pack, «Pronto»), versión (la primera estable ya elegida; «Cambiar» abre la lista virtualizada), nombre, nombre de jugador (solo mientras no hay cuenta, se guarda antes de crear) y, en «Avanzado», memoria y cargador. «Crear y jugar» crea y empieza a jugar; con mods el botón es «Crear y elegir mods» y abre la pestaña Mods en «¿Qué querés lograr?». Los cargadores que soporta cada versión salen de `list_loaders`, que se llama solo cuando la persona quiere mods; «Elegí por mí» manda `loader: "auto"` y el núcleo decide.
+
 ## 7. Estructura final del repositorio
 
 ```
