@@ -54,11 +54,20 @@ pub fn search(results: &ModSearchResults) {
     }
 }
 
-fn reason_of(entry: &PlanEntry) -> String {
+fn reason_of(entry: &PlanEntry, plan: &ModInstallPlan) -> String {
     match entry.reason {
         InstallReason::Chosen => "chosen".to_owned(),
         InstallReason::Dependency => {
-            let names: Vec<String> = entry.required_by.iter().map(ToString::to_string).collect();
+            let names: Vec<String> = entry
+                .required_by
+                .iter()
+                .map(|project| {
+                    plan.entries
+                        .iter()
+                        .find(|other| &other.project.id == project)
+                        .map_or_else(|| project.to_string(), |other| other.project.title.clone())
+                })
+                .collect();
             format!("needed by {}", names.join(", "))
         }
     }
@@ -81,7 +90,7 @@ pub fn plan(plan: &ModInstallPlan) {
             entry.project.title,
             entry.version.number,
             megabytes(entry.file.size),
-            reason_of(entry)
+            reason_of(entry, plan)
         );
     }
     for skipped in &plan.skipped {

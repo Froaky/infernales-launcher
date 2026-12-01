@@ -160,7 +160,9 @@ where
                 .iter()
                 .filter(|kept| match scope {
                     UpdateScope::All => true,
-                    UpdateScope::Projects(projects) => projects.contains(&kept.project),
+                    UpdateScope::Projects(projects) => {
+                        projects.iter().any(|name| kept.is_named(name))
+                    }
                 })
                 .map(|kept| Root {
                     project: kept.project.clone(),

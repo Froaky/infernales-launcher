@@ -45,6 +45,15 @@ pub struct InstalledMod {
     pub incompatible: Vec<ProjectId>,
 }
 
+impl InstalledMod {
+    /// Whether `name` (an id or a slug, which a source accepts for the same project) names this
+    /// mod.
+    #[must_use]
+    pub fn is_named(&self, name: &ProjectId) -> bool {
+        self.project == *name || self.slug == name.as_str()
+    }
+}
+
 /// A `.jar` found in the `mods` folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListedJar {
@@ -129,12 +138,10 @@ impl InstalledMods {
         &self.0
     }
 
-    /// The mod of `project`, if installed.
+    /// The mod of `project` (named by id or by slug), if installed.
     #[must_use]
     pub fn get(&self, project: &ProjectId) -> Option<&InstalledMod> {
-        self.0
-            .iter()
-            .find(|installed| &installed.project == project)
+        self.0.iter().find(|installed| installed.is_named(project))
     }
 
     /// The same list without the mods of `projects`.
@@ -143,7 +150,7 @@ impl InstalledMods {
         Self(
             self.0
                 .iter()
-                .filter(|installed| !projects.contains(&installed.project))
+                .filter(|installed| !projects.iter().any(|name| installed.is_named(name)))
                 .cloned()
                 .collect(),
         )
@@ -170,10 +177,11 @@ impl InstalledMods {
     /// What removing `requested` would do. Mods that Infernales did not install are ignored.
     #[must_use]
     pub fn plan_removal(&self, requested: &[ProjectId]) -> RemovalPlan {
+        // Whatever the caller names a mod by (id or slug), the plan speaks in ids.
         let requested: Vec<ProjectId> = requested
             .iter()
-            .filter(|project| self.get(project).is_some())
-            .cloned()
+            .filter_map(|name| self.get(name))
+            .map(|installed| installed.project.clone())
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
@@ -376,6 +384,19 @@ mod tests {
 
         assert_eq!(plan.requested, [id("lithium")]);
         assert!(!mods().plan_removal(&[id("unknown")]).is_allowed());
+    }
+
+    #[test]
+    fn a_mod_can_be_named_by_its_slug_as_well_as_by_its_id() {
+        let mut sodium = installed("AANobbMI", InstallReason::Chosen, &[]);
+        sodium.slug = "sodium".to_owned();
+        let list = InstalledMods::new(vec![sodium]);
+
+        let plan = list.plan_removal(&[id("sodium")]);
+
+        assert_eq!(plan.requested, [id("AANobbMI")]);
+        assert!(list.get(&id("sodium")).is_some());
+        assert_eq!(list.without(&[id("sodium")]).all().len(), 0);
     }
 
     #[test]
