@@ -4,14 +4,23 @@ use launcher_app::ports::{FolderOpenError, SettingsStoreError};
 use launcher_app::usecases::{
     ChangeInstanceError, DuplicateInstanceError, OpenInstanceFolderError,
 };
-use launcher_domain::launch::{JvmArgumentsError, MemoryAdviceError, Resolution, ResolutionError};
+use launcher_domain::launch::{
+    JvmArgumentsError, Memory, MemoryAdviceError, Resolution, ResolutionError,
+};
 
 use super::UiError;
 
 impl From<MemoryAdviceError> for UiError {
     fn from(error: MemoryAdviceError) -> Self {
         match error {
-            MemoryAdviceError::OutOfRange(range) => range.into(),
+            // The top of the range is what this computer allows, not the absolute cap.
+            MemoryAdviceError::OutOfRange { highest_mb, .. } => Self::with(
+                "instance.invalid_memory",
+                &[
+                    ("min", Memory::LOWEST_MAXIMUM_MB.to_string()),
+                    ("max", highest_mb.to_string()),
+                ],
+            ),
             MemoryAdviceError::AboveComputer { highest_mb } => Self::with(
                 "instance.memory_above_computer",
                 &[("max", highest_mb.to_string())],

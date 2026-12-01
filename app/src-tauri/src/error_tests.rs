@@ -304,7 +304,11 @@ fn every_error() -> Vec<(UiError, &'static str)> {
 fn every_settings_error() -> Vec<(UiError, &'static str)> {
     vec![
         (
-            MemoryAdviceError::OutOfRange(MemoryError { maximum_mb: 1 }).into(),
+            MemoryAdviceError::OutOfRange {
+                error: MemoryError { maximum_mb: 1 },
+                highest_mb: 6144,
+            }
+            .into(),
             "instance.invalid_memory",
         ),
         (
@@ -547,6 +551,18 @@ fn maps_every_settings_error_to_its_code() {
     for (error, code) in every_settings_error() {
         assert_eq!(error.code, code, "{error:?}");
     }
+}
+
+#[test]
+fn tells_the_range_this_computer_allows_when_the_memory_is_too_low() {
+    let low = UiError::from(MemoryAdviceError::OutOfRange {
+        error: MemoryError { maximum_mb: 100 },
+        highest_mb: 6144,
+    });
+
+    assert_eq!(low.code, "instance.invalid_memory");
+    assert_eq!(low.params.get("min").map(String::as_str), Some("512"));
+    assert_eq!(low.params.get("max").map(String::as_str), Some("6144"));
 }
 
 #[test]

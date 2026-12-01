@@ -122,7 +122,13 @@ impl MemoryAdvice {
     /// Returns [`MemoryAdviceError`] when the value is outside the fixed range or above what
     /// the computer allows.
     pub fn choose(&self, wanted_mb: Option<u32>) -> Result<Memory, MemoryAdviceError> {
-        let memory = Memory::with_maximum(wanted_mb.unwrap_or(self.recommended))?;
+        let memory =
+            Memory::with_maximum(wanted_mb.unwrap_or(self.recommended)).map_err(|error| {
+                MemoryAdviceError::OutOfRange {
+                    error,
+                    highest_mb: self.highest,
+                }
+            })?;
         self.accept(memory)
     }
 
@@ -143,9 +149,15 @@ impl MemoryAdvice {
 /// Why a memory value is not accepted for this computer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum MemoryAdviceError {
-    /// Outside the fixed range of [`Memory`].
-    #[error(transparent)]
-    OutOfRange(#[from] MemoryError),
+    /// Outside the fixed range of [`Memory`]. The range that matters to the player is the one
+    /// this computer allows, so it carries the highest accepted maximum.
+    #[error("{error}")]
+    OutOfRange {
+        /// The value that was refused.
+        error: MemoryError,
+        /// The highest maximum this computer accepts: the top of the range to tell the player.
+        highest_mb: u32,
+    },
     /// More than the computer can reasonably give the game.
     #[error("the computer cannot give the game more than {highest_mb} MB")]
     AboveComputer {
@@ -242,9 +254,10 @@ mod tests {
 
         assert_eq!(
             advice.choose(Some(100)),
-            Err(MemoryAdviceError::OutOfRange(MemoryError {
-                maximum_mb: 100
-            }))
+            Err(MemoryAdviceError::OutOfRange {
+                error: MemoryError { maximum_mb: 100 },
+                highest_mb: 6144,
+            })
         );
     }
 }
