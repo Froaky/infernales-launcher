@@ -6,6 +6,8 @@
 >
 > *Infernales is not an official Minecraft product; it is not approved by or associated with Mojang or Microsoft.*
 
+🌐 **Web (descarga directa, preguntas frecuentes y privacidad):** <https://froaky.github.io/infernales-launcher/>
+
 ![La biblioteca de Infernales: una instancia con su panel de detalle (Jugar, consola, renombrar, duplicar, reparar)](docs/capturas/biblioteca.png)
 
 ## Qué es
