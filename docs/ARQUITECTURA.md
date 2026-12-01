@@ -30,9 +30,9 @@ La interfaz `app/ui` (Svelte) habla con Tauri únicamente a través de `lib/api`
 
 | Crate | Capa | Contiene | Puede depender de | No puede depender de |
 |---|---|---|---|---|
-| `launcher-domain` | Reglas | `version`, `instance`, `loader` (cargadores de mods y su elección), `account` (`PlayerName`), `mods` (proyectos, versiones, dependencias, plan de instalación, quitar y recetas; sección 17), `hardware` (`HardwareProfile`, `PcTier`), `tuning` (reglas puras: perfil → recomendaciones), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
+| `launcher-domain` | Reglas | `version`, `instance`, `loader` (cargadores de mods y su elección), `account` (`PlayerName`), `mods` (proyectos, versiones, dependencias, plan de instalación, quitar y recetas; sección 17), `hardware` (`HardwareProfile` y la tabla pública de familias de GPU), `tuning` (`PcTier`, reglas puras: perfil → recomendaciones; sección 18), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
 | `launcher-app` | Casos de uso | `usecases/` (instalar versión, lanzar, crear instancia, elegir cargador, buscar, instalar, actualizar y quitar mods, escanear PC, aplicar y deshacer configuración), `ports/` (traits), `events` (progreso), `testing/` (falsificaciones de los puertos; solo para pruebas). | `launcher-domain` | `reqwest`, `sysinfo`, `tauri`, `std::fs` directo |
-| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `loaders` (`fabric`, después `forge`), `modrinth`, `mods_store`, `mod_files`, `mod_icons`, `recipes`, `auth_microsoft`, `hardware_probe`, `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
+| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `loaders` (`fabric`, después `forge`), `modrinth`, `mods_store`, `mod_files`, `mod_icons`, `recipes`, `auth_microsoft`, `hardware_probe` (`hardware_store`, `game_options`, `tuning_backups`), `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
 | `launcher-cli` | Entrega | Comandos de terminal y composición. Sirve de banco de pruebas del núcleo. | Todos | — |
 | `app/src-tauri` | Entrega | Comandos de Tauri **delgados**, DTOs, eventos hacia la UI y composición. | Todos | Lógica de negocio |
 | `app/ui` | Interfaz | Pantallas, estado de la vista, i18n. | Solo `lib/api` para hablar con el núcleo | Rutas del disco, red directa |
@@ -194,9 +194,9 @@ infernales-launcher/
 5. Documentar y agregar al `CHANGELOG.md`. **No se toca el módulo de lanzamiento.**
 
 **Agregar una recomendación nueva a "Mi PC"**
-1. `domain/tuning/rules/`: regla pura (perfil → recomendación con su "por qué" como clave de traducción).
+1. `domain/tuning/rules.rs`: regla pura (clase de la PC → valor recomendado y su "por qué" como clave de traducción), y su fila en `plan.rs`; un ajuste nuevo es una variante de `Setting`.
 2. Prueba con perfiles de ejemplo (básico, medio, alto, GPU desconocida).
-3. Si requiere escribir una clave nueva de `options.txt`, ampliar el adaptador `infra/options_file`.
+3. Si requiere escribir una clave nueva de `options.txt`, sumarla a `OptionKey` (`domain/tuning/options.rs`); el adaptador `infra/game_options.rs` ya sabe escribir cualquier clave sin tocar las demás.
 4. Textos en `es.json` y `en.json`.
 
 **Agregar una fuente de mods (por ejemplo, CurseForge)**
@@ -479,3 +479,48 @@ Mismas reglas de versión que `instance.json` (uno de un launcher más nuevo no 
 - Mover los archivos de la carpeta de paso a la del juego es atómico por archivo, no del conjunto; si falla a la mitad se devuelven los ya movidos (con copia de lo que reemplazaron).
 - Dos instalaciones a la vez en distintos procesos de la app no se coordinan (límite conocido de la sección 14).
 - Solo Fabric y solo Modrinth. Forge, NeoForge y los packs `.mrpack` quedan para las historias E6-04, E6-05 y E9-04.
+
+## 18. Mi PC y configuración automática (H6c, núcleo)
+
+Detectar la PC, calificarla y recomendar (o aplicar) una configuración por instancia, con copia y "Deshacer". Es el núcleo y los comandos: la pantalla la hace otra sesión sobre el contrato de [`app/src-tauri/README.md`](../app/src-tauri/README.md).
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Perfil | `domain/hardware.rs` | `HardwareProfile`: procesador (nombre y núcleos lógicos), memoria, placas de video, disco y pantalla; **todo opcional**. `corrected_with` pone encima la corrección del jugador; `checked` valida y limpia lo que el jugador escribe (también lo que devuelve un lector: la prueba de contrato lo exige). |
+| Tabla de GPU | `domain/hardware/gpu.rs` | `GPU_FAMILIES`: datos públicos, una fila por familia (marcador de texto y, si hace falta, rango de modelo) con una clase `Integrated < Basic < Mid < High`. La primera fila que coincide gana. Un nombre fuera de la tabla no tiene clase y cuenta como integrado. Una portátil con dos placas se juzga por la mejor. |
+| Clase de la PC | `domain/tuning/tier.rs` | `assess`: `PcTier` `Basic < Medium < High` y **una línea de explicación por parte** (placa, memoria, núcleos). Manda la parte más débil que se conoce: placa integrada o no reconocida → básica; RAM menor de 6 GB → básica, menor de 11 GB → como mucho media; menos de 4 núcleos lógicos → básica, menos de 8 → como mucho media. Lo que no se pudo leer (RAM, núcleos) no limita; la placa desconocida sí. Sin ningún dato: básica. |
+| Reglas | `domain/tuning/rules.rs`, `jvm_flags.rs` | Una función pura por ajuste, con su tabla: memoria (2.048 / 4.096 / 6.144 MB, nunca más que el consejo de la RAM de la decisión [0009](decisiones/0009-memoria-del-equipo.md)), argumentos de JVM, `renderDistance` (8 / 12 / 16), `maxFps` (60 / 120 / sin límite), `particles` (menos solo en básica), `graphicsMode` (rápido en básica, detallado en el resto) y la receta de mods de rendimiento. |
+| Plan | `domain/tuning/plan.rs`, `recommendation.rs` | `build_plan(perfil, ajustes actuales)` → una `Recommendation` por `Setting`, en orden: valor actual, valor recomendado, motivo (`Reason`: clave de traducción y sus valores) y `is_applicable`. `is_change` dice si aplicarla cambiaría algo. |
+| Cambios | `domain/tuning/changes.rs` | `TuningChanges::select(plan, filas tildadas)` → los cambios exactos, repartidos por destino: memoria y argumentos (`instance.json`), líneas de `options.txt`, y la receta de mods a ofrecer. Una fila que no cambia nada no entra: aplicar dos veces no hace nada la segunda. |
+| Puertos | `app/ports/{hardware_probe,hardware_correction_store,game_options_store,tuning_backups}.rs` | `HardwareProbe` (sin error: lo que no se lee queda sin dato), `HardwareCorrectionStore`, `GameOptionsStore` (`read` y `update`) y `TuningBackups` (`create`, `latest`, `restore`, `discard`). La RAM sigue viniendo de `SystemMemory`. |
+| Casos de uso | `app/usecases/tuning/` | `DetectHardware` (nunca falla: un archivo de correcciones ilegible se ignora), `CorrectHardware`, `RecommendTuning`, `ApplyTuning` y `UndoTuning`. |
+| Adaptadores | `infra/{hardware_probe,hardware_store,game_options,tuning_backups}.rs` | Lectura local del sistema (decisión [0021](decisiones/0021-lectura-del-hardware.md)), `hardware.json`, `options.txt` y las copias. |
+| Falsificaciones y contrato | `app/testing/{tuning,tuning_contract}.rs` | `FixedHardwareProbe`, `InMemoryHardwareCorrections`, `InMemoryGameOptions`, `InMemoryTuningBackups` y las baterías `check_hardware_probe_contract`, `check_hardware_correction_store_contract`, `check_game_options_store_contract` y `check_tuning_backups_contract`. |
+| Comandos | `src-tauri/src/commands/tuning.rs` | `detect_hardware`, `correct_hardware`, `recommend_tuning`, `apply_tuning` y `undo_tuning`. Corren en un hilo para trabajo bloqueante. |
+
+**Garantías de aplicar.**
+
+- **Solo lo tildado y solo esa instancia.** La interfaz manda los **nombres** de las filas tildadas; los valores se vuelven a calcular en el núcleo.
+- **Copia antes de escribir.** `instances/<id>/tuning-backups/<segundos Unix>/` guarda `instance.json` y `options.txt` byte por byte (sin `options.txt` si el juego todavía no lo escribió). Se arma como `.part` y se renombra al terminar. Si una escritura falla a medias, se restaura la copia y se descarta. "Deshacer" restaura la última copia **exacta** (si no había `options.txt`, lo borra) y la consume: deshacer dos veces vuelve dos cambios atrás. No se hace nada si no hay nada que cambiar, así que no se acumulan copias vacías.
+- **Los mods nunca se instalan acá.** Tildar la fila de mods no escribe nada y devuelve `mod_recipe`; la interfaz sigue con `plan_mod_install` y `install_mods`, que muestran el resumen y piden confirmación. La fila solo es aplicable en una instancia con cargador.
+- **No con el juego ocupado.** Mismo `InstanceActivity` que cambiar los ajustes: se rechaza si la instancia instala o juega.
+- **`options.txt` es del juego.** El adaptador cambia solo las líneas pedidas (`renderDistance`, `maxFps`, `particles`, `graphicsMode`) y conserva todo lo demás: el orden, los saltos de línea del archivo (el juego escribe CRLF en Windows), la marca de orden de bytes y las claves que no conoce. Una clave que falta se agrega al final; si el archivo no existe, se crea. Un valor que no es el número de siempre (las versiones nuevas podrían escribir un nombre, como `"all"`) **no se pisa**: esa fila no aparece. Un archivo que no es texto UTF-8, o de más de 1 MiB, se rechaza y no se toca.
+- **Sin red.** Ningún módulo de esta lista nombra un crate de red, un socket ni el transporte HTTP; una prueba (`the_hardware_modules_cannot_reach_the_network`) lo vigila (E10-07). Nada corre al arrancar: se lee cuando alguien lo pide y la respuesta se guarda por ejecución.
+
+**`hardware.json`** (versión 1), en la carpeta de datos: solo las partes que el jugador corrigió. Mismas reglas de versión que `settings.json`; un valor que `checked` no aceptaría lo daña.
+
+```json
+{ "schema_version": 1, "memory_mb": 16384, "gpu_names": ["NVIDIA GeForce RTX 3060"],
+  "disk": "ssd", "screen": { "width": 2560, "height": 1440 } }
+```
+
+**Límites conocidos:**
+
+- Es una recomendación, no una garantía de FPS. La tabla de GPU es aproximada (clases, no benchmarks) y no conoce todas las placas; una que no reconoce se trata con prudencia y el jugador puede corregirla.
+- En Windows no se lee el tipo de disco ni la pantalla (no hay forma barata sin `unsafe`); quedan sin dato y se pueden corregir a mano. El disco no cambia ninguna regla hoy.
+- Linux y macOS compilan pero **no se corrieron en máquinas reales**: sus lectores de texto se prueban con salidas guardadas. En macOS no se lee el disco.
+- Una portátil con placa integrada y dedicada se juzga por la mejor, aunque el juego se abra con la integrada: no hay forma de saber cuál usa Windows para Java.
+- Si no existe `options.txt` (instancia nueva), aplicar lo crea con las claves pedidas; el juego completa el resto al abrir. No se probó con un juego real: deshacer lo borra si no existía.
+- Los núcleos son los lógicos que informa el sistema (puede ser menos si el proceso tiene afinidad limitada).
+- Hay una copia por cada cambio y no se podan: son unos pocos KB.
+- Reglas fijas por clase: no miran los mods instalados, la versión de Minecraft ni el tamaño de la pantalla.

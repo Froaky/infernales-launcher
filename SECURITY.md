@@ -14,9 +14,19 @@ Versiones con soporte: solo la última publicada (el proyecto todavía no tiene 
 - **Verifica por hash** todo archivo descargado antes de usarlo.
 - Sanea las rutas que vienen de datos remotos (prohíbe `..` y rutas absolutas).
 - Lanza procesos con argumentos en arreglo, sin pasar por una shell.
-- No tiene telemetría. La información del hardware no sale de la PC.
+- No tiene telemetría. La información del hardware no sale de la PC (ver "Mi PC" más abajo).
 - Los tokens de la cuenta Microsoft (opcional) se guardan en el llavero del sistema, no en archivos.
 - Las versiones se publican solo desde GitHub Actions, con sumas SHA256.
+
+## Mi PC: la información del hardware no sale de tu PC
+
+"Mi PC" lee tu procesador, tu placa de video y tu memoria para recomendarte una configuración. Esa información:
+
+- Se lee **a pedido** (cuando abrís la pantalla), de forma **local y de solo lectura**: se consultan el registro de Windows, `/proc`, `lspci` o `system_profiler`, llamados por ruta absoluta y con los argumentos en un arreglo, sin shell. No se escribe nada en el sistema.
+- **No usa la red.** Los módulos que la leen, la guardan y editan los archivos del juego no tienen acceso al código de red del programa, y una prueba automática lo vigila (`the_hardware_modules_cannot_reach_the_network`). La tabla de placas de video es un dato del repositorio, no un servicio: no se consulta nada en línea.
+- **No se envía ni se registra.** No hay telemetría, y los registros no incluyen datos del equipo.
+- Solo se guarda lo que **vos corregís a mano** (`hardware.json`, en tu carpeta de datos). Podés borrarlo cuando quieras.
+- Al aplicar una configuración, Infernales cambia **solo la instancia que elegís** y **solo las filas que tildás**, después de guardar una copia exacta de su `options.txt` y su `instance.json` (`instances/<id>/tuning-backups/`) para poder deshacerlo. Los mods de rendimiento nunca se instalan sin que veas el resumen y confirmes.
 
 ## Mods: código de terceros que corre con tus permisos
 
