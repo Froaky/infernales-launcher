@@ -5,6 +5,7 @@ mod asset_index_source;
 mod clock;
 mod downloader;
 mod file_copier;
+mod game_folder_copier;
 mod game_process;
 mod identity;
 mod installed_files;
@@ -15,8 +16,11 @@ mod md5_hasher;
 mod natives_extractor;
 mod progress_sink;
 mod runtime_files;
+mod settings_store;
 mod sha1_hasher;
 mod sleeper;
+mod system_locale;
+mod system_memory;
 mod version_catalog;
 mod version_source;
 
@@ -25,6 +29,7 @@ pub use asset_index_source::{AssetIndexError, AssetIndexSource};
 pub use clock::Clock;
 pub use downloader::{DownloadError, Downloader};
 pub use file_copier::FileCopier;
+pub use game_folder_copier::GameFolderCopier;
 pub use game_process::{
     ExitStatus, GameEvent, GameLauncher, GameProcess, OutputLine, OutputStream, ProcessError,
 };
@@ -37,7 +42,10 @@ pub use md5_hasher::Md5Hasher;
 pub use natives_extractor::{NativesError, NativesExtractor};
 pub use progress_sink::{ProgressEvent, ProgressSink, Stage};
 pub use runtime_files::RuntimeFiles;
+pub use settings_store::{SettingsStore, SettingsStoreError};
 pub use sha1_hasher::Sha1Hasher;
 pub use sleeper::Sleeper;
+pub use system_locale::SystemLocale;
+pub use system_memory::SystemMemory;
 pub use version_catalog::{CatalogError, VersionCatalog};
 pub use version_source::{VersionSource, VersionSourceError};

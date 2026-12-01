@@ -1,13 +1,15 @@
-//! Contract tests of [`InstanceRepository`] and [`AccountStore`]. The JSON adapters of
+//! Contract tests of [`InstanceRepository`], [`AccountStore`] and [`SettingsStore`]. The JSON adapters of
 //! `launcher-infra` and the fakes of this module must pass the same cases.
 
 use launcher_domain::account::PlayerName;
 use launcher_domain::instance::{Instance, InstanceId, InstanceName, Loader, Timestamp};
 use launcher_domain::launch::{DisplayMode, JvmArguments, Memory, Resolution};
+use launcher_domain::settings::{Language, LauncherSettings, OnGameStart};
 use launcher_domain::version::VersionId;
 
 use crate::ports::{
     AccountStore, AccountStoreError, InstanceEntry, InstanceRepository, InstanceStoreError,
+    SettingsStore, SettingsStoreError,
 };
 
 /// How a planted file is damaged.
@@ -194,4 +196,50 @@ where
 
 fn steve_again() -> PlayerName {
     PlayerName::parse("Steve").unwrap_or_else(|_| unreachable!())
+}
+
+/// Runs every case of the [`SettingsStore`] contract, each on a fresh subject.
+///
+/// # Panics
+/// When the implementation breaks the contract.
+pub fn check_settings_store_contract<S, P, G>(make: impl Fn() -> StoreSubject<S, P, G>)
+where
+    S: SettingsStore,
+    P: Fn(Damage),
+{
+    let english_and_minimized = LauncherSettings {
+        language: Language::English,
+        on_game_start: OnGameStart::Minimize,
+    };
+    let spanish_and_closed = LauncherSettings {
+        language: Language::Spanish,
+        on_game_start: OnGameStart::Close,
+    };
+
+    let subject = make();
+    assert_eq!(subject.store.load(), Ok(None));
+    assert_eq!(subject.store.save(&english_and_minimized), Ok(()));
+    assert_eq!(subject.store.load(), Ok(Some(english_and_minimized)));
+    assert_eq!(subject.store.save(&spanish_and_closed), Ok(()));
+    assert_eq!(subject.store.load(), Ok(Some(spanish_and_closed)));
+
+    let corrupt = make();
+    (corrupt.plant)(Damage::Corrupt);
+    assert_eq!(corrupt.store.load(), Err(SettingsStoreError::Corrupt));
+    assert_eq!(
+        corrupt.store.save(&spanish_and_closed),
+        Ok(()),
+        "saving repairs it"
+    );
+    assert_eq!(corrupt.store.load(), Ok(Some(spanish_and_closed)));
+
+    // A newer launcher may keep more settings there: never overwrite them.
+    let newer = make();
+    (newer.plant)(Damage::NewerSchema);
+    let refusal = SettingsStoreError::UnsupportedSchema {
+        version: super::NEWER_SCHEMA,
+    };
+    assert_eq!(newer.store.load(), Err(refusal));
+    assert_eq!(newer.store.save(&english_and_minimized), Err(refusal));
+    assert_eq!(newer.store.load(), Err(refusal), "still untouched");
 }

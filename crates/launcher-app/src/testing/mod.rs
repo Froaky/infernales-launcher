@@ -12,6 +12,7 @@ mod natives;
 pub mod process_contract;
 mod progress;
 mod runtime_files;
+mod settings;
 mod sleeper;
 pub mod store_contract;
 mod stores;
@@ -25,6 +26,9 @@ pub use java_runtime_source::InMemoryJavaRuntimeSource;
 pub use natives::RecordingNativesExtractor;
 pub use progress::{ManualClock, RecordedEvent, RecordingProgress};
 pub use runtime_files::RecordingRuntimeFiles;
+pub use settings::{
+    FixedSystemLocale, FixedSystemMemory, InMemorySettingsStore, RecordingGameFolderCopier,
+};
 pub use sleeper::FakeSleeper;
 pub use stores::{
     FixedWallClock, InMemoryAccountStore, InMemoryInstances, NEWER_SCHEMA, RecordingLegacyFolders,
@@ -75,6 +79,19 @@ mod tests {
         store_contract::check_account_store_contract(|| {
             let store: &'static InMemoryAccountStore =
                 Box::leak(Box::new(InMemoryAccountStore::new()));
+            store_contract::StoreSubject {
+                store,
+                plant: move |damage| store.plant(damage),
+                keep_alive: (),
+            }
+        });
+    }
+
+    #[test]
+    fn the_in_memory_settings_store_honours_its_contract() {
+        store_contract::check_settings_store_contract(|| {
+            let store: &'static InMemorySettingsStore =
+                Box::leak(Box::new(InMemorySettingsStore::new()));
             store_contract::StoreSubject {
                 store,
                 plant: move |damage| store.plant(damage),
