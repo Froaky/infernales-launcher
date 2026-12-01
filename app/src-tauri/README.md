@@ -40,6 +40,35 @@ Todos devuelven el resultado o fallan con un `UiError`.
 | `stop_game` | `instance_id` | `null` | Termina el juego; llega `game-state` con `exited`. |
 | `get_game_log` | `instance_id` | `LogLineDto[]` | Las últimas 5000 líneas del juego de esa instancia en esta sesión, la más vieja primero. |
 
+### Comandos de mods
+
+Los comandos de instalar y actualizar reciben **solo ids** (instancia, proyectos, receta): ninguna dirección, nombre de archivo ni hash. El núcleo vuelve a pedirlo todo a Modrinth. `search_mods` y los `plan_*` consultan a Modrinth **cuando se los llama** (nunca en segundo plano); `list_*`, `plan_mod_removal`, `remove_mods` y `list_recipes` no usan la red. Un proyecto se nombra por su `id` (lo que devuelven los resultados); el *slug* también sirve.
+
+| Comando | Argumentos | Resultado | Notas |
+|---|---|---|---|
+| `search_mods` | `instance_id`, `query: ModQueryDto` (`text`, `order`: `relevance` \| `downloads` \| `follows` \| `newest` \| `updated`, `offset`, `limit` hasta 50) | `ModSearchResultsDto` | Mods que sirven para la versión de Minecraft y el cargador de la instancia, con `total` y cuáles ya están instalados (`installed`). `mods.instance_without_loader` si la instancia es vanilla. |
+| `get_mod` | `instance_id`, `project_id` | `ModDetailDto` | El proyecto, la versión que se instalaría (`null` si no tiene ninguna para la instancia) y lo instalado. |
+| `get_mod_icon` | `project_id` | `string` (`data:image/...;base64,...`) | Decisión 0016. Falla con `mods.no_icon` o `mods.icon_unavailable`: la interfaz muestra un marcador. |
+| `list_recipes` | — | `RecipeDto[]` | Nombre, descripción y mods de cada receta, en `es` y `en`. |
+| `plan_mod_install` | `instance_id`, `selection: ModSelectionDto` (`{ kind: "projects", project_ids }` o `{ kind: "recipe", recipe_id }`) | `ModPlanDto` | **El resumen "Para instalar"**: cada mod con su versión, tamaño, razón (`chosen` o `dependency`), quién lo pidió y su acción (`install`, `replace`, `keep`); más `skipped` (mods dejados afuera, con motivo) y los bytes a bajar. No cambia nada. |
+| `plan_mod_updates` | `instance_id`, `project_ids: string[] \| null` | `ModPlanDto` | `null` es "actualizar todo". |
+| `install_mods` | `instance_id`, `selection` | `OperationId` | Vuelve enseguida. Operación como `install_instance`: eventos de progreso (etapas `resolving_mods` y `downloading_mods`) y `operation-finished`, que trae el informe en `mods` (`ModInstallReportDto`). Falla en el acto con `operation.already_running`, `game.already_running` o `instance.not_found`. Cancelable con `cancel_operation`: no queda ningún archivo. |
+| `update_mods` | `instance_id`, `project_ids: string[] \| null` | `OperationId` | Igual que `install_mods`. |
+| `list_instance_mods` | `instance_id` | `InstanceModsDto` | `installed` (con `is_present`: `false` si el jugador borró el archivo) y `external` (los `.jar` del jugador, que Infernales nunca toca). |
+| `plan_mod_removal` | `instance_id`, `project_ids` | `ModRemovalPlanDto` | `blocked` (quién los necesita), `orphans` (dependencias que quedarían sin uso) e `is_allowed`. |
+| `remove_mods` | `instance_id`, `project_ids`, `remove_orphans: bool` | `ModRemovalDto` | Se rechaza con `mods.removal_blocked` si otros mods los necesitan, o con `operation.already_running` / `game.already_running`. Borra primero los archivos y después los registra. |
+
+**Lo que va a necesitar la sesión de pantallas** (no hay pantallas todavía; el simulador contesta lo mínimo en `lib/api/mock/mock-mods.ts`):
+
+- **Instancia con mods:** la pantalla de mods se muestra solo si `InstanceDto.loader !== "vanilla"`. Para una vanilla, `search_mods` y compañía fallan con `mods.instance_without_loader`: ofrecer "crear una instancia con Fabric" (E9-02) con `create_instance` y `loader: "fabric"`.
+- **Buscador:** `search_mods` con paginación (`offset`/`limit`) y orden; `installed` marca los instalados; los resultados son cientos: virtualizar la lista (`docs/RENDIMIENTO.md` §4) y pedir los íconos con `get_mod_icon` solo de lo que se ve (`has_icon`).
+- **Bandeja "Para instalar":** `plan_mod_install` al agregar mods o elegir una receta; mostrar `entries` con su razón y `required_by` ("lo pide Iris"), `skipped` con su motivo (`ModSkipReasonDto.kind`: `not_found`, `no_compatible_version`, `missing_dependency`, `conflict`, `too_large`, `limit_exceeded`) y `download_bytes`. El botón de confirmar llama a `install_mods` con **los mismos ids**, nunca con el plan.
+- **Progreso:** `operation-progress` con `stage` `resolving_mods` / `downloading_mods` y `play.stage.*` ya traducidos; el informe llega en `OperationFinishedEvent.mods` (`null` en el resto de las operaciones).
+- **Lista de mods de la instancia:** `list_instance_mods`; marcar `is_present: false` ("falta el archivo": instalar de nuevo lo repara) y los externos; "Actualizar todo" con `plan_mod_updates(null)` y `update_mods(null)`.
+- **Quitar:** `plan_mod_removal` antes de `remove_mods`; si `blocked` no está vacío, mostrar quiénes los necesitan y ofrecer quitarlos también (se mandan juntos); ofrecer `orphans` con `remove_orphans: true`.
+- **Recetas:** `list_recipes`; instalar con `selection: { kind: "recipe", recipe_id }`. Los textos vienen en los dos idiomas: elegir según `SettingsDto.language`.
+- **Errores:** `ApiError.code` con las claves `mods.*` ya traducidas en `es.json` y `en.json`; los parámetros (`mod`, `with`, `dependency`, `seconds`…) llenan el texto.
+
 **Instancias.** El `id` son 16 dígitos hexadecimales en minúscula, creado por el núcleo; es el nombre de la carpeta (`<datos>/instances/<id>/`). El nombre es solo una etiqueta (no tiene que ser único): de 1 a 32 caracteres después de quitar espacios de los bordes, sin `\ / : * ? " < > |` ni caracteres de control, sin empezar ni terminar con `.`, y sin nombres reservados de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, con o sin extensión). El cargador es `vanilla` o `fabric` (ver "Cargadores de mods").
 
 **Cargadores de mods.** `InstanceDto.loader` es `"vanilla" | "fabric"` y `InstanceDto.loader_version` la compilación de Fabric Loader con la que la instancia juega (`"0.20.1"`), o `null` sin cargador. `NewInstanceDto.loader` pide uno; el núcleo elige la compilación, la interfaz no. Una instancia de Fabric se instala, se juega, se repara, se renombra, se duplica y se borra con los mismos comandos que una vanilla: instalar y reparar traen también el perfil de Fabric y sus librerías (reparar verifica sus hashes), y el cliente de Minecraft se comparte con la versión base. Cambiar el cargador de una instancia que ya existe no está en el contrato.
@@ -52,7 +81,7 @@ Todos devuelven el resultado o fallan con un `UiError`.
 
 - Una operación es una instalación o un "jugar". La identifica un `OperationId` (texto) que crea el núcleo y devuelve **antes** de empezar, así la interfaz puede filtrar los eventos por id.
 - **Una instancia tiene como máximo una operación activa.** Otra llamada falla con `operation.already_running`. Si el juego de la instancia está abierto, `install_instance` y `play_instance` fallan con `game.already_running`.
-- Instalar, reparar y jugar son operaciones: todas devuelven un `OperationId`, reservan la instancia y emiten los mismos eventos. Cambiar ajustes, renombrar, duplicar y borrar reservan la instancia un momento y se niegan si está ocupada.
+- Instalar, reparar, jugar, **instalar mods y actualizar mods** son operaciones: todas devuelven un `OperationId`, reservan la instancia y emiten los mismos eventos. Cambiar ajustes, renombrar, duplicar y borrar reservan la instancia un momento y se niegan si está ocupada.
 - Cada operación emite `operation-progress` mientras avanza y **un solo** `operation-finished` al final. Después de ese evento, la instancia queda libre.
 - **Qué significa que termine `play_instance`:** emite `game-state` con `starting` y después con `running` cuando el proceso del juego existe, y enseguida `operation-finished` con `completed`. De ahí en adelante, la vida del juego se cuenta **solo** con `game-state` y `game-log`. Si algo falla antes de que el proceso exista, termina con `failed` y su error; no hay `running` ni `exited` (si falló al crear el proceso, llegó un `starting` suelto: la interfaz se guía por `operation-finished`).
 
@@ -60,8 +89,8 @@ Todos devuelven el resultado o fallan con un `UiError`.
 
 | Evento | Carga | Cuándo |
 |---|---|---|
-| `infernales://operation-progress` | `OperationProgressEvent { operation_id, instance_id, stage, files_done, files_total, bytes_done, bytes_total, current }` | Como máximo unas 10 por segundo, más una en cada cambio de etapa. `stage`: `downloading_version`, `downloading_java`, `extracting_natives`, `starting`. Los contadores son de la etapa actual. `current` es la ruta relativa a la carpeta de datos del archivo en curso, o `null`. |
-| `infernales://operation-finished` | `OperationFinishedEvent { operation_id, instance_id, outcome, error }` | Una vez por operación. `outcome`: `completed`, `cancelled` o `failed` (con `error`). |
+| `infernales://operation-progress` | `OperationProgressEvent { operation_id, instance_id, stage, files_done, files_total, bytes_done, bytes_total, current }` | Como máximo unas 10 por segundo, más una en cada cambio de etapa. `stage`: `downloading_version`, `downloading_java`, `extracting_natives`, `starting`, `resolving_mods`, `downloading_mods`. Los contadores son de la etapa actual. `current` es la ruta relativa a la carpeta de datos del archivo en curso, o `null`. |
+| `infernales://operation-finished` | `OperationFinishedEvent { operation_id, instance_id, outcome, error }` | Una vez por operación. `outcome`: `completed`, `cancelled` o `failed` (con `error`). `mods`: el informe de una instalación o actualización de mods (`ModInstallReportDto`: `mods`, `skipped`, `downloaded_bytes`) cuando termina `completed`; `null` en el resto. |
 | `infernales://game-state` | `GameStateEvent { instance_id, state, exit_code }` | `starting` → `running` → `exited`. `exit_code` solo con `exited`, si el sistema lo informa. |
 | `infernales://game-log` | `GameLogEvent { instance_id, lines }` | Salida del juego en lotes: cada 100 ms o 200 líneas, lo que pase primero. Cada línea se corta a 16 KB. |
 
@@ -78,6 +107,7 @@ Cada `code` es una clave de `ui/src/lib/i18n/{es,en}.json`. Entre paréntesis, l
 - **Instancias:** `instance.name_empty`, `instance.name_too_long (max)`, `instance.name_invalid_character (character)`, `instance.name_reserved`, `instance.invalid_memory (min, max)`, `instance.memory_above_computer (max)`, `instance.jvm_argument_empty`, `instance.jvm_argument_too_long (max)`, `instance.jvm_argument_control_character`, `instance.jvm_argument_memory (argument)`, `instance.jvm_too_many_arguments (max)`, `instance.invalid_resolution (min, max)`, `instance.not_found`, `instance.corrupt`, `instance.unsupported_schema (version)`, `instance.confirmation_required`.
 - **Cuenta:** `account.name_length (min, max)`, `account.name_invalid_character (character)`, `account.corrupt`, `account.unsupported_schema (version)`, `account.missing` (jugar sin haber elegido nombre).
 - **Ajustes y carpetas:** `settings.corrupt`, `settings.unsupported_schema (version)`, `folder.unavailable`. Las fallas de cambiar, renombrar y duplicar por una instancia ocupada llevan además `instance_id`.
+- **Mods:** `mods.invalid_id`, `mods.not_found`, `mods.source_unreachable`, `mods.source_busy (seconds)`, `mods.source_invalid_data`, `mods.list_corrupt`, `mods.list_unsupported_schema (version)`, `mods.instance_without_loader`, `mods.unknown_recipe (recipe)`, `mods.nothing_to_install`, `mods.no_compatible_version (mod)`, `mods.missing_dependency (mod, dependency)`, `mods.conflict (mod, with)`, `mods.too_large (mod)`, `mods.limit_exceeded (mod)`, `mods.removal_blocked`, `mods.nothing_to_remove`, `mods.too_many_requested (max)`, `mods.icon_unavailable`, `mods.no_icon`, `mods.unknown_project (project)`. Las descargas de mods usan los `download.*` de siempre, con `file` bajo `instances/<id>/mods-staging/`.
 - **Operaciones y juego:** `operation.already_running (instance_id)`, `operation.not_found`, `operation.cancelled`, `game.already_running (instance_id)`, `game.not_running`.
 
 ## Qué hace la ventana al abrir el juego (`on_game_start`)

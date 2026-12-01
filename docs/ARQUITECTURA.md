@@ -30,9 +30,9 @@ La interfaz `app/ui` (Svelte) habla con Tauri únicamente a través de `lib/api`
 
 | Crate | Capa | Contiene | Puede depender de | No puede depender de |
 |---|---|---|---|---|
-| `launcher-domain` | Reglas | `version`, `instance`, `loader` (cargadores de mods y su elección), `account` (`PlayerName`), `mods`, `hardware` (`HardwareProfile`, `PcTier`), `tuning` (reglas puras: perfil → recomendaciones), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
-| `launcher-app` | Casos de uso | `usecases/` (instalar versión, lanzar, crear instancia, elegir cargador, instalar mods, escanear PC, aplicar y deshacer configuración), `ports/` (traits), `events` (progreso), `testing/` (falsificaciones de los puertos; solo para pruebas). | `launcher-domain` | `reqwest`, `sysinfo`, `tauri`, `std::fs` directo |
-| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `loaders` (`fabric`, después `forge`), `modrinth`, `auth_microsoft`, `hardware_probe`, `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
+| `launcher-domain` | Reglas | `version`, `instance`, `loader` (cargadores de mods y su elección), `account` (`PlayerName`), `mods` (proyectos, versiones, dependencias, plan de instalación, quitar y recetas; sección 17), `hardware` (`HardwareProfile`, `PcTier`), `tuning` (reglas puras: perfil → recomendaciones), errores de dominio. | `std`, `serde`, `thiserror` | `tokio`, `reqwest`, `std::fs`, `std::process`, hora actual, cualquier otro crate del repo |
+| `launcher-app` | Casos de uso | `usecases/` (instalar versión, lanzar, crear instancia, elegir cargador, buscar, instalar, actualizar y quitar mods, escanear PC, aplicar y deshacer configuración), `ports/` (traits), `events` (progreso), `testing/` (falsificaciones de los puertos; solo para pruebas). | `launcher-domain` | `reqwest`, `sysinfo`, `tauri`, `std::fs` directo |
+| `launcher-infra` | Adaptadores | `http` (descargas), `fs`, `mojang`, `loaders` (`fabric`, después `forge`), `modrinth`, `mods_store`, `mod_files`, `mod_icons`, `recipes`, `auth_microsoft`, `hardware_probe`, `process`, `keychain`. | `launcher-app`, `launcher-domain`, crates de infraestructura | `tauri`, `launcher-cli` |
 | `launcher-cli` | Entrega | Comandos de terminal y composición. Sirve de banco de pruebas del núcleo. | Todos | — |
 | `app/src-tauri` | Entrega | Comandos de Tauri **delgados**, DTOs, eventos hacia la UI y composición. | Todos | Lógica de negocio |
 | `app/ui` | Interfaz | Pantallas, estado de la vista, i18n. | Solo `lib/api` para hablar con el núcleo | Rutas del disco, red directa |
@@ -171,7 +171,7 @@ infernales-launcher/
 ├─ app/
 │  ├─ src-tauri/          └─ ui/
 ├─ site/                  # página web (Astro)
-├─ recipes/               # recetas de mods y packs sugeridos (JSON, revisables por PR)
+├─ recipes/               # recetas de mods (JSON, revisables por PR; ver docs/RECETAS.md)
 ├─ scripts/               # check-layers, medición de tamaño y arranque
 ├─ docs/
 │  ├─ PLANIFICACION.md  ARQUITECTURA.md  RENDIMIENTO.md  VERIFICAR-RELEASE.md
@@ -196,8 +196,10 @@ infernales-launcher/
 4. Textos en `es.json` y `en.json`.
 
 **Agregar una fuente de mods (por ejemplo, CurseForge)**
-1. Implementar `ModSource` en `infra/`.
-2. Decisión registrada si suma un dominio de red; actualizar `AllowedHosts` y el README.
+1. Implementar `ModSource` en `infra/` (como `infra/modrinth`): convertir lo que diga el servicio en los tipos de `domain/mods`, **descartando** lo que no se pueda verificar (un archivo sin hash fuerte y tamaño).
+2. Pasar la batería `testing::mod_source_contract::check_mod_source_contract` con respuestas reales del servicio como *fixtures*.
+3. Decisión registrada si suma un dominio de red; actualizar `AllowedHosts`, el README y la política de privacidad (`docs/FIRMA-DE-CODIGO.md` §5).
+4. Registrarla en la raíz de composición. Los casos de uso y la verificación no cambian.
 
 **Agregar una pantalla**
 1. Carpeta nueva en `ui/src/features/` con su `README.md`.
@@ -426,3 +428,49 @@ Un cargador no se instala con un programa: el servicio del cargador publica un *
 - Reparar vuelve a bajar siempre las dos librerías sin hash publicado (`fabric-loader` e `intermediary`, unos 2,5 MB): sin hash no hay con qué compararlas sin pedir su `.sha1`, y la verificación completa no confía en el tamaño.
 - Una versión que Fabric no soporta (anterior a 1.14 y las que no tienen `intermediary`) se detecta al crear la instancia con Fabric, no al jugarla.
 - El perfil sigue la compilación guardada, pero Fabric lo regenera: dos pedidos de la misma compilación pueden diferir en detalles (`releaseTime`).
+
+## 17. Mods: Modrinth, instalación verificada y recetas (H6)
+
+Los mods son **código de terceros que corre con los permisos del jugador** (ver [`SECURITY.md`](../SECURITY.md)). Todo lo que decide qué se instala es puro y vive en `domain`; los casos de uso lo manejan con las respuestas del servicio; los adaptadores solo hablan con el mundo.
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Identificadores | `domain/mods/ids.rs` | `ProjectId` (id o *slug*; ambos sirven en la dirección de Modrinth) y `ModVersionId`: de 1 a 64 letras, dígitos, `-` y `_`, así que ninguno puede cambiar una dirección. |
+| Modelo | `domain/mods/project.rs` | `ModProject`, `ModVersion` (versiones de Minecraft, cargadores, archivos, dependencias, fecha), `ModFile` (**SHA-512 y tamaño obligatorios**), `Dependency` (`required`, `optional`, `embedded`, `incompatible`), `ModTarget` (versión y cargador de la instancia; nunca vanilla) y `select_version`: la última versión estable que sirva, o beta, o alfa, sin depender del orden de la lista. |
+| Nombres de archivo | `domain/mods/file_name.rs` | `ModFileName`: el único camino a un archivo de `game/mods`. Ver la decisión [0017](decisiones/0017-instalacion-atomica-de-mods.md). |
+| Plan y dependencias | `domain/mods/plan.rs` | `Resolution`: máquina de estados que maneja el caso de uso (`add_root`, `next_need`, `supply`). Sin ciclos (cada mod entra una vez), con topes (profundidad 6, 48 mods, 128 MiB por archivo, 512 MiB por plan), conflictos en los dos sentidos y contra lo ya instalado, versión fijada por el autor si sirve. Cada mod elegido se resuelve sobre una copia: si falla queda como `SkippedMod` con su motivo y no deja nada. `ModInstallPlan`: cada `PlanEntry` con su razón (`Chosen`/`Dependency`), quién la pidió y su acción (`Install`, `Replace`, `Keep`). |
+| Lo instalado | `domain/mods/installed.rs` | `InstalledMod` (con `requires` e `incompatible`, para trabajar sin red), `InstalledMods`, los jars del jugador (`external_among`) y `plan_removal`: quién bloquea una baja (incluso de forma indirecta) y qué dependencias quedan huérfanas. |
+| Recetas | `domain/mods/recipe.rs` | `Recipe` validada: id, textos en `es` y `en`, 1 a 16 mods sin repetir. |
+| Búsqueda e íconos | `domain/mods/{search,icon}.rs` | `ModSearch` (texto recortado a 100 caracteres, página de hasta 50), `ImageKind::detect` (PNG, JPEG, GIF, WebP por los bytes) y `data_url`. |
+| Puertos | `app/ports/{mod_source,instance_mods,mod_icons,recipe_catalog}.rs` | `ModSource` (buscar, proyecto, proyectos, versiones de un proyecto para una versión y cargador, versiones por id), `InstanceModsStore` (`mods.json`), `ModFiles` (listar, publicar todo o nada, quitar, limpiar la carpeta de paso), `ModIcons` y `RecipeCatalog`. |
+| Casos de uso | `app/usecases/mods/` | `SearchMods`, `GetMod`, `PlanMods` (a partir de proyectos, de una receta o de actualizaciones), `InstallMods`, `ListInstanceMods`, `PlanModRemoval`, `RemoveMods`, `ListRecipes` y `GetModIcon`. |
+| Adaptadores | `infra/{modrinth,mods_store,mod_files,mod_icons,recipes}` | Modrinth con caché de un minuto y espera ante `429` (decisión [0019](decisiones/0019-modrinth-user-agent-limites-y-cache.md)), `mods.json`, la carpeta de mods, la caché de íconos (decisión [0016](decisiones/0016-iconos-de-mods-desde-el-nucleo.md)) y las recetas embebidas ([`docs/RECETAS.md`](RECETAS.md)). |
+| Falsificaciones y contrato | `app/testing/{mod_source,mod_source_contract,mods,mod_data}.rs` | `InMemoryModSource`, `InMemoryModsStore`, `InMemoryModFiles`, `InMemoryModIcons`, `InMemoryRecipes` y `check_mod_source_contract`, que corren contra la falsificación y contra `ModrinthSource` con **respuestas reales** (`infra/tests/fixtures/modrinth/`: sodium, iris, lithium, fabric-api, ferrite-core). |
+| CLI | `cli/{mods,mods_args,mods_print}.rs` | `infernales-cli mods search\|plan\|install\|update\|list\|remove\|recipes`. |
+
+**`mods.json`** (versión 1), en `instances/<id>/`, al lado de `instance.json` (no dentro de `game/`, para que el jugador no lo confunda con un mod); duplicar la instancia lo copia:
+
+```json
+{ "schema_version": 1,
+  "mods": [ { "project": "YL57xq9U", "slug": "iris", "title": "Iris Shaders",
+              "version": "s5eFLITc", "version_number": "1.7.6+1.20.1",
+              "file_name": "iris-1.7.6+mc1.20.1.jar", "sha512": "f1337b04…", "size": 2726899,
+              "reason": "chosen", "requires": ["AANobbMI"], "incompatible": [] } ] }
+```
+
+Mismas reglas de versión que `instance.json` (uno de un launcher más nuevo no se lee ni se pisa; uno dañado tampoco se reemplaza). Un registro ilegible daña **todo** el archivo, y `file_name` solo se acepta en la forma segura que escribe el launcher.
+
+**Orden de una instalación** (todo o nada): resolver otra vez desde Modrinth → bajar y verificar (SHA-512 y tamaño) cada archivo en `instances/<id>/mods-staging/` → escribir `mods.json` → mover los archivos a `game/mods/` (si falla, restaurar el `mods.json` anterior) → borrar los reemplazados → borrar la carpeta de paso, siempre. Etapas que ve la interfaz: `resolving_mods` y `downloading_mods`. Instalar y actualizar reservan la instancia como una operación (como instalar el juego), con progreso y cancelación; quitar la reserva como mantenimiento y no usa la red.
+
+**Seguridad de la interfaz.** Los comandos de instalar y actualizar reciben **solo ids**. Una dirección o un hash que mande la interfaz no existe en el contrato ni en los DTO, y los campos de más se ignoran. `get_mod_icon` entrega los íconos como `data:` para no aflojar la política de contenido.
+
+**Límites conocidos:**
+
+- No hay elección de versión de un mod: siempre se instala la mejor para la instancia (o la que fijó el autor de lo que lo necesita).
+- Las dependencias de un mod se resuelven con dos pedidos cada una (proyecto y versiones); un plan típico queda muy por debajo de los 300 por minuto.
+- No se lee el contenido del jar: dos mods de proyectos distintos que traen el mismo *mod id* de Fabric no se detectan antes de jugar (Fabric lo informa al arrancar).
+- Cambiar la versión de Minecraft o el cargador de una instancia (hoy no existe) no revisa sus mods.
+- Un `mods.json` que no coincide con la carpeta (el jugador borró un jar) se muestra como "falta el archivo"; instalarlo otra vez lo repara. Un jar del jugador con el mismo nombre que uno por instalar se respeta: el nuevo se llama `nombre-2.jar`.
+- Mover los archivos de la carpeta de paso a la del juego es atómico por archivo, no del conjunto; si falla a la mitad se devuelven los ya movidos (con copia de lo que reemplazaron).
+- Dos instalaciones a la vez en distintos procesos de la app no se coordinan (límite conocido de la sección 14).
+- Solo Fabric y solo Modrinth. Forge, NeoForge y los packs `.mrpack` quedan para las historias E6-04, E6-05 y E9-04.
