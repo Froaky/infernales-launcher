@@ -9,6 +9,11 @@
 //!
 //! They only touch a temporary folder.
 
+#![allow(
+    clippy::unwrap_used,
+    reason = "a failure must stop the test, and the data it reads is what the test just wrote"
+)]
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -22,6 +27,7 @@ use launcher_app::usecases::{
     IconAddresses, InstallJob, InstallMods, ModPorts, ModRequest, ModsError, PlanMods, RemoveMods,
 };
 use launcher_domain::instance::{Instance, InstanceId, Loader};
+use launcher_domain::integrity::Sha512Hex;
 use launcher_domain::loader::LoaderVersion;
 use launcher_domain::mods::{InstallReason, OrphanPolicy, ProjectId};
 use launcher_domain::network::AllowedHosts;
@@ -171,6 +177,34 @@ impl Live {
         self.installer().execute(&job).await
     }
 
+    /// Every installed file has exactly the SHA-512 and size recorded from Modrinth, and no
+    /// half-downloaded file is left anywhere.
+    fn assert_files_match_their_records(&self, list: &launcher_domain::mods::InstalledMods) {
+        for kept in list.all() {
+            let path = self
+                .data
+                .path()
+                .join("instances/0000000000000001/game/mods")
+                .join(kept.file_name.as_str());
+            let bytes = std::fs::read(&path).unwrap();
+            assert_eq!(bytes.len() as u64, kept.size);
+            let digest = Sha512Hex::from_bytes(Sha512::digest(&bytes).into());
+            assert_eq!(digest, kept.sha512);
+        }
+        assert!(!self.data.files().iter().any(|file| file.contains(".part")));
+    }
+
+    fn assert_removing_is_blocked(&self, project: &ProjectId) {
+        let remover = RemoveMods::new(
+            &self.instances,
+            &self.store,
+            &self.files,
+            InstanceActivity::new(),
+        );
+        let result = remover.execute(&id(), std::slice::from_ref(project), OrphanPolicy::Keep);
+        assert!(matches!(result, Err(ModsError::RemovalBlocked(_))));
+    }
+
     fn mods_folder_files(&self) -> Vec<String> {
         self.data
             .files()
@@ -252,29 +286,7 @@ async fn installs_iris_with_sodium_verified_idempotently_and_blocks_removing_sod
         list.get(&slug("AANobbMI")).unwrap().reason,
         InstallReason::Dependency
     );
-    // Every installed file has exactly the SHA-512 and size recorded from Modrinth.
-    for kept in list.all() {
-        let path = live
-            .data
-            .path()
-            .join("instances/0000000000000001/game/mods")
-            .join(kept.file_name.as_str());
-        let bytes = std::fs::read(&path).unwrap();
-        assert_eq!(bytes.len() as u64, kept.size);
-        let digest: String = Sha512::digest(&bytes)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        assert_eq!(digest, kept.sha512.to_string());
-    }
-    assert_eq!(
-        live.data
-            .files()
-            .iter()
-            .filter(|f| f.ends_with(".part"))
-            .count(),
-        0
-    );
+    live.assert_files_match_their_records(&list);
 
     // Again: nothing to download, nothing changes.
     let again = live
@@ -289,13 +301,6 @@ async fn installs_iris_with_sodium_verified_idempotently_and_blocks_removing_sod
     assert_eq!(live.store.load(&id()).unwrap(), list);
 
     // Sodium cannot go while Iris needs it.
-    let remover = RemoveMods::new(
-        &live.instances,
-        &live.store,
-        &live.files,
-        InstanceActivity::new(),
-    );
-    let blocked = remover.execute(&id(), &[slug("AANobbMI")], OrphanPolicy::Keep);
-    assert!(matches!(blocked, Err(ModsError::RemovalBlocked(_))));
+    live.assert_removing_is_blocked(&slug("AANobbMI"));
     assert_eq!(live.mods_folder_files().len(), 2);
 }
