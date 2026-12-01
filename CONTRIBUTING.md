@@ -21,7 +21,7 @@ Sirve igual para una persona que para una herramienta de IA. Antes de empezar, l
 |---|---|
 | `just dev` | Abre la app en modo desarrollo. |
 | `just test` | Corre todas las pruebas. |
-| `just check` | Formato, linter, pruebas, `cargo deny`, dependencias sin usar, verificación de capas y presupuestos de tamaño. **Es el criterio de "listo".** |
+| `just check` | Formato, linter, pruebas (Rust y scripts), interfaz (`npm ci`, `svelte-check` y pruebas de `app/ui`), `cargo deny`, dependencias sin usar, verificación de capas y presupuestos de tamaño. **Es el criterio de "listo".** |
 | `just fmt` | Formatea el código. |
 | `just size` | Mide instalador, ejecutable e interfaz contra los presupuestos. |
 | `just gen-types` | Regenera los tipos de TypeScript desde Rust. |

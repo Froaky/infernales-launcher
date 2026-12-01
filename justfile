@@ -2,6 +2,9 @@
 # Works on Windows (PowerShell) and Unix shells.
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
+# PowerShell refuses to run npm.ps1 where script execution is off, so Windows calls npm.cmd.
+npm := if os() == "windows" { "npm.cmd" } else { "npm" }
+
 default:
     @just --list
 
@@ -15,7 +18,7 @@ test:
     node --test "scripts/**/*.test.mjs"
 
 # The "done" criterion of AGENTS.md section 13: everything must pass.
-check: check-format check-lint test check-layers check-i18n check-release-metadata check-deny check-unused size
+check: check-format check-lint test check-ui check-layers check-i18n check-release-metadata check-deny check-unused size
 
 # Format the Rust code.
 fmt:
@@ -34,6 +37,13 @@ check-format:
 
 check-lint:
     cargo clippy --workspace --all-targets -- -D warnings
+
+# The interface: a clean install from the lockfile, the type check and the unit tests. Rust
+# and the repository scripts are covered by `test`; the interface build is covered by `size`.
+check-ui:
+    {{npm}} --prefix app/ui ci
+    {{npm}} --prefix app/ui run check
+    {{npm}} --prefix app/ui test
 
 check-layers:
     node scripts/check-layers.mjs

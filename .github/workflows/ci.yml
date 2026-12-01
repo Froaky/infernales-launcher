@@ -37,6 +37,27 @@ jobs:
       - name: Test
         run: cargo test -p launcher-domain -p launcher-app -p launcher-infra -p launcher-cli
 
+  # The interface (Svelte): type check and unit tests. The release workflow builds it for real.
+  ui:
+    name: Interface (type check and tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/ui/package-lock.json
+      - name: Install the dependencies
+        run: npm ci
+        working-directory: app/ui
+      - name: Type check
+        run: npm run check
+        working-directory: app/ui
+      - name: Unit tests
+        run: npm test
+        working-directory: app/ui
+
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
