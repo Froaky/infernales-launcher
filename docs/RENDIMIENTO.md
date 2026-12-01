@@ -99,6 +99,7 @@ incremental = false
 - `cargo tree -d` detecta versiones duplicadas de una misma dependencia.
 - `cargo machete` elimina dependencias que no se usan.
 - `scripts/measure-memory.ps1` mide la memoria privada y la CPU en reposo de una app abierta (se corre a mano, en Windows). El script de arranque (`measure-startup`) todavía no existe.
+- `scripts/smoke-installer.ps1 -Installer <ruta>` instala el instalador con `/S`, abre la app con una carpeta de datos temporal, comprueba que sigue viva y con ventana, desinstala y comprueba que no queda ni la carpeta de instalación ni la entrada de desinstalación. `release.yml` lo corre en el trabajo `smoke` con el instalador recién compilado, y un fallo detiene el release. Se niega a correr si Infernales ya está instalado, porque lo desinstalaría.
 
 ## 7. Lista de verificación para agregar una dependencia
 
