@@ -13,8 +13,8 @@ use launcher_app::usecases::ResolveVersion;
 use launcher_domain::account::PlayerName;
 use launcher_domain::install::assets::AssetLayout;
 use launcher_domain::launch::{
-    GameFolders, HostPath, LaunchCommand, LaunchRequest, LaunchSettings, Memory,
-    build_launch_command, classpath_separator,
+    DisplayMode, GameFolders, HostPath, JvmArguments, LaunchCommand, LaunchRequest, LaunchSettings,
+    Memory, build_launch_command, classpath_separator,
 };
 use launcher_domain::version::VersionId;
 use launcher_domain::version::details::ResolvedVersion;
@@ -63,7 +63,8 @@ fn command(version: &ResolvedVersion, environment: &Environment) -> LaunchComman
     let account = offline_account(PlayerName::parse("Steve").unwrap(), &RustCryptoMd5);
     let settings = LaunchSettings {
         memory: Memory::default(),
-        resolution: None,
+        jvm_arguments: JvmArguments::default(),
+        display: DisplayMode::GameDefault,
         launcher_version: "0.1.0".to_owned(),
     };
     build_launch_command(&LaunchRequest {

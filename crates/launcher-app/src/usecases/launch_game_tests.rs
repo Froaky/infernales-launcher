@@ -6,7 +6,7 @@ use launcher_domain::integrity::Sha1Hex;
 use launcher_domain::java_runtime::{
     RuntimeEntry, RuntimeEntryKind, RuntimeListing, RuntimeManifest, RuntimeRelease,
 };
-use launcher_domain::launch::{HostPath, Memory};
+use launcher_domain::launch::{DisplayMode, HostPath, JvmArguments, Memory};
 use launcher_domain::relative_path::RelativePath;
 use launcher_domain::version::VersionId;
 use launcher_domain::version::arguments::Arguments;
@@ -174,7 +174,8 @@ fn inputs() -> Inputs {
         },
         settings: LaunchSettings {
             memory: Memory::default(),
-            resolution: None,
+            jvm_arguments: JvmArguments::default(),
+            display: DisplayMode::GameDefault,
             launcher_version: "0.1.0".to_owned(),
         },
     }

@@ -8,6 +8,7 @@ mod classpath;
 mod command;
 mod defaults;
 mod host_path;
+mod jvm_arguments;
 mod natives;
 mod settings;
 mod variables;
@@ -15,8 +16,11 @@ mod variables;
 pub use classpath::classpath;
 pub use command::{LaunchCommand, LaunchRequest, build_launch_command};
 pub use host_path::{HostPath, classpath_separator, path_separator};
+pub use jvm_arguments::{JvmArguments, JvmArgumentsError};
 pub use natives::{EntryAction, NativeArchive, UnsafeEntry, entry_action, native_archives};
-pub use settings::{GameFolders, LaunchSettings, Memory, MemoryError, Resolution};
+pub use settings::{
+    DisplayMode, GameFolders, LaunchSettings, Memory, MemoryError, Resolution, ResolutionError,
+};
 
 use crate::install::layout::UnsafeName;
 

@@ -1,6 +1,6 @@
 //! What the player can choose about a launch: memory, window size, folders.
 
-use super::HostPath;
+use super::{HostPath, JvmArguments};
 
 /// Memory for the game, in megabytes: the JVM's `-Xmx` and `-Xms`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,13 +73,79 @@ pub struct MemoryError {
     pub maximum_mb: u32,
 }
 
-/// A window size for the game.
+/// A window size for the game, in pixels.
+///
+/// # Examples
+///
+/// ```
+/// use launcher_domain::launch::Resolution;
+///
+/// let window = Resolution::new(1280, 720).unwrap();
+/// assert_eq!((window.width(), window.height()), (1280, 720));
+/// assert!(Resolution::new(0, 720).is_err());
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Resolution {
+    width: u32,
+    height: u32,
+}
+
+impl Resolution {
+    /// The smallest width or height accepted.
+    pub const LOWEST_SIDE: u32 = 320;
+    /// The largest width or height accepted: above any screen, low enough to catch a typo.
+    pub const HIGHEST_SIDE: u32 = 16_384;
+
+    /// A window of `width` by `height` pixels.
+    ///
+    /// # Errors
+    /// Returns [`ResolutionError`] when a side is outside the accepted range.
+    pub fn new(width: u32, height: u32) -> Result<Self, ResolutionError> {
+        let accepted = Self::LOWEST_SIDE..=Self::HIGHEST_SIDE;
+        if accepted.contains(&width) && accepted.contains(&height) {
+            Ok(Self { width, height })
+        } else {
+            Err(ResolutionError { width, height })
+        }
+    }
+
     /// Width in pixels.
-    pub width: u32,
+    #[must_use]
+    pub const fn width(&self) -> u32 {
+        self.width
+    }
+
     /// Height in pixels.
+    #[must_use]
+    pub const fn height(&self) -> u32 {
+        self.height
+    }
+}
+
+/// A side of the window is outside the accepted range.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error(
+    "each side of the window must be between {} and {} pixels, got {width}x{height}",
+    Resolution::LOWEST_SIDE,
+    Resolution::HIGHEST_SIDE
+)]
+pub struct ResolutionError {
+    /// The refused width.
+    pub width: u32,
+    /// The refused height.
     pub height: u32,
+}
+
+/// How the game's window is shown.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum DisplayMode {
+    /// Whatever the game chooses.
+    #[default]
+    GameDefault,
+    /// A window of this size.
+    Window(Resolution),
+    /// The whole screen.
+    Fullscreen,
 }
 
 /// The choices that shape the command, beyond the version and the account.
@@ -87,8 +153,10 @@ pub struct Resolution {
 pub struct LaunchSettings {
     /// Memory for the game.
     pub memory: Memory,
-    /// Window size; the game's default when absent.
-    pub resolution: Option<Resolution>,
+    /// Extra JVM arguments, after the memory ones.
+    pub jvm_arguments: JvmArguments,
+    /// How the window is shown.
+    pub display: DisplayMode,
     /// Version of this launcher, which the game receives as `${launcher_version}`.
     pub launcher_version: String,
 }

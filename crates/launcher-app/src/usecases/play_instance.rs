@@ -5,7 +5,9 @@ use std::future::Future;
 use launcher_domain::account::OfflineAccount;
 use launcher_domain::install::layout::{self, UnsafeName};
 use launcher_domain::instance::{Instance, InstanceId};
-use launcher_domain::launch::{GameFolders, HostPath, LaunchCommand, LaunchSettings};
+use launcher_domain::launch::{
+    DisplayMode, GameFolders, HostPath, JvmArguments, LaunchCommand, LaunchSettings,
+};
 use launcher_domain::version::details::ResolvedVersion;
 use launcher_domain::version::rules::Environment;
 
@@ -220,7 +222,8 @@ where
         };
         let settings = LaunchSettings {
             memory: instance.memory,
-            resolution: None,
+            jvm_arguments: JvmArguments::default(),
+            display: DisplayMode::GameDefault,
             launcher_version: self.host.launcher_version.clone(),
         };
         let target = LaunchTarget {

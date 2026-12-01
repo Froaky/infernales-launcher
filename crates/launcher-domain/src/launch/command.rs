@@ -11,11 +11,15 @@ use crate::version::rules::{Environment, is_allowed};
 use super::defaults::{CLASSPATH_PLACEHOLDER, default_jvm_arguments};
 use super::variables::{Substituted, Variables};
 use super::{
-    GameFolders, LAUNCHER_NAME, LaunchError, LaunchSettings, classpath, classpath_separator,
+    DisplayMode, GameFolders, LAUNCHER_NAME, LaunchError, LaunchSettings, classpath,
+    classpath_separator,
 };
 
 /// Feature the version files use to add `--width` and `--height`.
 const CUSTOM_RESOLUTION_FEATURE: &str = "has_custom_resolution";
+const WIDTH_ARGUMENT: &str = "--width";
+const HEIGHT_ARGUMENT: &str = "--height";
+const FULLSCREEN_ARGUMENT: &str = "--fullscreen";
 /// What replaces a secret argument when the command is shown.
 const HIDDEN: &str = "<hidden>";
 /// `${version_type}`: the game only shows it in the title when it is not `release`. The
@@ -103,6 +107,10 @@ pub fn build_launch_command(request: &LaunchRequest<'_>) -> Result<LaunchCommand
     for memory in request.settings.memory.jvm_arguments() {
         command.push_plain(memory);
     }
+    // After the memory, so a version argument never wins over what the player chose.
+    for extra in request.settings.jvm_arguments.as_slice() {
+        command.push_plain(extra.clone());
+    }
     if let Some(logging) = &version.logging {
         let mut with_path = variables.clone();
         let file = layout::log_config(&logging.file_id)?;
@@ -113,6 +121,7 @@ pub fn build_launch_command(request: &LaunchRequest<'_>) -> Result<LaunchCommand
     for template in version.arguments.game_for(&environment) {
         command.push(variables.substitute(template)?);
     }
+    append_display_arguments(&mut command, request.settings.display);
     let program = java_executable(&version.java.component, &environment.os)?;
     Ok(LaunchCommand {
         program: request.folders.data.join(&program).as_str().to_owned(),
@@ -122,10 +131,32 @@ pub fn build_launch_command(request: &LaunchRequest<'_>) -> Result<LaunchCommand
     })
 }
 
+/// Adds the window arguments the version did not add itself. A modern version adds `--width`
+/// and `--height` through the `has_custom_resolution` feature; the old `minecraftArguments`
+/// format has no features, and no version file has an argument for the full screen.
+fn append_display_arguments(command: &mut CommandLine, display: DisplayMode) {
+    let has = |name: &str| command.values.iter().any(|value| value == name);
+    let extra: Vec<String> = match display {
+        DisplayMode::Window(resolution) if !has(WIDTH_ARGUMENT) => vec![
+            WIDTH_ARGUMENT.to_owned(),
+            resolution.width().to_string(),
+            HEIGHT_ARGUMENT.to_owned(),
+            resolution.height().to_string(),
+        ],
+        DisplayMode::Fullscreen if !has(FULLSCREEN_ARGUMENT) => {
+            vec![FULLSCREEN_ARGUMENT.to_owned()]
+        }
+        DisplayMode::GameDefault | DisplayMode::Window(_) | DisplayMode::Fullscreen => Vec::new(),
+    };
+    for value in extra {
+        command.push_plain(value);
+    }
+}
+
 /// The system plus the features this launch turns on.
 fn with_launch_features(request: &LaunchRequest<'_>) -> Environment {
     let mut environment = request.environment.clone();
-    if request.settings.resolution.is_some() {
+    if matches!(request.settings.display, DisplayMode::Window(_)) {
         environment
             .features
             .insert(CUSTOM_RESOLUTION_FEATURE.to_owned());
@@ -193,9 +224,9 @@ fn variables_for(request: &LaunchRequest<'_>) -> Result<Variables, LaunchError> 
     variables.set("launcher_version", settings.launcher_version.as_str());
     set_folders(&mut variables, request)?;
     set_classpath(&mut variables, version, environment, folders)?;
-    if let Some(resolution) = settings.resolution {
-        variables.set("resolution_width", resolution.width.to_string());
-        variables.set("resolution_height", resolution.height.to_string());
+    if let DisplayMode::Window(resolution) = settings.display {
+        variables.set("resolution_width", resolution.width().to_string());
+        variables.set("resolution_height", resolution.height().to_string());
     }
     Ok(variables)
 }

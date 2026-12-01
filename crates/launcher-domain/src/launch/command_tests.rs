@@ -4,7 +4,7 @@ use super::*;
 use crate::account::PlayerName;
 use crate::install::assets::AssetLayout;
 use crate::integrity::Sha1Hex;
-use crate::launch::{HostPath, Memory, Resolution};
+use crate::launch::{DisplayMode, HostPath, JvmArguments, Memory, Resolution};
 use crate::relative_path::RelativePath;
 use crate::version::VersionId;
 use crate::version::details::{AssetIndexRef, Download, JavaRequirement, LoggingConfig};
@@ -104,9 +104,14 @@ fn folders() -> GameFolders {
 fn settings() -> LaunchSettings {
     LaunchSettings {
         memory: Memory::default(),
-        resolution: None,
+        jvm_arguments: JvmArguments::default(),
+        display: DisplayMode::GameDefault,
         launcher_version: "0.1.0".to_owned(),
     }
+}
+
+fn window(width: u32, height: u32) -> DisplayMode {
+    DisplayMode::Window(Resolution::new(width, height).unwrap())
 }
 
 fn build(
@@ -207,10 +212,7 @@ fn uses_the_jvm_arguments_of_a_modern_version_and_its_features() {
     };
     let without = build(&version, &settings()).unwrap();
     let with_size = LaunchSettings {
-        resolution: Some(Resolution {
-            width: 854,
-            height: 480,
-        }),
+        display: window(854, 480),
         ..settings()
     };
     let with = build(&version, &with_size).unwrap();
@@ -293,4 +295,129 @@ fn refuses_versions_that_keep_assets_in_the_game_folder() {
         build_with_layout(&legacy_version(), &settings(), AssetLayout::MapToResources),
         Err(LaunchError::UnsupportedAssets)
     );
+}
+
+#[test]
+fn adds_the_extra_jvm_arguments_after_the_memory_and_before_the_logging_argument() {
+    let with_extra = LaunchSettings {
+        jvm_arguments: JvmArguments::parse(["-XX:+UseG1GC", "-Dname=a b"]).unwrap(),
+        ..settings()
+    };
+
+    let command = build(&legacy_version(), &with_extra).unwrap();
+    let position = |wanted: &str| command.arguments.iter().position(|value| value == wanted);
+
+    let memory = position("-Xms512M").unwrap();
+    assert_eq!(position("-XX:+UseG1GC"), Some(memory + 1));
+    assert_eq!(position("-Dname=a b"), Some(memory + 2));
+    assert!(
+        position("-Dlog4j.configurationFile=/data/shared/assets/log_configs/client-1.12.xml")
+            > position("-Dname=a b")
+    );
+}
+
+#[test]
+fn keeps_an_extra_jvm_argument_with_a_placeholder_text_as_written() {
+    let with_extra = LaunchSettings {
+        jvm_arguments: JvmArguments::parse(["-Dnote=${auth_access_token}"]).unwrap(),
+        ..settings()
+    };
+
+    let command = build(&legacy_version(), &with_extra).unwrap();
+
+    assert!(
+        command
+            .arguments
+            .contains(&"-Dnote=${auth_access_token}".to_owned())
+    );
+}
+
+#[test]
+fn adds_the_window_size_to_an_old_version_that_has_no_features() {
+    let sized = LaunchSettings {
+        display: window(1280, 720),
+        ..settings()
+    };
+
+    let command = build(&legacy_version(), &sized).unwrap();
+
+    assert_eq!(
+        &command.arguments[command.arguments.len() - 4..],
+        ["--width", "1280", "--height", "720"]
+    );
+}
+
+#[test]
+fn does_not_repeat_the_window_size_a_modern_version_already_adds() {
+    let version = modern_version_with_both_sides();
+    let sized = LaunchSettings {
+        display: window(1280, 720),
+        ..settings()
+    };
+
+    let command = build(&version, &sized).unwrap();
+    let widths = command
+        .arguments
+        .iter()
+        .filter(|value| *value == "--width")
+        .count();
+
+    assert_eq!(widths, 1);
+    assert_eq!(
+        &command.arguments[command.arguments.len() - 4..],
+        ["--width", "1280", "--height", "720"]
+    );
+}
+
+#[test]
+fn adds_fullscreen_to_old_and_modern_versions() {
+    let fullscreen = LaunchSettings {
+        display: DisplayMode::Fullscreen,
+        ..settings()
+    };
+
+    for version in [legacy_version(), modern_version_with_both_sides()] {
+        let command = build(&version, &fullscreen).unwrap();
+        assert_eq!(
+            command.arguments.last().map(String::as_str),
+            Some("--fullscreen")
+        );
+        assert!(!command.arguments.contains(&"--width".to_owned()));
+    }
+}
+
+#[test]
+fn adds_no_window_arguments_when_the_game_chooses() {
+    let command = build(&legacy_version(), &settings()).unwrap();
+
+    assert!(!command.arguments.contains(&"--width".to_owned()));
+    assert!(!command.arguments.contains(&"--fullscreen".to_owned()));
+}
+
+fn modern_version_with_both_sides() -> ResolvedVersion {
+    let resolution_rule = Rule {
+        action: RuleAction::Allow,
+        os: None,
+        features: BTreeMap::from([("has_custom_resolution".to_owned(), true)]),
+    };
+    ResolvedVersion {
+        arguments: Arguments {
+            format: ArgumentFormat::Modern,
+            game: vec![Argument::Conditional {
+                rules: vec![resolution_rule],
+                values: vec![
+                    "--width".to_owned(),
+                    "${resolution_width}".to_owned(),
+                    "--height".to_owned(),
+                    "${resolution_height}".to_owned(),
+                ],
+            }],
+            jvm: vec![
+                Argument::Plain("-cp".to_owned()),
+                Argument::Plain("${classpath}".to_owned()),
+            ],
+        },
+        logging: None,
+        ..legacy_version()
+    }
 }
