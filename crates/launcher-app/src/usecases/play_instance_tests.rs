@@ -88,7 +88,8 @@ impl GamePreparation for FakePreparation {
         progress: &impl ProgressSink,
         cancel: &CancellationToken,
     ) -> impl Future<Output = Result<(), LaunchGameError>> + Send {
-        std::future::ready(self.run(format!("install {}", target.version.id), progress, cancel))
+        let call = format!("install {} {:?}", target.version.id, target.verification);
+        std::future::ready(self.run(call, progress, cancel))
     }
 
     fn prepare(
@@ -98,11 +99,13 @@ impl GamePreparation for FakePreparation {
         cancel: &CancellationToken,
     ) -> impl Future<Output = Result<LaunchCommand, LaunchGameError>> + Send {
         let call = format!(
-            "prepare {} for {} in {} with {}",
+            "prepare {} for {} in {} with {} {:?} {:?}",
             target.version.id,
             target.account.name(),
             target.folders.game.as_str(),
             target.settings.memory.jvm_arguments()[0],
+            target.settings.jvm_arguments.as_slice(),
+            target.settings.display,
         );
         let command = LaunchCommand::new(JAVA.to_owned(), Vec::new(), "game".to_owned());
         std::future::ready(self.run(call, progress, cancel).map(|()| command))
@@ -172,7 +175,10 @@ async fn starts_the_game_of_the_instance_and_records_the_play() {
     assert!(game.is_ok());
     assert_eq!(
         play.preparation.calls(),
-        ["prepare 1.7.10 for Steve in /data/instances/0000000000000001/game with -Xmx3072M"]
+        [concat!(
+            "prepare 1.7.10 for Steve in /data/instances/0000000000000001/game with -Xmx3072M ",
+            r#"["-XX:+UseG1GC", "-Dname=a b"] Window(Resolution { width: 1280, height: 720 })"#
+        )]
     );
     assert_eq!(
         progress.stages(),
@@ -284,7 +290,7 @@ async fn installs_an_instance_without_an_account_or_a_process() {
         .await;
 
     assert_eq!(result, Ok(()));
-    assert_eq!(play.preparation.calls(), ["install 1.7.10"]);
+    assert_eq!(play.preparation.calls(), ["install 1.7.10 Quick"]);
     assert_eq!(play.launcher.started(), Vec::<LaunchCommand>::new());
 }
 
@@ -294,6 +300,32 @@ async fn reports_a_cancelled_installation_as_cancelled() {
 
     let result = play
         .install(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert_eq!(result, Err(PlayError::Cancelled));
+}
+
+#[tokio::test]
+async fn repairs_by_checking_every_hash_without_an_account_or_a_process() {
+    let mut play = subject(Outcome::Ready, java_waiting());
+    play.ports.accounts = InMemoryAccountStore::new();
+    let progress = RecordingProgress::new();
+
+    let result = play
+        .repair(&id(), &progress, &CancellationToken::new())
+        .await;
+
+    assert_eq!(result, Ok(()));
+    assert_eq!(play.preparation.calls(), ["install 1.7.10 Full"]);
+    assert_eq!(play.launcher.started().len(), 0);
+}
+
+#[tokio::test]
+async fn reports_a_cancelled_repair_as_cancelled() {
+    let play = subject(Outcome::CancelsMidway, java_waiting());
+
+    let result = play
+        .repair(&id(), &RecordingProgress::new(), &CancellationToken::new())
         .await;
 
     assert_eq!(result, Err(PlayError::Cancelled));

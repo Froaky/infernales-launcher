@@ -137,12 +137,40 @@ where
         progress: &impl ProgressSink,
         cancel: &CancellationToken,
     ) -> Result<(), PlayError> {
+        self.install_checking(id, Verification::Quick, progress, cancel)
+            .await
+    }
+
+    /// Checks the hash of every file the instance needs, the Java runtime included, and
+    /// downloads again whatever is missing or damaged. It never touches the game folder:
+    /// worlds, options and mods stay as they are. Like [`PlayInstance::install`], it needs
+    /// no account and starts no process.
+    ///
+    /// # Errors
+    /// The same as [`PlayInstance::install`].
+    pub async fn repair(
+        &self,
+        id: &InstanceId,
+        progress: &impl ProgressSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), PlayError> {
+        self.install_checking(id, Verification::Full, progress, cancel)
+            .await
+    }
+
+    async fn install_checking(
+        &self,
+        id: &InstanceId,
+        verification: Verification,
+        progress: &impl ProgressSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), PlayError> {
         let instance = self.ports.instances.get(id)?;
         let version = self.resolve(&instance).await?;
         let target = InstallTarget {
             version: &version,
             environment: &self.host.environment,
-            verification: Verification::Quick,
+            verification,
         };
         let installed = self
             .preparation
