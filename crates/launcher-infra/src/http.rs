@@ -6,7 +6,13 @@ use launcher_domain::network::AllowedHosts;
 use reqwest::Url;
 use reqwest::redirect::Policy;
 
-const USER_AGENT: &str = concat!("Infernales-Launcher/", env!("CARGO_PKG_VERSION"));
+/// Modrinth asks every client to say what it is and where its public repository is, with no
+/// personal data. The same line goes to every host: it names the program, not the player.
+const USER_AGENT: &str = concat!(
+    "infernales-launcher/",
+    env!("CARGO_PKG_VERSION"),
+    " (github.com/Froaky/infernales-launcher)"
+);
 /// Longest wait for a connection to open.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Longest wait between two pieces of a response. There is no limit on the whole request,
@@ -206,6 +212,13 @@ mod tests {
             check_redirect(&official(), &target, MAX_REDIRECTS + 1),
             Err(RedirectError::TooMany)
         );
+    }
+
+    #[test]
+    fn the_user_agent_names_the_program_and_its_repository_and_nothing_personal() {
+        assert!(USER_AGENT.starts_with("infernales-launcher/"));
+        assert!(USER_AGENT.ends_with("(github.com/Froaky/infernales-launcher)"));
+        assert!(!USER_AGENT.contains('@'), "no e-mail address");
     }
 
     #[test]

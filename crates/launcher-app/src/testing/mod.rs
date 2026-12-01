@@ -178,7 +178,7 @@ mod tests {
             known: ProjectId::parse("sodium").unwrap(),
             known_search: "sodium".to_owned(),
             unknown: ProjectId::parse("nothing-here").unwrap(),
-            unknown_version: ModVersionId::parse("nothing-here-1").unwrap(),
+            unknown_version: ModVersionId::parse("zzzzzzzz").unwrap(),
             target: target("1.20.1"),
             unsupported: target("1.7.10"),
         })
