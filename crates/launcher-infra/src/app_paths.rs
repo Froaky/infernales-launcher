@@ -53,6 +53,24 @@ impl AppPaths {
     }
 }
 
+/// The folder of the user (`%USERPROFILE%` on Windows, `$HOME` elsewhere), or `None` when the
+/// system does not say. The launcher only uses it to keep it out of log files.
+#[must_use]
+pub fn home_folder() -> Option<String> {
+    home_folder_of(std::env::consts::OS, std::env::var_os::<&str>)
+}
+
+fn home_folder_of(os: &str, variable: impl Fn(&'static str) -> Option<OsString>) -> Option<String> {
+    let name = if os == "windows" {
+        "USERPROFILE"
+    } else {
+        "HOME"
+    };
+    variable(name)
+        .and_then(|home| home.into_string().ok())
+        .filter(|home| !home.trim().is_empty())
+}
+
 fn data_folder(
     os: &str,
     variable: impl Fn(&'static str) -> Option<OsString>,
@@ -113,6 +131,19 @@ mod tests {
                 .find(|(key, _)| *key == name)
                 .map(|(_, value)| OsString::from(value))
         }
+    }
+
+    #[test]
+    fn finds_the_home_folder_of_each_system() {
+        let home = variables(&[("USERPROFILE", "C:/Users/a"), ("HOME", "/home/a")]);
+
+        assert_eq!(
+            home_folder_of("windows", &home),
+            Some("C:/Users/a".to_owned())
+        );
+        assert_eq!(home_folder_of("linux", &home), Some("/home/a".to_owned()));
+        assert_eq!(home_folder_of("macos", variables(&[])), None);
+        assert_eq!(home_folder_of("linux", variables(&[("HOME", "  ")])), None);
     }
 
     #[test]

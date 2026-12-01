@@ -14,7 +14,7 @@ use launcher_domain::launch::HostPath;
 use launcher_domain::network::AllowedHosts;
 use launcher_domain::version::rules::{Arch, Environment, OsName};
 use launcher_infra::account_store::JsonAccountStore;
-use launcher_infra::app_paths::AppPaths;
+use launcher_infra::app_paths::{AppPaths, home_folder};
 use launcher_infra::download::HttpDownloader;
 use launcher_infra::files::LocalFiles;
 use launcher_infra::folder_opener::SystemFolderOpener;
@@ -139,15 +139,6 @@ impl AppState {
 pub fn data_folder() -> Result<PathBuf, Box<dyn std::error::Error>> {
     let paths = AppPaths::from_environment()?;
     Ok(std::path::absolute(paths.data_dir())?)
-}
-
-/// The folder of the user, hidden from the log files of the game. Unknown when the system does
-/// not say.
-fn home_folder() -> Option<String> {
-    let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    std::env::var(variable)
-        .ok()
-        .filter(|home| !home.trim().is_empty())
 }
 
 fn current_environment() -> Environment {

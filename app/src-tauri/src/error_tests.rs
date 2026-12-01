@@ -265,6 +265,8 @@ fn every_error() -> Vec<(UiError, &'static str)> {
 }
 
 /// The errors of instance settings, launcher settings and folders.
+// A table, read row by row: splitting it would only hide which codes are covered.
+#[allow(clippy::too_many_lines)]
 fn every_settings_error() -> Vec<(UiError, &'static str)> {
     vec![
         (

@@ -24,9 +24,10 @@ use launcher_domain::instance::Instance;
 use launcher_domain::launch::{GameFolders, HostPath, LaunchCommand, LaunchSettings};
 use launcher_domain::network::AllowedHosts;
 use launcher_infra::account_store::JsonAccountStore;
-use launcher_infra::app_paths::AppPaths;
+use launcher_infra::app_paths::{AppPaths, home_folder};
 use launcher_infra::download::HttpDownloader;
 use launcher_infra::files::LocalFiles;
+use launcher_infra::game_logs::FileGameLogStore;
 use launcher_infra::hash::{RustCryptoMd5, RustCryptoSha1};
 use launcher_infra::http::client_for;
 use launcher_infra::instance_store::JsonInstanceRepository;
@@ -66,12 +67,7 @@ pub async fn run(command: &PlayCommand) -> ExitCode {
 
 async fn play(command: &PlayCommand) -> Result<ExitCode, Box<dyn Error>> {
     let data = data_folder(command)?;
-    let environment = crate::current_environment();
-    let host = Host {
-        data: HostPath::new(unicode(&data)?, &environment.os),
-        environment,
-        launcher_version: env!("CARGO_PKG_VERSION").to_owned(),
-    };
+    let host = host_of(&data)?;
     let allowed = AllowedHosts::official();
     let transport = ReqwestTransport::new(client_for(&allowed)?);
     let repository = JsonInstanceRepository::new(&data);
@@ -96,6 +92,7 @@ async fn play(command: &PlayCommand) -> Result<ExitCode, Box<dyn Error>> {
         accounts: JsonAccountStore::new(&data),
         hasher: RustCryptoMd5,
         clock: SystemWallClock,
+        logs: FileGameLogStore::new(&data),
     };
     let play = PlayInstance::new(ports, launch, TokioGameLauncher, host);
     let progress = ThrottledProgress::new(TextProgress, SystemClock::new());
@@ -103,6 +100,17 @@ async fn play(command: &PlayCommand) -> Result<ExitCode, Box<dyn Error>> {
         .play(&instance.id, &progress, &CancellationToken::new())
         .await?;
     follow(game).await
+}
+
+/// Where this program runs: the data folder, the system and the version of the launcher.
+fn host_of(data: &Path) -> Result<Host, Box<dyn Error>> {
+    let environment = crate::current_environment();
+    Ok(Host {
+        data: HostPath::new(unicode(data)?, &environment.os),
+        environment,
+        launcher_version: env!("CARGO_PKG_VERSION").to_owned(),
+        home: home_folder(),
+    })
 }
 
 /// The instance named after the version: created when missing, except for `--dry-run`, which
