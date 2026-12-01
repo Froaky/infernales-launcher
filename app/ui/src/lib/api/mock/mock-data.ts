@@ -9,11 +9,11 @@ import type { VersionDto } from '../generated/VersionDto';
 
 /** The same limits the core enforces. */
 export const MOCK_LIMITS: InstanceLimitsDto = {
-  default_memory_mb: 4096,
+  default_memory_mb: 8192,
   min_memory_mb: 512,
   max_memory_mb: 12288,
   total_memory_mb: 16384,
-  recommended_memory_mb: 4096,
+  recommended_memory_mb: 8192,
   max_name_length: 32,
   max_jvm_arguments: 32,
   max_jvm_argument_length: 256,

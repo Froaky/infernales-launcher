@@ -6,21 +6,19 @@ import type { CommandName, Commands } from '../contract';
 import type { AccountDto } from '../generated/AccountDto';
 import type { InstanceDto } from '../generated/InstanceDto';
 import type { InstanceEntryDto } from '../generated/InstanceEntryDto';
+import type { InstanceSettingsDto } from '../generated/InstanceSettingsDto';
 import type { NewInstanceDto } from '../generated/NewInstanceDto';
 import type { SettingsDto } from '../generated/SettingsDto';
-import type { UiError } from '../generated/UiError';
 import type { MockEvents, MockFailures } from './mock-backend';
 import { BROKEN_INSTANCE_ID, initialInstances, MOCK_LIMITS, MOCK_VERSIONS } from './mock-data';
+import { uiError as error, validateDisplay, validateJvmArguments, validateMemory, validateName } from './mock-rules';
 import { MockGames, MockOperations } from './mock-runs';
 
 type Handlers = {
   [C in CommandName]: (args: Commands[C]['args']) => Commands[C]['result'];
 };
 
-const error = (code: string, params: Record<string, string> = {}): UiError => ({ code, params });
-
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/;
-const FORBIDDEN_NAME_CHARACTER = /[\\/:*?"<>|\u0000-\u001f]/;
 const LONG_COMMANDS: ReadonlySet<CommandName> = new Set([
   'install_instance',
   'repair_instance',
@@ -52,16 +50,16 @@ export class MockCore {
       list_instances: () => this.list(),
       create_instance: ({ request }) => this.create(request),
       delete_instance: (args) => this.delete(args.instance_id, args.confirm_deleting_worlds),
-      update_instance_settings: ({ instance_id, settings }) => this.change(instance_id, settings),
-      rename_instance: ({ instance_id, name }) => this.change(instance_id, { name }),
+      update_instance_settings: ({ instance_id, settings }) => this.updateSettings(instance_id, settings),
+      rename_instance: ({ instance_id, name }) => this.rename(instance_id, name),
       duplicate_instance: ({ instance_id, name }) => this.duplicate(instance_id, name),
-      open_instance_folder: () => null,
+      open_instance_folder: ({ instance_id }) => this.openFolder(instance_id),
       get_settings: () => this.settings,
       update_settings: ({ settings }) => (this.settings = settings),
       get_account: () => this.account,
       set_account: ({ name }) => this.setAccount(name),
       install_instance: ({ instance_id }) => this.start(instance_id, 'install'),
-      repair_instance: ({ instance_id }) => this.start(instance_id, 'install'),
+      repair_instance: ({ instance_id }) => this.start(instance_id, 'repair'),
       play_instance: ({ instance_id }) => this.start(instance_id, 'play'),
       cancel_operation: ({ operation_id }) => this.operations.cancel(operation_id),
       stop_game: ({ instance_id }) => this.games.stop(instance_id),
@@ -91,22 +89,9 @@ export class MockCore {
   }
 
   private create(request: NewInstanceDto): InstanceDto {
-    const name = request.name.trim();
-    if (name.length === 0) throw error('instance.name_empty');
-    if ([...name].length > MOCK_LIMITS.max_name_length) {
-      throw error('instance.name_too_long', { max: String(MOCK_LIMITS.max_name_length) });
-    }
-    const forbidden = FORBIDDEN_NAME_CHARACTER.exec(name)?.[0];
-    if (forbidden !== undefined) {
-      throw error('instance.name_invalid_character', { character: forbidden });
-    }
-    const memory = request.memory_mb ?? MOCK_LIMITS.default_memory_mb;
-    if (memory < MOCK_LIMITS.min_memory_mb || memory > MOCK_LIMITS.max_memory_mb) {
-      throw error('instance.invalid_memory', {
-        min: String(MOCK_LIMITS.min_memory_mb),
-        max: String(MOCK_LIMITS.max_memory_mb),
-      });
-    }
+    const name = validateName(request.name);
+    const memory = request.memory_mb ?? MOCK_LIMITS.recommended_memory_mb;
+    validateMemory(memory);
     if (request.version.trim().length === 0) throw error('version.invalid_id');
     const instance: InstanceDto = {
       id: randomId(),
@@ -123,18 +108,47 @@ export class MockCore {
     return instance;
   }
 
-  /** Applies `changes` to an instance, without the validation the core does. */
-  private change(id: string, changes: Partial<InstanceDto>): InstanceDto {
+  private get(id: string): InstanceDto {
     const instance = this.instances.get(id);
-    if (!instance) throw error('instance.not_found');
-    Object.assign(instance, changes);
+    if (!instance) throw error(this.broken.has(id) ? 'instance.corrupt' : 'instance.not_found');
+    return instance;
+  }
+
+  /** Replaces memory, arguments and window together, as the core does; refused while busy. */
+  private updateSettings(id: string, settings: InstanceSettingsDto): InstanceDto {
+    const instance = this.get(id);
+    this.ensureIdle(id);
+    validateMemory(settings.memory_mb);
+    const jvmArguments = validateJvmArguments(settings.jvm_arguments);
+    validateDisplay(settings.display);
+    return Object.assign(instance, { memory_mb: settings.memory_mb, jvm_arguments: jvmArguments, display: settings.display });
+  }
+
+  private rename(id: string, name: string): InstanceDto {
+    const instance = this.get(id);
+    this.ensureIdle(id);
+    instance.name = validateName(name);
     return instance;
   }
 
   private duplicate(id: string, name: string): InstanceDto {
-    const copy = { ...this.change(id, {}), id: randomId(), name, last_played: null };
+    const source = this.get(id);
+    this.ensureIdle(id);
+    const copy = {
+      ...source,
+      jvm_arguments: [...source.jvm_arguments],
+      id: randomId(),
+      name: validateName(name),
+      created_at: Math.floor(Date.now() / 1000),
+      last_played: null,
+    };
     this.instances.set(copy.id, copy);
     return copy;
+  }
+
+  private openFolder(id: string): null {
+    if (!this.instances.has(id) && !this.broken.has(id)) throw error('instance.not_found');
+    return null;
   }
 
   private delete(id: string, confirmed: boolean): null {
@@ -159,7 +173,7 @@ export class MockCore {
     return this.account;
   }
 
-  private start(id: string, kind: 'install' | 'play'): string {
+  private start(id: string, kind: 'install' | 'repair' | 'play'): string {
     if (this.broken.has(id)) throw error('instance.corrupt');
     const instance = this.instances.get(id);
     if (!instance) throw error('instance.not_found');
@@ -169,8 +183,9 @@ export class MockCore {
     const isAccountMissing = kind === 'play' && !this.account;
     const failure = isAccountMissing
       ? error('account.missing')
-      : this.failures.take(kind === 'play' ? 'play_instance' : 'install_instance');
-    const isInstalled = isAccountMissing || this.installed.has(id);
+      : this.failures.take(kind === 'play' ? 'play_instance' : kind === 'repair' ? 'repair_instance' : 'install_instance');
+    // A repair checks every file again, so it always shows the whole download.
+    const isInstalled = isAccountMissing || (kind !== 'repair' && this.installed.has(id));
     return this.operations.start(id, { kind, isInstalled, failure }, () => {
       this.installed.add(id);
       if (kind === 'play') {

@@ -20,7 +20,7 @@ Responde todos los comandos con datos en memoria: dos instancias, una dañada, n
 - desde la consola del navegador: `infernalesMock.failNext('play_instance', 'download.interrupted', { file: 'x.jar' })`;
 - desde la dirección: `?mockFail=install_instance:download.hash_mismatch,set_account:storage.failed`.
 
-Los comandos del H5 (`update_instance_settings`, `rename_instance`, `duplicate_instance`, `open_instance_folder`, `repair_instance`, `get_settings`, `update_settings`) existen en la simulación solo para que los tipos compilen: aplican el cambio en memoria sin validar nada. Las reglas reales (límites de memoria y de argumentos, nombres, ocupado) están en el núcleo y en `app/src-tauri/README.md`.
+Los comandos del H5 (`update_instance_settings`, `rename_instance`, `duplicate_instance`, `open_instance_folder`, `repair_instance`, `get_settings`, `update_settings`) validan como el núcleo y con **los mismos códigos de error y parámetros** (`mock/mock-rules.ts`): nombre (vacío, largo, caracteres, reservado), memoria (`instance.invalid_memory` y `instance.memory_above_computer`; la simulación finge un equipo de 16 GB: recomendada 8 GB, tope 12 GB), argumentos de JVM (vacío, largo, control, `-Xmx`/`-Xms`, más de 32) y tamaño de ventana. Cambiar, renombrar y duplicar se rechazan con `operation.already_running` mientras la instancia instala, repara o juega. `mock-core.test.ts` lo comprueba.
 
 Una instalación o un "jugar" con error a pedido fallan a mitad de la primera etapa. Solo se activa en desarrollo: `import.meta.env.DEV` es `false` en el *build* de producción y la simulación no entra al paquete.
 

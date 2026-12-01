@@ -23,7 +23,7 @@ const wait = (milliseconds: number) =>
 
 /** What an operation must simulate. */
 export interface RunPlan {
-  readonly kind: 'install' | 'play';
+  readonly kind: 'install' | 'repair' | 'play';
   /** Already installed: only the play stage remains. */
   readonly isInstalled: boolean;
   /** Fail halfway through the first stage with this error. */
