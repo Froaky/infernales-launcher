@@ -21,6 +21,16 @@ describe('errorField', () => {
     expect(errorField('version.invalid_id')).toBe('version');
   });
 
+  it('puts account errors next to the player name', () => {
+    expect(errorField('account.name_length')).toBe('player');
+    expect(errorField('account.name_invalid_character')).toBe('player');
+  });
+
+  it('puts loader errors next to the mods option', () => {
+    expect(errorField('loader.unreachable')).toBe('loader');
+    expect(errorField('loader.unsupported_version')).toBe('loader');
+  });
+
   it('shows anything else as a general error', () => {
     expect(errorField('storage.failed')).toBe('general');
     expect(errorField('something.new')).toBe('general');

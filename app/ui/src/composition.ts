@@ -13,6 +13,10 @@ import { NewInstanceStore } from './features/new-instance/new-instance.store.sve
 import { PlayStore } from './features/play/play.store.svelte';
 import { SettingsStore } from './features/settings/settings.store.svelte';
 import { setLocale, t } from './lib/i18n';
+import { NavigationStore } from './lib/stores/navigation.svelte';
+
+/** The open section of the app. */
+export const navigation = new NavigationStore();
 
 /** The offline account and its dialog. */
 export const account = new AccountStore();
@@ -36,10 +40,18 @@ export const deleteInstance = new DeleteInstanceStore(
   () => void library.refresh(),
 );
 
-/** The new instance wizard; the new instance is selected in the library when it is created. */
+/**
+ * The new instance screen. It asks for the player name when there is no account yet; the new
+ * instance is selected in the library and, by default, the game starts at once.
+ */
 export const newInstance = new NewInstanceStore(
   () => t('new_instance.default_name'),
-  (instance) => void library.refresh(instance.id),
+  { hasAccount: () => account.account !== null, remember: (saved) => account.remember(saved) },
+  (instance, intent) => {
+    void library.refresh(instance.id);
+    if (intent === 'play') void play.play(instance.id);
+    else navigation.go('mods');
+  },
 );
 
 /** The launcher settings; choosing a language changes the interface at once. */

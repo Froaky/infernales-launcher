@@ -23,6 +23,7 @@ export const MOCK_LIMITS: InstanceLimitsDto = {
 
 /** Versions the simulated catalog knows. */
 export const MOCK_VERSIONS: VersionDto[] = [
+  { id: '26.3', kind: 'release' },
   { id: '1.21.4', kind: 'release' },
   { id: '1.20.1', kind: 'release' },
   { id: '1.18.2', kind: 'release' },

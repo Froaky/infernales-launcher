@@ -23,6 +23,7 @@ import type { GameStateEvent } from './generated/GameStateEvent';
 import type { InstanceDto } from './generated/InstanceDto';
 import type { InstanceEntryDto } from './generated/InstanceEntryDto';
 import type { InstanceLimitsDto } from './generated/InstanceLimitsDto';
+import type { LoaderOptionDto } from './generated/LoaderOptionDto';
 import type { LogLineDto } from './generated/LogLineDto';
 import type { NewInstanceDto } from './generated/NewInstanceDto';
 import type { OperationFinishedEvent } from './generated/OperationFinishedEvent';
@@ -36,6 +37,8 @@ export interface Commands {
   list_versions: { args: { kinds: readonly VersionKindDto[] | null }; result: VersionDto[] };
   instance_limits: { args: Record<string, never>; result: InstanceLimitsDto };
   list_instances: { args: Record<string, never>; result: InstanceEntryDto[] };
+  /** The mod loaders that support a Minecraft version; asks the loader service once. */
+  list_loaders: { args: { version: string }; result: LoaderOptionDto[] };
   /** With a mod loader it asks the loader service once; see the README of `src-tauri`. */
   create_instance: { args: { request: NewInstanceDto }; result: InstanceDto };
   delete_instance: {

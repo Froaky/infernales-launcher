@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApiError, type InstanceDto, type VersionDto, type VersionKindDto } from '../../lib/api';
+import { ApiError, type AccountDto, type InstanceDto, type VersionDto, type VersionKindDto } from '../../lib/api';
 import { NewInstanceStore, type NewInstanceApi } from './new-instance.store.svelte';
 
 const LIMITS = {
@@ -25,17 +25,24 @@ function setup(overrides: Partial<NewInstanceApi> = {}) {
   const listVersions = vi.fn(async (kinds: readonly VersionKindDto[]) => kinds.flatMap((kind) => VERSIONS[kind]));
   const createInstance = vi.fn(async () => CREATED);
   const onCreated = vi.fn();
-  const api: NewInstanceApi = { listVersions, getInstanceLimits: async () => LIMITS, createInstance, ...overrides };
-  const store = new NewInstanceStore(() => 'Mi mundo', onCreated, api);
-  return { store, listVersions, createInstance, onCreated };
+  const listLoaders = vi.fn(async () => [{ loader: 'fabric' as const, recommended_version: '0.20.1' }]);
+  const setAccount = vi.fn(async (name: string): Promise<AccountDto> => ({ name, uuid: 'u' }));
+  const account = { hasAccount: vi.fn(() => true), remember: vi.fn() };
+  const api: NewInstanceApi = {
+    listVersions, getInstanceLimits: async () => LIMITS, createInstance, listLoaders, setAccount, ...overrides,
+  };
+  const store = new NewInstanceStore(() => 'Mi mundo', account, onCreated, api);
+  return { store, listVersions, createInstance, onCreated, listLoaders, setAccount, account };
 }
 
 describe('NewInstanceStore', () => {
-  it('opens at the first step with the stable versions and the first one chosen', async () => {
+  it('opens on one screen with plain Minecraft, the stable versions and the first one chosen', async () => {
     const { store } = setup();
     store.open();
     await vi.waitFor(() => expect(store.versions.status).toBe('ready'));
-    expect(store.step).toBe(1);
+    expect(store.kind).toBe('vanilla');
+    expect(store.isAdvancedOpen).toBe(false);
+    expect(store.intent).toBe('play');
     expect(store.name).toBe('Mi mundo');
     expect(store.selectedVersion).toBe('1.21.4');
     expect(store.limits).toEqual(LIMITS);
@@ -75,17 +82,6 @@ describe('NewInstanceStore', () => {
     expect(store.versions.status).toBe('ready');
   });
 
-  it('does not leave the version step without a version', async () => {
-    const { store } = setup({ listVersions: async () => [] });
-    store.open();
-    await vi.waitFor(() => expect(store.versions.status).toBe('ready'));
-    await store.advance();
-    expect(store.step).toBe(2);
-    expect(store.canContinue).toBe(false);
-    await store.advance();
-    expect(store.step).toBe(2);
-  });
-
   it('starts with the memory recommended for the computer', async () => {
     const { store } = setup();
     store.open();
@@ -103,18 +99,15 @@ describe('NewInstanceStore', () => {
     expect(store.memoryText).toBe('3000');
   });
 
-  it('creates the instance on the last step with the recommended memory when none is typed', async () => {
+  it('creates the instance in one go with the recommended memory when none is typed', async () => {
     const { store, createInstance, onCreated } = setup();
     store.open();
     await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
     await vi.waitFor(() => expect(store.memoryText).not.toBe(''));
     store.memoryText = '';
-    await store.advance();
-    await store.advance();
-    expect(store.step).toBe(3);
-    await store.advance();
+    await store.submit();
     expect(createInstance).toHaveBeenCalledWith({ name: 'Mi mundo', version: '1.21.4', loader: 'vanilla', memory_mb: null });
-    expect(onCreated).toHaveBeenCalledWith(CREATED);
+    expect(onCreated).toHaveBeenCalledWith(CREATED, 'play');
     expect(store.isOpen).toBe(false);
   });
 
@@ -133,7 +126,6 @@ describe('NewInstanceStore', () => {
       store.open();
       await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
       await vi.waitFor(() => expect(store.limits).not.toBeNull());
-      store.step = 3;
       store.memoryText = typed;
       await store.submit();
       expect(store.errors.memory?.code, typed).toBe('instance.invalid_memory');
@@ -142,6 +134,7 @@ describe('NewInstanceStore', () => {
       expect(onCreated).not.toHaveBeenCalled();
       expect(store.isOpen).toBe(true);
       expect(store.isSaving).toBe(false);
+      expect(store.isAdvancedOpen, 'the error must not stay hidden inside Advanced').toBe(true);
     }
   });
 
@@ -151,7 +144,6 @@ describe('NewInstanceStore', () => {
     });
     store.open();
     await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
-    store.step = 3;
     await store.submit();
     expect(store.errors.name?.code).toBe('instance.name_too_long');
     expect(store.errors.memory).toBeUndefined();
@@ -159,15 +151,14 @@ describe('NewInstanceStore', () => {
     expect(onCreated).not.toHaveBeenCalled();
   });
 
-  it('sends the player back to the versions when the core rejects the version', async () => {
+  it('opens the list of versions when the core rejects the version', async () => {
     const { store } = setup({
       createInstance: async () => { throw new ApiError('version.invalid_id'); },
     });
     store.open();
     await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
-    store.step = 3;
     await store.submit();
-    expect(store.step).toBe(2);
+    expect(store.isVersionPickerOpen).toBe(true);
     expect(store.errors.version?.code).toBe('version.invalid_id');
   });
 
@@ -186,10 +177,138 @@ describe('NewInstanceStore', () => {
     store.open();
     await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
     store.name = 'Otro';
-    store.step = 3;
+    store.setKind('mods');
+    store.isAdvancedOpen = true;
     store.close();
     store.open();
-    expect(store.step).toBe(1);
+    expect(store.kind).toBe('vanilla');
+    expect(store.isAdvancedOpen).toBe(false);
     expect(store.name).toBe('Mi mundo');
+  });
+
+  describe('the player name', () => {
+    it('is asked on the same screen only while there is no account', () => {
+      const { store, account } = setup();
+      account.hasAccount.mockReturnValue(false);
+      expect(store.needsPlayerName).toBe(true);
+      account.hasAccount.mockReturnValue(true);
+      expect(store.needsPlayerName).toBe(false);
+    });
+
+    it('is saved before the instance is created and handed to the account', async () => {
+      const { store, setAccount, account, createInstance, onCreated } = setup();
+      account.hasAccount.mockReturnValue(false);
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
+      store.playerName = ' Steve_99 ';
+      await store.submit();
+      expect(setAccount).toHaveBeenCalledWith('Steve_99');
+      expect(account.remember).toHaveBeenCalledWith({ name: 'Steve_99', uuid: 'u' });
+      expect(createInstance).toHaveBeenCalledTimes(1);
+      expect(onCreated).toHaveBeenCalledWith(CREATED, 'play');
+    });
+
+    it('shows its error next to the field and creates nothing', async () => {
+      const { store, createInstance, account, onCreated } = setup({
+        setAccount: async () => { throw new ApiError('account.name_length', { min: '3', max: '16' }); },
+      });
+      account.hasAccount.mockReturnValue(false);
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
+      await store.submit();
+      expect(store.errors.player?.code).toBe('account.name_length');
+      expect(createInstance).not.toHaveBeenCalled();
+      expect(onCreated).not.toHaveBeenCalled();
+      expect(store.isOpen).toBe(true);
+    });
+
+    it('is not saved again when there is an account', async () => {
+      const { store, setAccount } = setup();
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
+      await store.submit();
+      expect(setAccount).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('with mods', () => {
+    it('asks the loader service only once the player wants mods, once per version', async () => {
+      const { store, listLoaders } = setup();
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).not.toBeNull());
+      expect(listLoaders).not.toHaveBeenCalled();
+      store.setKind('mods');
+      await vi.waitFor(() => expect(store.loaders?.status).toBe('ready'));
+      store.selectVersion('1.20.1');
+      await vi.waitFor(() => expect(listLoaders).toHaveBeenCalledWith('1.20.1'));
+      store.selectVersion('1.21.4');
+      expect(listLoaders).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets the core pick the loader by default and hands over to the mods screen', async () => {
+      const { store, createInstance, onCreated } = setup();
+      store.open();
+      store.setKind('mods');
+      await vi.waitFor(() => expect(store.loaders?.status).toBe('ready'));
+      expect(store.intent).toBe('mods');
+      await store.submit();
+      expect(createInstance).toHaveBeenCalledWith(expect.objectContaining({ loader: 'auto' }));
+      expect(onCreated).toHaveBeenCalledWith(CREATED, 'mods');
+    });
+
+    it('sends fabric when the player names it in Advanced', async () => {
+      const { store, createInstance } = setup();
+      store.open();
+      store.setKind('mods');
+      await vi.waitFor(() => expect(store.loaders?.status).toBe('ready'));
+      store.loaderPick = 'fabric';
+      await store.submit();
+      expect(createInstance).toHaveBeenCalledWith(expect.objectContaining({ loader: 'fabric' }));
+    });
+
+    it('does not create when no loader supports the version and suggests the newest stable one', async () => {
+      const { store, createInstance } = setup({ listLoaders: async () => [] });
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).toBe('1.21.4'));
+      store.selectVersion('1.20.1');
+      store.setKind('mods');
+      await vi.waitFor(() => expect(store.hasNoLoader).toBe(true));
+      expect(store.canSubmit).toBe(false);
+      expect(store.suggestedVersion).toBe('1.21.4');
+      await store.submit();
+      expect(createInstance).not.toHaveBeenCalled();
+    });
+
+    it('does not offer a suggestion when the newest stable version is already chosen', async () => {
+      const { store } = setup({ listLoaders: async () => [] });
+      store.open();
+      await vi.waitFor(() => expect(store.selectedVersion).toBe('1.21.4'));
+      expect(store.suggestedVersion).toBeNull();
+    });
+
+    it('can try again when the loader service fails', async () => {
+      let fails = true;
+      const { store } = setup({
+        listLoaders: async () => {
+          if (fails) throw new ApiError('loader.unreachable');
+          return [{ loader: 'fabric', recommended_version: '0.20.1' }];
+        },
+      });
+      store.open();
+      store.setKind('mods');
+      await vi.waitFor(() => expect(store.loaders?.status).toBe('failed'));
+      fails = false;
+      await store.loadLoaders('1.21.4', true);
+      expect(store.loaders?.status).toBe('ready');
+    });
+
+    it('shows a loader error of the core next to the mods option', async () => {
+      const { store } = setup({ createInstance: async () => { throw new ApiError('loader.unreachable'); } });
+      store.open();
+      store.setKind('mods');
+      await vi.waitFor(() => expect(store.loaders?.status).toBe('ready'));
+      await store.submit();
+      expect(store.errors.loader?.code).toBe('loader.unreachable');
+    });
   });
 });

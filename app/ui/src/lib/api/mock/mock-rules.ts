@@ -4,6 +4,7 @@
  * build.
  */
 import type { InstanceSettingsDto } from '../generated/InstanceSettingsDto';
+import type { LoaderOptionDto } from '../generated/LoaderOptionDto';
 import type { UiError } from '../generated/UiError';
 import { MOCK_LIMITS } from './mock-data';
 
@@ -19,6 +20,16 @@ const RESERVED_WINDOWS_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 const ABSOLUTE_MAX_MEMORY_MB = 65_536;
 const MEMORY_FLAG = /^-Xm[xs]/;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/;
+
+/** The loader build the simulator "picks" for any version that supports one. */
+const MOCK_LOADER_BUILD = '0.20.1';
+
+/** The mod loaders the simulated service has for `version`: Fabric from Minecraft 1.14 on. */
+export function mockLoaderOptions(version: string): LoaderOptionDto[] {
+  const match = /^1\.(\d+)(\.|$)/.exec(version);
+  const isModern = match ? Number(match[1]) >= 14 : /^\d{2}\./.test(version);
+  return isModern ? [{ loader: 'fabric', recommended_version: MOCK_LOADER_BUILD }] : [];
+}
 
 /** Checks an instance name like the core does and returns it trimmed. */
 export function validateName(raw: string): string {

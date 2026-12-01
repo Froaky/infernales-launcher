@@ -12,21 +12,13 @@
   import { entryId } from './features/library/selection';
   import PlayPanel from './features/play/components/PlayPanel.svelte';
   import {
-    account, deleteInstance, gameConsole, instanceActions, instanceSettings, library, newInstance, play, settings,
+    account, deleteInstance, gameConsole, instanceActions, instanceSettings, library, navigation, newInstance, play, settings,
   } from './composition';
   import type { InstanceEntryDto } from './lib/api';
   import { t } from './lib/i18n';
-  import AppHeader, { type Tab } from './lib/ui/AppHeader.svelte';
+  import AppHeader from './lib/ui/AppHeader.svelte';
   import StatusBar from './lib/ui/StatusBar.svelte';
 
-  let section = $state<Tab>('library');
-  // The settings screen is its own chunk: it is loaded the first time the tab opens.
-  let hasOpenedSettings = $state(false);
-
-  function select(tab: Tab): void {
-    section = tab;
-    if (tab === 'settings') hasOpenedSettings = true;
-  }
 
   onMount(() => {
     void account.load();
@@ -45,12 +37,12 @@
 </script>
 
 <div class="window">
-  <AppHeader active={section} onselect={select}>
+  <AppHeader active={navigation.section} onselect={(tab) => navigation.go(tab)}>
     {#snippet trailing()}<AccountChip store={account} />{/snippet}
   </AppHeader>
   <main>
     <!-- Both screens stay mounted once opened, so going back finds everything as it was. -->
-    <div class="view" hidden={section !== 'library'}>
+    <div class="view" hidden={navigation.section !== 'library'}>
       <LibraryView store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}>
         {#snippet playPanel(instance)}
           <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
@@ -61,8 +53,8 @@
         {/snippet}
       </LibraryView>
     </div>
-    {#if hasOpenedSettings}
-      <div class="view" hidden={section !== 'settings'}>
+    {#if navigation.hasOpened('settings')}
+      <div class="view" hidden={navigation.section !== 'settings'}>
         {#await import('./features/settings/components/SettingsView.svelte') then module}
           <module.default store={settings} />
         {/await}

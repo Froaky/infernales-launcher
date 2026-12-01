@@ -11,7 +11,7 @@ import type { NewInstanceDto } from '../generated/NewInstanceDto';
 import type { SettingsDto } from '../generated/SettingsDto';
 import type { MockEvents, MockFailures } from './mock-backend';
 import { BROKEN_INSTANCE_ID, initialInstances, MOCK_LIMITS, MOCK_VERSIONS } from './mock-data';
-import { uiError as error, validateDisplay, validateJvmArguments, validateMemory, validateName } from './mock-rules';
+import { mockLoaderOptions, uiError as error, validateDisplay, validateJvmArguments, validateMemory, validateName } from './mock-rules';
 import { MOCK_MODS_HANDLERS } from './mock-mods';
 import { MockGames, MockOperations } from './mock-runs';
 
@@ -52,6 +52,7 @@ export class MockCore {
       list_versions: ({ kinds }) =>
         MOCK_VERSIONS.filter((version) => (kinds ?? ['release']).includes(version.kind)),
       instance_limits: () => MOCK_LIMITS,
+      list_loaders: ({ version }) => mockLoaderOptions(version),
       list_instances: () => this.list(),
       create_instance: ({ request }) => this.create(request),
       delete_instance: (args) => this.delete(args.instance_id, args.confirm_deleting_worlds),
@@ -102,12 +103,16 @@ export class MockCore {
     const memory = request.memory_mb ?? MOCK_LIMITS.recommended_memory_mb;
     validateMemory(memory);
     if (request.version.trim().length === 0) throw error('version.invalid_id');
+    const hasLoader = request.loader !== 'vanilla';
+    if (hasLoader && mockLoaderOptions(request.version).length === 0) {
+      throw error('loader.unsupported_version', { game: request.version });
+    }
     const instance: InstanceDto = {
       id: randomId(),
       name,
       version: request.version,
-      loader: request.loader,
-      loader_version: request.loader === 'vanilla' ? null : MOCK_LOADER_VERSION,
+      loader: hasLoader ? 'fabric' : 'vanilla',
+      loader_version: hasLoader ? MOCK_LOADER_VERSION : null,
       memory_mb: memory,
       jvm_arguments: [],
       display: { mode: 'game_default' },

@@ -37,6 +37,12 @@ export class AccountStore {
     }
   }
 
+  /** Adopts an account another screen just saved (the new instance screen asks for the name). */
+  remember(account: AccountDto): void {
+    this.account = account;
+    this.loadError = null;
+  }
+
   /** Opens the dialog; `afterSave` runs once if the player saves a name (not if they cancel). */
   openDialog(afterSave?: () => void): void {
     this.saveError = null;

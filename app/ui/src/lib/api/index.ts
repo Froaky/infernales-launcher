@@ -19,7 +19,16 @@ import type { InstanceModsDto } from './generated/InstanceModsDto';
 import type { InstanceLimitsDto } from './generated/InstanceLimitsDto';
 import type { InstanceSettingsDto } from './generated/InstanceSettingsDto';
 import type { LanguageDto } from './generated/LanguageDto';
+import type { LoaderChoiceDto } from './generated/LoaderChoiceDto';
 import type { LoaderDto } from './generated/LoaderDto';
+import type { LoaderOptionDto } from './generated/LoaderOptionDto';
+import type { InstalledModEntryDto } from './generated/InstalledModEntryDto';
+import type { ModPlanEntryDto } from './generated/ModPlanEntryDto';
+import type { ModProjectDto } from './generated/ModProjectDto';
+import type { ModRefDto } from './generated/ModRefDto';
+import type { ModSkippedDto } from './generated/ModSkippedDto';
+import type { ModSortDto } from './generated/ModSortDto';
+import type { ReportedModDto } from './generated/ReportedModDto';
 import type { LogLineDto } from './generated/LogLineDto';
 import type { LogStreamDto } from './generated/LogStreamDto';
 import type { ModDetailDto } from './generated/ModDetailDto';
@@ -57,16 +66,24 @@ export type {
   InstanceModsDto,
   InstanceSettingsDto,
   LanguageDto,
+  InstalledModEntryDto,
+  LoaderChoiceDto,
   LoaderDto,
+  LoaderOptionDto,
   LogLineDto,
   LogStreamDto,
   ModDetailDto,
   ModInstallReportDto,
   ModPlanDto,
+  ModPlanEntryDto,
+  ModProjectDto,
+  ModRefDto,
   ModRemovalDto,
   ModRemovalPlanDto,
   ModSearchResultsDto,
   ModSelectionDto,
+  ModSkippedDto,
+  ModSortDto,
   ModQueryDto,
   NewInstanceDto,
   OnGameStartDto,
@@ -75,6 +92,7 @@ export type {
   OperationOutcomeDto,
   OperationProgressEvent,
   RecipeDto,
+  ReportedModDto,
   SettingsDto,
   StageDto,
   UiError,
@@ -157,6 +175,16 @@ export async function getInstanceLimits(): Promise<InstanceLimitsDto> {
  */
 export async function listInstances(): Promise<InstanceEntryDto[]> {
   return call('list_instances', NO_ARGS);
+}
+
+/**
+ * The mod loaders that support a Minecraft version, each with its recommended build; empty
+ * when none does. It asks the loader service: call it when the player picks mods, never in
+ * the background.
+ * @throws {ApiError} `loader.unreachable`, `loader.invalid_data`, `version.invalid_id`.
+ */
+export async function listLoaders(version: string): Promise<LoaderOptionDto[]> {
+  return call('list_loaders', { version });
 }
 
 /**
