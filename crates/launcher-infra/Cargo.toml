@@ -31,6 +31,12 @@ zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }
 # runs at compile time). The runtime itself comes from the composition root.
 tokio = { workspace = true, features = ["time", "process", "io-util", "macros"] }
 
+# Justification: the total memory of the computer on Windows, which has no file or command that
+# answers it without calling the system API (`unsafe` is forbidden here). Only the `system`
+# feature, only on Windows. Measurement: see docs/decisiones/0009-memoria-del-equipo.md.
+[target.'cfg(windows)'.dependencies]
+sysinfo = { workspace = true, features = ["system"] }
+
 [dev-dependencies]
 launcher-app = { workspace = true, features = ["testing"] }
 tokio = { workspace = true, features = ["rt", "macros", "test-util"] }

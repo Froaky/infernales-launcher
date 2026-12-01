@@ -24,6 +24,7 @@ reqwest = { version = "0.13", default-features = false }
 sha1 = { version = "0.10", default-features = false }
 md-5 = { version = "0.10", default-features = false }
 zip = { version = "9", default-features = false }
+sysinfo = { version = "0.37", default-features = false }
 
 # Desktop shell (app/src-tauri). Only the features the single window needs.
 tauri = { version = "2", default-features = false, features = ["wry", "compression"] }
