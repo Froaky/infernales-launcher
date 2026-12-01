@@ -44,6 +44,20 @@ export async function closeMainWindow(pid) {
   await powershell(`$p = Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue; if ($p) { [void]$p.CloseMainWindow() }`);
 }
 
+const SEND_CLOSE_TYPE = `
+Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);' -Name Close -Namespace Matrix`;
+
+/**
+ * Closes the window of process `pid` the way the X button does (a system command), which is what
+ * a game expects. `closeMainWindow` sends a bare close message, and LWJGL 2 (Minecraft 1.8 to
+ * 1.12) does not leave on that one: its window goes away and the game keeps drawing.
+ */
+export async function pressCloseButton(pid) {
+  await powershell(`${SEND_CLOSE_TYPE}
+    $p = Get-Process -Id ${Number(pid)} -ErrorAction Stop
+    [void][Matrix.Close]::PostMessage($p.MainWindowHandle, 0x112, [IntPtr]0xF060, [IntPtr]0)`);
+}
+
 /** Whether process `pid` is running. */
 export async function isRunning(pid) {
   return (await powershell(`if (Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }`)) === 'yes';

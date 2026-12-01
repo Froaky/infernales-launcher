@@ -46,13 +46,17 @@ export async function pressPlay(session, playerName = PLAYER_NAME) {
   await session.click(labelsOf('common.save'));
 }
 
-/** How the run of this instance ended before the game window: `window`, or `failed` with the reason. */
-export async function waitForWindowOrFailure(session, { id, version, dataDir, timeout }) {
+/**
+ * How the run of this instance ended before the game window: `window`, or `failed` with the reason.
+ * Only events from `since` (milliseconds since the epoch) count, so a game played earlier by the
+ * same instance is not taken for this one.
+ */
+export async function waitForWindowOrFailure(session, { id, version, dataDir, timeout, since = 0 }) {
   return waitFor(async () => {
     const events = await session.events();
-    const failure = events.finished.find((event) => event.instance_id === id && event.outcome === 'failed' && event.error?.code !== 'account.missing');
+    const failure = events.finished.find((event) => event.at >= since && event.instance_id === id && event.outcome === 'failed' && event.error?.code !== 'account.missing');
     if (failure) return { kind: 'failed', reason: `${failure.error?.code ?? 'unknown'} ${JSON.stringify(failure.error?.params ?? {})}` };
-    const exited = events.games.find((event) => event.instance_id === id && event.state === 'exited');
+    const exited = events.games.find((event) => event.at >= since && event.instance_id === id && event.state === 'exited');
     if (exited) return { kind: 'failed', reason: `the game exited before opening a window (code ${exited.exit_code})` };
     const window = (await listGameProcesses(dataDir)).find((game) => isGameWindowOf(game.title, version));
     return window ? { kind: 'window', window } : null;
@@ -82,12 +86,13 @@ function stageSeconds(events, id, startedAt) {
 }
 
 export async function closeGameFromTheApp(session, { id, dataDir, problems }) {
+  const since = Date.now();
   await session.click(labelsOf('play.close_game'));
   const events = await waitFor(async () => {
     const current = await session.events();
-    return current.games.some((event) => event.instance_id === id && event.state === 'exited') ? current : null;
+    return current.games.some((event) => event.at >= since && event.instance_id === id && event.state === 'exited') ? current : null;
   }, { timeout: EXIT_TIMEOUT, interval: 500, what: 'the exit of the game' });
-  const exitCode = events.games.find((event) => event.instance_id === id && event.state === 'exited').exit_code;
+  const exitCode = events.games.find((event) => event.at >= since && event.instance_id === id && event.state === 'exited').exit_code;
   const stillThere = await waitFor(async () => (await listGameProcesses(dataDir)).length === 0, { timeout: EXIT_TIMEOUT, interval: 500, what: 'the java process to end' }).then(() => false, () => true);
   if (stillThere) problems.push('the java process is still running after "Close game"');
   return exitCode;
@@ -114,7 +119,7 @@ export async function runVersion(session, version, options) {
     instance = await createInstance(session, { version, name: `matriz ${version}` });
     const startedAt = Date.now();
     await pressPlay(session);
-    const outcome = await waitForWindowOrFailure(session, { id: instance.id, version, dataDir, timeout: installTimeout });
+    const outcome = await waitForWindowOrFailure(session, { id: instance.id, version, dataDir, timeout: installTimeout, since: startedAt });
     if (outcome.kind === 'failed') throw new Error(outcome.reason);
     result.windowSeconds = (Date.now() - startedAt) / 1000;
     result.java = describeJava(outcome.window.path);
@@ -137,7 +142,9 @@ export async function runVersion(session, version, options) {
 
     result.exitCode = await closeGameFromTheApp(session, { id: instance.id, dataDir, problems: result.problems });
     result.exitMessage = await checkBackToNormal(session, result.problems);
-    if (!newestGameLog(dataDir, instance.id).file) result.problems.push('no game log in instances/<id>/logs');
+    const { file, text } = newestGameLog(dataDir, instance.id);
+    if (!file) result.problems.push('no game log in instances/<id>/logs');
+    result.logIssues = text.split(/\r?\n/).filter((line) => /\b(ERROR|WARN)\b|Exception/.test(line)).slice(0, 15);
   } catch (error) {
     result.problems.push(error.message);
   } finally {
