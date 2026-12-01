@@ -9,3 +9,8 @@
 
 # Version fixtures are byte-exact copies whose SHA-1 is checked by the tests.
 crates/launcher-infra/tests/fixtures/**/*.json -text
+
+# The options fixtures check line breaks and the byte order mark; the hardware ones are saved
+# outputs of system commands (reg.exe writes Windows line breaks).
+crates/launcher-infra/tests/fixtures/options/*.txt -text
+crates/launcher-infra/tests/fixtures/hardware/*.txt -text

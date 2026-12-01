@@ -269,7 +269,7 @@ impl TuningBackups for InMemoryTuningBackups<'_> {
     fn restore(
         &self,
         instance: &InstanceId,
-        backup: &TuningBackup,
+        backup: TuningBackup,
     ) -> Result<(), TuningBackupError> {
         self.check_storage()?;
         let (stored, options) = locked(&self.copies)
@@ -286,7 +286,7 @@ impl TuningBackups for InMemoryTuningBackups<'_> {
     fn discard(
         &self,
         instance: &InstanceId,
-        backup: &TuningBackup,
+        backup: TuningBackup,
     ) -> Result<(), TuningBackupError> {
         self.check_storage()?;
         locked(&self.copies).remove(&(instance.clone(), backup.taken_at));

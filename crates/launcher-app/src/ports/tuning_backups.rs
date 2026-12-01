@@ -35,21 +35,15 @@ pub trait TuningBackups: Sync {
     /// # Errors
     /// Returns [`TuningBackupError::NotFound`] when the copy does not exist (or is incomplete),
     /// or [`TuningBackupError::Storage`] when the files cannot be restored.
-    fn restore(
-        &self,
-        instance: &InstanceId,
-        backup: &TuningBackup,
-    ) -> Result<(), TuningBackupError>;
+    fn restore(&self, instance: &InstanceId, backup: TuningBackup)
+    -> Result<(), TuningBackupError>;
 
     /// Deletes `backup`. Deleting one that does not exist is not an error.
     ///
     /// # Errors
     /// Returns [`TuningBackupError::Storage`] when it cannot be deleted.
-    fn discard(
-        &self,
-        instance: &InstanceId,
-        backup: &TuningBackup,
-    ) -> Result<(), TuningBackupError>;
+    fn discard(&self, instance: &InstanceId, backup: TuningBackup)
+    -> Result<(), TuningBackupError>;
 }
 
 impl<S: TuningBackups + ?Sized> TuningBackups for &S {
@@ -68,7 +62,7 @@ impl<S: TuningBackups + ?Sized> TuningBackups for &S {
     fn restore(
         &self,
         instance: &InstanceId,
-        backup: &TuningBackup,
+        backup: TuningBackup,
     ) -> Result<(), TuningBackupError> {
         (**self).restore(instance, backup)
     }
@@ -76,7 +70,7 @@ impl<S: TuningBackups + ?Sized> TuningBackups for &S {
     fn discard(
         &self,
         instance: &InstanceId,
-        backup: &TuningBackup,
+        backup: TuningBackup,
     ) -> Result<(), TuningBackupError> {
         (**self).discard(instance, backup)
     }

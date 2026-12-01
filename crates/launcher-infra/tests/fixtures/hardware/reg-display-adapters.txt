@@ -1,0 +1,14 @@
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000
+    DriverDesc    REG_SZ    Intel(R) Iris(R) Xe Graphics
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0001
+    DriverDesc    REG_SZ    NVIDIA GeForce RTX 3060 Laptop GPU
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0002
+    DriverDesc    REG_SZ    Parsec Virtual Display Adapter
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0003
+    DriverDesc    REG_SZ    NVIDIA GeForce RTX 3060 Laptop GPU
+
+Fin de la búsqueda: 4 coincidencias encontradas.

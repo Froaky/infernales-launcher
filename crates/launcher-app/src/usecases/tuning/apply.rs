@@ -78,8 +78,8 @@ where
         let backup = self.ports.backups.create(id, self.clock.now())?;
         if let Err(error) = self.write(id, &changes) {
             // Best effort: the error that matters to the player is the one that stopped the write.
-            if self.ports.backups.restore(id, &backup).is_ok() {
-                let _ = self.ports.backups.discard(id, &backup);
+            if self.ports.backups.restore(id, backup).is_ok() {
+                let _ = self.ports.backups.discard(id, backup);
             }
             return Err(error);
         }
