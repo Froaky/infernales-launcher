@@ -15,6 +15,7 @@ pub mod java_runtime;
 pub mod launch;
 pub mod loader;
 pub mod log_redaction;
+pub mod mods;
 pub mod network;
 pub mod relative_path;
 pub mod settings;

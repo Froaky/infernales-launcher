@@ -194,7 +194,10 @@ mod tests {
     fn rejects_a_sha512_digest_of_the_wrong_length_or_alphabet() {
         assert_eq!(Sha512Hex::parse(SAMPLE), Err(Sha512HexError));
         assert_eq!(Sha512Hex::parse(&SAMPLE_512[1..]), Err(Sha512HexError));
-        assert_eq!(Sha512Hex::parse(&format!("{SAMPLE_512}0")), Err(Sha512HexError));
+        assert_eq!(
+            Sha512Hex::parse(&format!("{SAMPLE_512}0")),
+            Err(Sha512HexError)
+        );
         let bad = format!("g{}", &SAMPLE_512[1..]);
         assert_eq!(Sha512Hex::parse(&bad), Err(Sha512HexError));
         let multibyte = format!("{}é", &SAMPLE_512[2..]);
