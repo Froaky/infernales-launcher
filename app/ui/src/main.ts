@@ -1,11 +1,12 @@
 import { mount } from 'svelte';
 
 import App from './App.svelte';
-import { currentLocale } from './lib/i18n';
+import { settings } from './composition';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';
 
-document.documentElement.lang = currentLocale;
+// The saved language is applied before the first paint, so the screens never flash in the wrong one.
+await settings.load();
 
 mount(App, { target: document.getElementById('app')! });

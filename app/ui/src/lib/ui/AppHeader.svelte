@@ -1,15 +1,27 @@
+<script lang="ts" module>
+  /** A section of the app. */
+  export type Tab = 'library' | 'mods' | 'servers' | 'my_pc' | 'settings';
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
   import logo from '../../assets/logo.svg';
   import { t } from '../i18n';
 
-  /** Sections of the app. Only the library exists so far; the others are placeholders. */
-  const TABS = ['library', 'mods', 'servers', 'my_pc', 'settings'] as const;
-  const ACTIVE_TAB = 'library';
+  /** Sections of the app. Mods, servers and the PC profile are still placeholders. */
+  const TABS: readonly Tab[] = ['library', 'mods', 'servers', 'my_pc', 'settings'];
+  const AVAILABLE: ReadonlySet<Tab> = new Set<Tab>(['library', 'settings']);
 
-  /** `trailing` is the account chip, which belongs to a feature and is passed in. */
-  let { trailing }: { trailing?: Snippet } = $props();
+  interface Props {
+    /** The open section. */
+    active: Tab;
+    onselect: (tab: Tab) => void;
+    /** The account chip, which belongs to a feature and is passed in. */
+    trailing?: Snippet;
+  }
+
+  let { active, onselect, trailing }: Props = $props();
 </script>
 
 <header>
@@ -18,14 +30,15 @@
     <div class="brand"><img src={logo} alt="" width="28" height="28" />{t('app.name')}</div>
     <nav class="tabs" aria-label={t('nav.label')}>
       {#each TABS as tab (tab)}
-        {@const isActive = tab === ACTIVE_TAB}
+        {@const isAvailable = AVAILABLE.has(tab)}
         <button
           type="button"
-          aria-current={isActive ? 'page' : undefined}
-          disabled={!isActive}
+          aria-current={tab === active ? 'page' : undefined}
+          disabled={!isAvailable}
+          onclick={() => onselect(tab)}
         >
           {t(`nav.${tab}`)}
-          {#if !isActive}<small class="soon">{t('common.soon')}</small>{/if}
+          {#if !isAvailable}<small class="soon">{t('common.soon')}</small>{/if}
         </button>
       {/each}
     </nav>

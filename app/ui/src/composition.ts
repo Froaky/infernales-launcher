@@ -8,7 +8,8 @@ import { GameConsoleStore } from './features/game-console/game-console.store.sve
 import { LibraryStore } from './features/library/library.store.svelte';
 import { NewInstanceStore } from './features/new-instance/new-instance.store.svelte';
 import { PlayStore } from './features/play/play.store.svelte';
-import { t } from './lib/i18n';
+import { SettingsStore } from './features/settings/settings.store.svelte';
+import { setLocale, t } from './lib/i18n';
 
 /** The offline account and its dialog. */
 export const account = new AccountStore();
@@ -37,3 +38,6 @@ export const newInstance = new NewInstanceStore(
   () => t('new_instance.default_name'),
   (instance) => void library.refresh(instance.id),
 );
+
+/** The launcher settings; choosing a language changes the interface at once. */
+export const settings = new SettingsStore(setLocale);

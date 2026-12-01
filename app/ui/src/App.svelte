@@ -8,11 +8,20 @@
   import NewInstanceDialog from './features/new-instance/components/NewInstanceDialog.svelte';
   import { entryId } from './features/library/selection';
   import PlayPanel from './features/play/components/PlayPanel.svelte';
-  import { account, deleteInstance, gameConsole, library, newInstance, play } from './composition';
+  import { account, deleteInstance, gameConsole, library, newInstance, play, settings } from './composition';
   import type { InstanceEntryDto } from './lib/api';
   import { t } from './lib/i18n';
-  import AppHeader from './lib/ui/AppHeader.svelte';
+  import AppHeader, { type Tab } from './lib/ui/AppHeader.svelte';
   import StatusBar from './lib/ui/StatusBar.svelte';
+
+  let section = $state<Tab>('library');
+  // The settings screen is its own chunk: it is loaded the first time the tab opens.
+  let hasOpenedSettings = $state(false);
+
+  function select(tab: Tab): void {
+    section = tab;
+    if (tab === 'settings') hasOpenedSettings = true;
+  }
 
   onMount(() => {
     void account.load();
@@ -31,15 +40,25 @@
 </script>
 
 <div class="window">
-  <AppHeader>
+  <AppHeader active={section} onselect={select}>
     {#snippet trailing()}<AccountChip store={account} />{/snippet}
   </AppHeader>
   <main>
-    <LibraryView store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}>
-      {#snippet playPanel(instance)}
-        <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
-      {/snippet}
-    </LibraryView>
+    <!-- Both screens stay mounted once opened, so going back finds everything as it was. -->
+    <div class="view" hidden={section !== 'library'}>
+      <LibraryView store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}>
+        {#snippet playPanel(instance)}
+          <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
+        {/snippet}
+      </LibraryView>
+    </div>
+    {#if hasOpenedSettings}
+      <div class="view" hidden={section !== 'settings'}>
+        {#await import('./features/settings/components/SettingsView.svelte') then module}
+          <module.default store={settings} />
+        {/await}
+      </div>
+    {/if}
   </main>
   <StatusBar />
 </div>
@@ -51,4 +70,5 @@
   /* The window cannot be narrower than this; the detail panel moves below before that. */
   .window { display: flex; flex-direction: column; height: 100%; min-width: 960px; }
   main { flex: 1; min-height: 0; }
+  .view { height: 100%; }
 </style>
