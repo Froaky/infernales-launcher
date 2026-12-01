@@ -5,6 +5,9 @@
 import { AccountStore } from './features/account/account.store.svelte';
 import { DeleteInstanceStore } from './features/delete-instance/delete-instance.store.svelte';
 import { GameConsoleStore } from './features/game-console/game-console.store.svelte';
+import { InstanceActionsStore } from './features/instance-actions/instance-actions.store.svelte';
+import { suggestCopyName } from './features/instance-actions/copy-name';
+import { InstanceSettingsStore } from './features/instance-settings/instance-settings.store.svelte';
 import { LibraryStore } from './features/library/library.store.svelte';
 import { NewInstanceStore } from './features/new-instance/new-instance.store.svelte';
 import { PlayStore } from './features/play/play.store.svelte';
@@ -41,3 +44,17 @@ export const newInstance = new NewInstanceStore(
 
 /** The launcher settings; choosing a language changes the interface at once. */
 export const settings = new SettingsStore(setLocale);
+
+/** The most characters of an instance name; the same limit the core enforces (`max_name_length`). */
+const INSTANCE_NAME_MAX_LENGTH = 32;
+
+/** The memory, JVM arguments and window of the selected instance. */
+export const instanceSettings = new InstanceSettingsStore((instance) => void library.refresh(instance.id));
+
+/** Rename, duplicate, repair and open folders; a copy is selected in the library once it exists. */
+export const instanceActions = new InstanceActionsStore(
+  (instanceId) => play.isBusy(instanceId),
+  (name) => suggestCopyName(name, t('instance_actions.copy_suffix'), INSTANCE_NAME_MAX_LENGTH),
+  (instance) => void library.refresh(instance.id),
+  (instanceId) => void play.repair(instanceId),
+);

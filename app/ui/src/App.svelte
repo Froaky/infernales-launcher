@@ -3,12 +3,17 @@
 
   import AccountChip from './features/account/components/AccountChip.svelte';
   import AccountDialog from './features/account/components/AccountDialog.svelte';
+  import ActionDialogs from './features/instance-actions/components/ActionDialogs.svelte';
+  import InstanceActions from './features/instance-actions/components/InstanceActions.svelte';
+  import InstanceSettings from './features/instance-settings/components/InstanceSettings.svelte';
   import DeleteInstanceDialog from './features/delete-instance/components/DeleteInstanceDialog.svelte';
   import LibraryView from './features/library/components/LibraryView.svelte';
   import NewInstanceDialog from './features/new-instance/components/NewInstanceDialog.svelte';
   import { entryId } from './features/library/selection';
   import PlayPanel from './features/play/components/PlayPanel.svelte';
-  import { account, deleteInstance, gameConsole, library, newInstance, play, settings } from './composition';
+  import {
+    account, deleteInstance, gameConsole, instanceActions, instanceSettings, library, newInstance, play, settings,
+  } from './composition';
   import type { InstanceEntryDto } from './lib/api';
   import { t } from './lib/i18n';
   import AppHeader, { type Tab } from './lib/ui/AppHeader.svelte';
@@ -50,6 +55,10 @@
         {#snippet playPanel(instance)}
           <PlayPanel instanceId={instance.id} store={play} {gameConsole} />
         {/snippet}
+        {#snippet manage(instance)}
+          <InstanceActions {instance} store={instanceActions} isBusy={play.isBusy(instance.id)} />
+          <InstanceSettings {instance} store={instanceSettings} isLocked={play.isBusy(instance.id)} />
+        {/snippet}
       </LibraryView>
     </div>
     {#if hasOpenedSettings}
@@ -65,6 +74,7 @@
 <AccountDialog store={account} />
 <DeleteInstanceDialog store={deleteInstance} />
 <NewInstanceDialog store={newInstance} />
+<ActionDialogs store={instanceActions} />
 
 <style>
   /* The window cannot be narrower than this; the detail panel moves below before that. */
