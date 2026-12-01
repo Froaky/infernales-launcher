@@ -1,15 +1,18 @@
 {
   "meta": {
     "title": "Infernales — an open-source Minecraft launcher",
-    "description": "Infernales is a lightweight, open-source Minecraft Java launcher with no telemetry. It downloads only from Mojang, Fabric and Modrinth, and every release can be verified."
+    "description": "Infernales is a lightweight, open-source Minecraft Java launcher with no telemetry, for Windows. It downloads the game from Mojang's servers and every release can be verified.",
+    "privacy_title": "Privacy policy — Infernales",
+    "privacy_description": "What data Infernales uses: no telemetry, no advertising, and a closed list of sites it talks to only when you ask it to."
   },
-  "notice": "Infernales is still in development: there is no release to download yet.",
+  "notice": "Version {version}: first public release (prerelease). The installer is not signed yet.",
   "nav": {
     "label": "Main",
-    "features": "Features",
-    "what": "What it does",
+    "features": "What it does",
+    "download": "Download",
     "verify": "Verify it",
     "faq": "FAQ",
+    "privacy": "Privacy",
     "code": "Code",
     "language": "Español"
   },
@@ -17,59 +20,32 @@
     "lead": "An open-source Minecraft launcher. No ads, no telemetry, no surprises.",
     "download": "Download for Windows",
     "source": "View the code",
-    "fine": "Windows 10 and 11 · Linux and macOS later · GPL-3.0 license"
+    "fine": "Windows 10 and 11 · GPL-3.0 license · Version {version} (prerelease)"
   },
   "preview": {
-    "caption": "Illustration for now. It will be replaced with real screenshots once the app exists.",
-    "tabs": ["Home", "Instances", "Mods", "My PC", "Network"],
-    "instance": "Survival 1.21",
-    "instance_meta": "Fabric · 12 mods · 4 GB",
-    "play": "Play",
-    "progress": "Downloading the game…"
+    "alt": "Screenshot of Infernales: the library with an instance called Nostalgia and, on the right, the Play, Game console, Rename, Duplicate, Repair and Open logs folder buttons (the interface is shown in Spanish).",
+    "caption": "A real screenshot of the app (version {version}), shown in Spanish."
   },
   "features": {
-    "title": "What used to be hard is now one click",
-    "mods": {
-      "title": "Mods, minus the hassle",
-      "text": "Tell Infernales what you want and it handles the rest: it picks the mods, the loader (Fabric or Forge) and the dependencies, then installs them.",
-      "items": [
-        "Pick a goal, like “run smoother” or “shaders”.",
-        "Ready-made mod packs, one click away.",
-        "If a mod needs Forge, we set up the right instance for you.",
-        "See everything that will be installed before you confirm."
-      ],
-      "card_title": "What do you want to do?",
-      "card_rows": [
-        { "name": "Run smoother", "detail": "Sodium, Lithium and 2 more", "action": "Install 4 mods" },
-        { "name": "Shaders and better graphics", "detail": "Iris Shaders + a lightweight pack", "action": "Install" },
-        { "name": "Create", "detail": "Needs Forge: we sort it out for you", "action": "Create instance" }
-      ],
-      "card_note": "Illustrative example"
-    },
-    "pc": {
-      "title": "Automatic setup",
-      "text": "Infernales looks at your PC's hardware and suggests the best settings for Minecraft. If you like them, apply them with one button.",
-      "items": [
-        "Detects your CPU, graphics card, memory, disk and display.",
-        "Explains every change, and you choose which ones to apply.",
-        "Saves a backup first, so you can undo it.",
-        "The information stays on your PC. It is never sent anywhere."
-      ],
-      "card_title": "Your PC level: Medium",
-      "card_rows": [
-        { "name": "Memory for the game", "detail": "2 GB → 4 GB", "action": "Recommended" },
-        { "name": "FPS limit", "detail": "Unlimited → 60, to match your screen", "action": "Recommended" }
-      ],
-      "card_apply_name": "Automatic setup",
-      "card_apply_detail": "With a backup and an undo button",
-      "card_apply_action": "Apply",
-      "card_note": "Illustrative example"
-    },
-    "mini": [
-      { "title": "Versions", "text": "From 1.8.9 to the latest. Releases, snapshots and old versions." },
-      { "title": "Automatic Java", "text": "Infernales downloads the Java each version asks for." },
-      { "title": "Instances", "text": "Each world keeps its own mods and settings, never mixed up." },
-      { "title": "Network log", "text": "Every file it downloads, from which domain, and whether the hash matched." }
+    "title": "What it does today",
+    "intro": "Infernales opens Minecraft: Java Edition and takes care of the boring parts, so you can play.",
+    "items": [
+      { "title": "Instances", "text": "Each one is a copy of the game with its own version, folder, worlds and settings, never mixed up. Create, rename, duplicate with the worlds, and delete." },
+      { "title": "Versions from 1.6", "text": "Releases, snapshots and old versions. Anything older than 1.6 can't be opened yet and shows a clear error." },
+      { "title": "Automatic Java", "text": "Infernales downloads the Java each version asks for. Nothing else to install." },
+      { "title": "Verified downloads", "text": "Everything comes from Mojang's official servers, and every file is checked by hash before it is used." },
+      { "title": "Repair", "text": "Checks every file of an instance and downloads again only what is damaged, without touching your worlds." },
+      { "title": "Console and logs", "text": "The game's output, live, with “Copy log”. Every session leaves its log, without your session token or your user name." },
+      { "title": "Per-instance settings", "text": "Memory (with the one recommended for your computer), game screen and advanced Java arguments." },
+      { "title": "Spanish and English", "text": "It switches instantly. And you choose what the window does when the game opens: keep it, minimize it, or close it to save memory." }
+    ],
+    "soon_title": "What is coming",
+    "soon_text": "Not in version {version} yet, and the matching tabs in the app are marked “Soon”:",
+    "soon_items": [
+      "Mods with Fabric and Modrinth.",
+      "Recommended settings for your PC.",
+      "Microsoft sign-in.",
+      "Installer signing, updates, and Linux and macOS versions."
     ]
   },
   "what": {
@@ -79,35 +55,59 @@
       "Downloads the game from Mojang's official servers.",
       "Checks every file's hash before using it.",
       "Installs the Java each version needs.",
-      "Lets you play with a username or your Microsoft account."
+      "Lets you play with a player name (an offline account)."
     ],
     "doesnt_title": "What it doesn't do",
     "doesnt": [
       "It doesn't include or redistribute the game.",
       "It shows no ads and installs no third-party software.",
       "It sends none of your data: there is no telemetry.",
-      "It can't join premium servers with an offline account. For that, you need to buy the game."
+      "It can't join premium servers: an offline account doesn't pass Mojang's check, and Infernales has nothing that gets around it. Microsoft sign-in isn't there yet."
     ]
+  },
+  "download": {
+    "title": "Download",
+    "intro": "64-bit Windows 10 and 11. Free and open source. The installer is about 2 MB and installs for your user only, with no administrator rights.",
+    "button": "See the releases on GitHub",
+    "button_note": "Download the installer (the .exe file) and SHA256SUMS of version {version}. It is a prerelease, which is why GitHub doesn't mark it as “latest”.",
+    "requirements_title": "Requirements",
+    "requirements": [
+      "64-bit Windows 10 or 11.",
+      "An internet connection to download the game (Infernales doesn't include it).",
+      "Microsoft's WebView2: it already comes with up-to-date Windows 10 and 11; if it is missing, the installer downloads it from Microsoft."
+    ],
+    "warning_title": "Why Windows warns about an “unknown publisher”",
+    "warning_text": "The installer has no code signature yet, so SmartScreen shows “Windows protected your PC”. That is expected: choose “More info” and “Run anyway” only after checking the file, as explained below. Signing is being arranged (see “Code signing policy”).",
+    "data_title": "Where it keeps your data, and how to uninstall",
+    "data_text": "Instances, worlds, versions and settings live in %APPDATA%\\Infernales. To uninstall: Windows Settings, Apps, Installed apps, Infernales. Uninstalling does not delete that folder, worlds included: if you want everything gone, delete it yourself."
   },
   "verify": {
     "title": "Check it yourself",
-    "intro": "Every release is built on GitHub and publishes its hash. Confirming that what you downloaded is the same file takes a minute.",
+    "intro": "Every release is built on GitHub from the published code. Confirming that what you downloaded is the original takes a minute, and it is what stands in for a signature until there is one.",
     "steps": [
-      "<b>Download the installer</b> from the release page on GitHub.",
-      "<b>Compute its hash</b> with the command on the right.",
-      "<b>Compare</b> it with the one on the page. If they differ, don't open it."
+      "<b>Download the installer</b> and <b>SHA256SUMS</b> to the same folder, from the release page on GitHub.",
+      "<b>Compute the hash</b> with the first command and check that it equals the one in SHA256SUMS.",
+      "<b>Check the provenance attestation</b> with the second command (it needs the GitHub CLI). It must finish successfully; if it doesn't, don't install it."
     ],
-    "example_note": "Example output, not a real hash. The real one is on each release page.",
+    "guide": "The full guide, with the SBOM and the code signature once there is one, is in the repository (in Spanish):",
+    "guide_link": "Verifying a release",
+    "example_note": "Example output, not a real hash. The real one is in each release's SHA256SUMS.",
     "domains_title": "Who Infernales talks to",
     "domains_purpose": "What for",
+    "domains_note": "A closed list: any other site is rejected. It is only contacted when you ask for something, and there is no telemetry.",
     "domains": [
       { "hosts": "piston-meta.mojang.com · piston-data.mojang.com", "purpose": "Versions, game files and Java" },
       { "hosts": "launchermeta.mojang.com · launcher.mojang.com", "purpose": "Data and files of the oldest versions" },
       { "hosts": "libraries.minecraft.net", "purpose": "Game libraries" },
       { "hosts": "resources.download.minecraft.net", "purpose": "Sounds, textures and languages" },
-      { "hosts": "meta.fabricmc.net · maven.fabricmc.net", "purpose": "Fabric installation" },
-      { "hosts": "api.modrinth.com · cdn.modrinth.com", "purpose": "Mod search and download" }
+      { "hosts": "meta.fabricmc.net · maven.fabricmc.net", "purpose": "Fabric (no screens yet)" },
+      { "hosts": "api.modrinth.com · cdn.modrinth.com", "purpose": "Mods (no screens yet)" }
     ]
+  },
+  "signing": {
+    "title": "Code signing policy",
+    "status": "Code signing is pending approval by SignPath Foundation.",
+    "text": "Until then the installer is published unsigned, and what guarantees it is the original is the SHA256 sums and GitHub's build provenance attestation (see above). Once it is signed, this section will say who signs and how."
   },
   "origin": {
     "title": "Why it's called Infernales",
@@ -117,20 +117,31 @@
   "faq": {
     "title": "FAQ",
     "items": [
-      { "q": "Can I join Hypixel?", "a": "Not with an offline account. Hypixel and other premium servers check your account with Mojang. With your Microsoft account, you can." },
-      { "q": "Does it send my data anywhere?", "a": "No. Infernales has no telemetry, and the app's network log shows everything it downloads." },
-      { "q": "What about the game's license?", "a": "Minecraft belongs to Mojang and is a paid game. Infernales doesn't include or redistribute it, and doesn't tamper with any server's checks. If you can, buy the game." }
+      { "q": "What is Infernales, and what isn't it?", "a": "It is an open-source (GPL-3.0) launcher for Minecraft: Java Edition: it installs versions of the game, keeps them in separate instances and opens them. It is not an official Minecraft product, it doesn't include the game, and it can't be used to join premium servers." },
+      { "q": "Can I join Hypixel?", "a": "No. With an offline account, Hypixel and other premium servers won't let you in, because they check the account with Mojang, and Infernales has nothing that gets around that check. Microsoft sign-in isn't in version 0.5 yet." },
+      { "q": "Why does Windows say “unknown publisher”?", "a": "Because the installer isn't digitally signed yet. That is normal for a new project and doesn't mean anything is wrong, but it's why you should verify it: check the SHA256 and the provenance attestation as explained on this page. We are arranging the signing." },
+      { "q": "Does it send my data anywhere?", "a": "No. Infernales has no telemetry and no ads, and it only talks to a closed list of sites (Mojang, Fabric and Modrinth), only when you ask it to. The list and the privacy policy are on this website." },
+      { "q": "What about the game's license?", "a": "Minecraft belongs to Mojang and is a paid game. Infernales doesn't include or redistribute it: your PC downloads it from Mojang's servers. If you can, buy the game." },
+      { "q": "Where does it keep my worlds, and how do I uninstall it?", "a": "In %APPDATA%\\Infernales. You uninstall from Windows' Installed apps, which does not delete that folder: your worlds are safe until you decide to delete it." },
+      { "q": "Which Minecraft versions does it open?", "a": "From 1.6 on: releases, snapshots and old versions. Anything older than 1.6 isn't supported yet and shows a clear error." },
+      { "q": "Does it have mods? Does it run on Linux or macOS?", "a": "Not yet. Mods (Fabric and Modrinth), recommended settings for your PC and Linux and macOS versions are planned, but not in version 0.5." }
     ]
   },
-  "download": {
-    "title": "Download",
-    "intro": "Windows 10 and 11. Free and open source.",
-    "status": "There is no release yet: the project is in development. In the meantime, you can follow it and read the code.",
-    "button": "View the code on GitHub"
+  "privacy": {
+    "title": "Privacy policy",
+    "intro": "This is Infernales' privacy policy. This English text is the original; the Spanish page is its translation.",
+    "collect": "Infernales does not collect telemetry, does not show advertising and does not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.",
+    "services": "Actions that the user starts contact only these services: Mojang (<code>piston-meta.mojang.com</code>, <code>piston-data.mojang.com</code>, <code>launchermeta.mojang.com</code>, <code>launcher.mojang.com</code>, <code>libraries.minecraft.net</code>, <code>resources.download.minecraft.net</code>), Fabric (<code>meta.fabricmc.net</code>, <code>maven.fabricmc.net</code>) and Modrinth (<code>api.modrinth.com</code>, <code>cdn.modrinth.com</code>). The list is closed and enforced in code. Their requests are subject to each service's own privacy policy.",
+    "hardware": "Hardware information read to recommend a configuration never leaves the computer. Account tokens, when a Microsoft account is used, are stored in the system keyring. (Microsoft sign-in is not available yet.)",
+    "installer": "The Windows installer installs for the current user only and can be uninstalled from Windows' installed apps list; uninstalling does not delete your game data. If Microsoft's WebView2 runtime is not already installed, the installer downloads Microsoft's bootstrapper (from <code>go.microsoft.com</code>) and runs it. WebView2 is a separate Microsoft component and stays installed when Infernales is removed.",
+    "back": "Back to the home page"
   },
   "footer": {
     "code": "Code on GitHub",
     "verify": "How to verify a release",
-    "legal": "Infernales is not affiliated with Mojang AB or Microsoft. Minecraft is a trademark of Mojang AB. This project does not include or distribute any game files: everything is downloaded to your computer from the official servers."
+    "privacy": "Privacy policy",
+    "signing": "Code signing policy",
+    "trademark": "Infernales is not an official Minecraft product; it is not approved by or associated with Mojang or Microsoft.",
+    "legal": "Minecraft is a trademark of Mojang AB. This project does not include or distribute any game files: everything is downloaded to your computer from the official servers."
   }
 }

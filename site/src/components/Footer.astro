@@ -1,0 +1,26 @@
+---
+import { getMessages, homePath, privacyPath, type Lang } from "../i18n/index";
+import { REPO_URL, VERIFY_GUIDE_URL } from "../site";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = getMessages(lang);
+---
+<footer>
+  <div class="franja"></div>
+  <div class="wrap">
+    <div class="fgrid">
+      <a class="logo" href={homePath(lang)}><img src="/logo.svg" alt="" width="34" height="34" />Infernales</a>
+      <div>
+        <a href={REPO_URL} rel="noopener">{t.footer.code}</a> ·
+        <a href={VERIFY_GUIDE_URL} rel="noopener">{t.footer.verify}</a> ·
+        <a href={privacyPath(lang)}>{t.footer.privacy}</a> ·
+        <a href={`${homePath(lang)}#firma`}>{t.footer.signing}</a>
+      </div>
+    </div>
+    <p class="legal">{t.footer.trademark}</p>
+    <p class="legal legal--es">{t.footer.legal}</p>
+  </div>
+</footer>

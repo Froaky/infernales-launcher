@@ -1,17 +1,20 @@
 ---
 import "../styles/tokens.css";
 import "../styles/site.css";
-import { LANGS, homePath, type Lang } from "../i18n/index";
+import { LANGS, homePath, privacyPath, type Lang } from "../i18n/index";
 import { SITE_URL } from "../site";
 
 interface Props {
   lang: Lang;
   title: string;
   description: string;
+  /** Which page this is, to point canonical and hreflang links at the right address. */
+  page?: "home" | "privacy";
 }
 
-const { lang, title, description } = Astro.props;
-const canonical = SITE_URL + homePath(lang);
+const { lang, title, description, page = "home" } = Astro.props;
+const pathOf = (code: Lang) => (page === "privacy" ? privacyPath(code) : homePath(code));
+const canonical = SITE_URL + pathOf(lang);
 ---
 <!doctype html>
 <html lang={lang}>
@@ -23,8 +26,8 @@ const canonical = SITE_URL + homePath(lang);
     <meta name="theme-color" content="#E9E3D9" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonical} />
-    {LANGS.map((code) => <link rel="alternate" hreflang={code} href={SITE_URL + homePath(code)} />)}
-    <link rel="alternate" hreflang="x-default" href={SITE_URL + homePath("es")} />
+    {LANGS.map((code) => <link rel="alternate" hreflang={code} href={SITE_URL + pathOf(code)} />)}
+    <link rel="alternate" hreflang="x-default" href={SITE_URL + pathOf("es")} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

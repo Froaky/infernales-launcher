@@ -18,3 +18,13 @@ export function getMessages(lang: Lang): Messages {
 export function homePath(lang: Lang): string {
   return lang === "es" ? "/" : "/en/";
 }
+
+/** Path of the privacy policy page for a language. */
+export function privacyPath(lang: Lang): string {
+  return lang === "es" ? "/privacidad/" : "/en/privacy/";
+}
+
+/** Fills the `{name}` placeholders of a translation. */
+export function fill(text: string, values: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
+}
