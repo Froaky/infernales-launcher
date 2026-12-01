@@ -47,7 +47,7 @@ pub async fn correct_hardware(
     correction: HardwareDto,
 ) -> Result<HardwareReportDto, UiError> {
     blocking(app, move |state| {
-        CorrectHardware::new(&state.hardware_corrections).execute(correction.into())?;
+        CorrectHardware::new(&state.tuning.corrections).execute(correction.into())?;
         Ok(HardwareReportDto::from(&state.detect_hardware().execute()))
     })
     .await
@@ -102,7 +102,7 @@ pub async fn apply_tuning(
 pub async fn undo_tuning(app: AppHandle, instance_id: String) -> Result<TuningBackupDto, UiError> {
     let id = InstanceId::parse(&instance_id)?;
     blocking(app, move |state| {
-        let backup = UndoTuning::new(&state.tuning_backups, state.activity.clone())
+        let backup = UndoTuning::new(&state.tuning.backups, state.activity.clone())
             .execute(&id)
             .map_err(|error| UiError::from(error).and("instance_id", id.to_string()))?;
         Ok(TuningBackupDto::from(backup))

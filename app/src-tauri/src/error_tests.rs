@@ -668,6 +668,12 @@ fn carries_the_refused_host_as_a_parameter() {
 
 /// One sample of every error "My PC" can answer with, with the code it must get.
 fn every_tuning_error() -> Vec<(UiError, &'static str)> {
+    let mut errors = every_hardware_error();
+    errors.extend(every_configuration_error());
+    errors
+}
+
+fn every_hardware_error() -> Vec<(UiError, &'static str)> {
     vec![
         (InvalidHardware::Name.into(), "hardware.invalid_name"),
         (
@@ -690,6 +696,11 @@ fn every_tuning_error() -> Vec<(UiError, &'static str)> {
             CorrectHardwareError::Invalid(InvalidHardware::Cores).into(),
             "hardware.invalid_cores",
         ),
+    ]
+}
+
+fn every_configuration_error() -> Vec<(UiError, &'static str)> {
+    vec![
         (
             TuningError::Busy(Busy::GameRunning).into(),
             "game.already_running",
