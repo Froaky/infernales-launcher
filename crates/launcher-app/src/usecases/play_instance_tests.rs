@@ -1,16 +1,19 @@
 use std::sync::{Mutex, PoisonError};
 
 use launcher_domain::account::PlayerName;
-use launcher_domain::instance::Timestamp;
+use launcher_domain::instance::{Loader, Timestamp};
 use launcher_domain::launch::{LaunchCommand, LaunchError};
+use launcher_domain::loader::{LoaderBuild, LoaderKind, LoaderVersion};
 use launcher_domain::version::VersionId;
 use launcher_domain::version::details::VersionDetails;
 use launcher_domain::version::rules::{Arch, OsName};
 
 use super::*;
+use crate::loader_profiles::LoaderProfiles;
+use crate::ports::{LoaderError, VersionSourceError};
 use crate::testing::store_contract::sample_instance;
 use crate::testing::{
-    FixedWallClock, InMemoryAccountStore, InMemoryGameLogs, InMemoryInstances,
+    FixedWallClock, InMemoryAccountStore, InMemoryGameLogs, InMemoryInstances, InMemoryModLoader,
     InMemoryVersionSource, RecordingProgress, Script, ScriptedGameLauncher,
 };
 
@@ -367,4 +370,167 @@ async fn plays_even_when_the_log_file_cannot_be_created() {
 
     assert!(game.is_ok());
     assert_eq!(play.launcher.started().len(), 1);
+}
+
+type FabricSubject = PlayInstance<
+    InMemoryInstances,
+    LoaderProfiles<InMemoryModLoader, InMemoryVersionSource>,
+    InMemoryAccountStore,
+    ZeroMd5,
+    FixedWallClock,
+    InMemoryGameLogs,
+    FakePreparation,
+    ScriptedGameLauncher,
+>;
+
+fn fabric_loader() -> Loader {
+    Loader::Fabric {
+        loader_version: LoaderVersion::parse("0.20.1").unwrap(),
+    }
+}
+
+fn fabric_subject(loader_down: bool) -> FabricSubject {
+    let accounts = InMemoryAccountStore::new();
+    accounts.save(&PlayerName::parse("Steve").unwrap()).unwrap();
+    let service = if loader_down {
+        InMemoryModLoader::failing(LoaderKind::Fabric, LoaderError::Unreachable)
+    } else {
+        InMemoryModLoader::new(
+            LoaderKind::Fabric,
+            vec![VersionId::parse("1.7.10").unwrap()],
+            vec![LoaderBuild {
+                version: LoaderVersion::parse("0.20.1").unwrap(),
+                is_stable: true,
+            }],
+        )
+    };
+    let instance = Instance {
+        loader: fabric_loader(),
+        ..sample_instance(1)
+    };
+    PlayInstance::new(
+        PlayPorts {
+            instances: InMemoryInstances::with([instance]),
+            versions: LoaderProfiles::new(
+                service,
+                InMemoryVersionSource::with_versions([version_1_7_10()]),
+            ),
+            accounts,
+            hasher: ZeroMd5,
+            clock: FixedWallClock::at(1_800_000_000),
+            logs: InMemoryGameLogs::new(),
+        },
+        FakePreparation::new(Outcome::Ready),
+        java_waiting(),
+        Host {
+            data: HostPath::new("/data", &OsName::Linux),
+            environment: Environment::new(OsName::Linux, Arch::X86_64),
+            launcher_version: "0.1.0".to_owned(),
+            home: None,
+        },
+    )
+}
+
+#[tokio::test]
+async fn plays_the_loader_profile_of_a_fabric_instance() {
+    let play = fabric_subject(false);
+
+    let game = play
+        .play(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert!(game.is_ok());
+    let calls = play.preparation.calls();
+    assert!(
+        calls[0].starts_with("prepare fabric-loader-0.20.1-1.7.10 for Steve"),
+        "{calls:?}"
+    );
+}
+
+#[tokio::test]
+async fn installs_and_repairs_the_profile_and_its_libraries_not_only_the_game() {
+    let play = fabric_subject(false);
+
+    let installed = play
+        .install(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+    let repaired = play
+        .repair(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert_eq!((installed, repaired), (Ok(()), Ok(())));
+    assert_eq!(
+        play.preparation.calls(),
+        [
+            "install fabric-loader-0.20.1-1.7.10 Quick",
+            "install fabric-loader-0.20.1-1.7.10 Full"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn reports_a_loader_service_that_cannot_be_reached_before_installing_anything() {
+    let play = fabric_subject(true);
+
+    let result = play
+        .install(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert_eq!(
+        result,
+        Err(PlayError::Version(ResolveError::Source(
+            VersionSourceError::Unreachable
+        )))
+    );
+    assert_eq!(play.preparation.calls(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_vanilla_instance_never_asks_the_loader_service() {
+    let accounts = InMemoryAccountStore::new();
+    accounts.save(&PlayerName::parse("Steve").unwrap()).unwrap();
+    let down = InMemoryModLoader::failing(LoaderKind::Fabric, LoaderError::Unreachable);
+    let play: FabricSubject = PlayInstance::new(
+        PlayPorts {
+            instances: InMemoryInstances::with([sample_instance(1)]),
+            versions: LoaderProfiles::new(
+                down,
+                InMemoryVersionSource::with_versions([version_1_7_10()]),
+            ),
+            accounts,
+            hasher: ZeroMd5,
+            clock: FixedWallClock::at(1_800_000_000),
+            logs: InMemoryGameLogs::new(),
+        },
+        FakePreparation::new(Outcome::Ready),
+        java_waiting(),
+        Host {
+            data: HostPath::new("/data", &OsName::Linux),
+            environment: Environment::new(OsName::Linux, Arch::X86_64),
+            launcher_version: "0.1.0".to_owned(),
+            home: None,
+        },
+    );
+
+    let result = play
+        .install(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert_eq!(result, Ok(()));
+}
+
+#[tokio::test]
+async fn names_the_fabric_build_in_the_first_line_of_the_log_file() {
+    let play = fabric_subject(false);
+
+    let game = play
+        .play(&id(), &RecordingProgress::new(), &CancellationToken::new())
+        .await;
+
+    assert!(game.is_ok());
+    let files = play.ports.logs.files(&id());
+    assert_eq!(
+        files[0].1[0],
+        "Infernales 0.1.0 - Minecraft 1.7.10 with Fabric Loader 0.20.1"
+    );
 }

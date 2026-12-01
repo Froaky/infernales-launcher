@@ -4,7 +4,7 @@ use std::future::Future;
 
 use launcher_domain::account::OfflineAccount;
 use launcher_domain::install::layout::{self, UnsafeName};
-use launcher_domain::instance::{Instance, InstanceId};
+use launcher_domain::instance::{Instance, InstanceId, Loader};
 use launcher_domain::launch::{GameFolders, HostPath, LaunchCommand, LaunchSettings};
 use launcher_domain::log_redaction::Redactor;
 use launcher_domain::version::details::ResolvedVersion;
@@ -247,8 +247,14 @@ where
             self.host.data.as_str(),
         );
         let mut file = GameLogFile::new(writer, redactor);
+        let loader = match &instance.loader {
+            Loader::Vanilla => String::new(),
+            Loader::Fabric { loader_version } => {
+                format!(" with Fabric Loader {loader_version}")
+            }
+        };
         file.note(&format!(
-            "Infernales {} - Minecraft {}",
+            "Infernales {} - Minecraft {}{loader}",
             self.host.launcher_version, instance.version
         ));
         file.note(&format!(
@@ -270,7 +276,7 @@ where
 
     async fn resolve(&self, instance: &Instance) -> Result<ResolvedVersion, PlayError> {
         Ok(ResolveVersion::new(&self.ports.versions)
-            .execute(&instance.version)
+            .execute(&instance.launch_version())
             .await?)
     }
 
