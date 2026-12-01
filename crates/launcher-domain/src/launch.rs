@@ -9,6 +9,7 @@ mod command;
 mod defaults;
 mod host_path;
 mod jvm_arguments;
+mod memory_advice;
 mod natives;
 mod settings;
 mod variables;
@@ -17,6 +18,9 @@ pub use classpath::classpath;
 pub use command::{LaunchCommand, LaunchRequest, build_launch_command};
 pub use host_path::{HostPath, classpath_separator, path_separator};
 pub use jvm_arguments::{JvmArguments, JvmArgumentsError};
+pub use memory_advice::{
+    MemoryAdvice, MemoryAdviceError, highest_memory_mb, recommended_memory_mb,
+};
 pub use natives::{EntryAction, NativeArchive, UnsafeEntry, entry_action, native_archives};
 pub use settings::{
     DisplayMode, GameFolders, LaunchSettings, Memory, MemoryError, Resolution, ResolutionError,
