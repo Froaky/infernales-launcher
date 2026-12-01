@@ -32,7 +32,7 @@ function mod(
   description: string,
   downloads: number,
   size: number,
-  extra: Partial<Pick<MockMod, 'requires' | 'conflictsWith' | 'supports'>> & { hasIcon?: boolean; categories?: string[] } = {},
+  extra: Partial<Pick<MockMod, 'requires' | 'conflictsWith' | 'supports' | 'latest'>> & { hasIcon?: boolean; categories?: string[] } = {},
 ): MockMod {
   return {
     project: {
@@ -46,7 +46,7 @@ function mod(
       server_side: 'optional',
       has_icon: extra.hasIcon ?? true,
     },
-    latest: '1.0.0',
+    latest: extra.latest ?? '1.0.0',
     size,
     requires: extra.requires ?? [],
     conflictsWith: extra.conflictsWith ?? [],
@@ -56,7 +56,7 @@ function mod(
 
 const NAMED: MockMod[] = [
   mod('fabric-api', 'Fabric API', 'The library most Fabric mods are built on.', 98_000_000, 2 * MB, { categories: ['library'] }),
-  mod('sodium', 'Sodium', 'A modern rendering engine that makes the game run much smoother.', 54_000_000, 1.2 * MB),
+  mod('sodium', 'Sodium', 'A modern rendering engine that makes the game run much smoother.', 54_000_000, 1.2 * MB, { latest: 'mc1.20.1-0.5.12-beta.2-fabric' }),
   mod('lithium', 'Lithium', 'Optimizes the game logic without changing how it plays.', 41_000_000, 0.9 * MB),
   mod('ferrite-core', 'FerriteCore', 'Uses less memory.', 33_000_000, 0.2 * MB),
   mod('immediatelyfast', 'ImmediatelyFast', 'Speeds up the drawing of menus and text.', 12_000_000, 0.6 * MB),

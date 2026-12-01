@@ -61,7 +61,7 @@
 
 <style>
   .tray { display: flex; flex-direction: column; min-height: 0; background: var(--s1); border-left: 1px solid var(--line); }
-  .body { padding: 16px 18px; overflow: auto; display: grid; gap: 12px; align-content: start; flex: 1; }
+  .body { padding: 16px 18px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; flex: 1; }
   h2 { font-size: 34px; line-height: 1; }
   .actions { display: flex; justify-content: space-between; gap: 8px; position: sticky; bottom: 0; background: var(--s1); padding-top: 8px; }
   .notice { padding: 8px 10px; border-radius: 6px; background: var(--warn-wash); font-size: 13.5px; }

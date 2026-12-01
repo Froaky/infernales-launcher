@@ -79,7 +79,7 @@ export async function runModsJourney(session, { dataDir, report, shots }) {
   await showView(session, 'search');
   await waitFor(() => exists(session, '.list .row'), { timeout: 60_000, what: 'the first page of mods' });
   await session.type('#mods-search-text', 'iris');
-  await press(session, '.bar', '^(Buscar|Search)$');
+  await press(session, 'form[role=search]', '^(Buscar|Search)$');
   await waitFor(() => exists(session, '.row[data-mod="iris"]'), { timeout: 60_000, what: 'Iris in the results' });
   await session.evaluate(`document.querySelector('.row[data-mod="iris"] [data-action="add"]').click()`);
   await waitPhase(session, 'ready', 60_000);
@@ -159,7 +159,10 @@ export async function runModsJourney(session, { dataDir, report, shots }) {
   await waitFor(async () => !(await exists(session, '.row[data-mod="sodium"]')) && !(await exists(session, '.row[data-mod="iris"]')), { timeout: 20_000, what: 'Sodium and Iris to leave the list' });
   report.expect(!jarsOf(dataDir, instance.id).some((name) => /sodium|iris/i.test(name)), 'Sodium or Iris stayed in the mods folder');
 
-  // 9. A jar the player put there by hand is shown and never touched.
+  // 9. Play it: the log must show Fabric and the installed mods.
+  await playAndCheck(session, { instance, dataDir, report, shots });
+
+  // 10. A jar the player put there by hand is shown and never touched (after playing: a made-up one would break Fabric).
   const folder = path.join(dataDir, 'instances', instance.id, 'game', 'mods');
   mkdirSync(folder, { recursive: true });
   writeFileSync(path.join(folder, 'hecho-a-mano.jar'), 'not a real mod');
@@ -169,9 +172,6 @@ export async function runModsJourney(session, { dataDir, report, shots }) {
     () => report.note('the jar added by hand shows as "added by hand"'),
     () => report.expect(false, 'the jar added by hand is not listed'),
   );
-
-  // 10. Play it: the log must show Fabric and the installed mods.
-  await playAndCheck(session, { instance, dataDir, report, shots });
 }
 
 async function createModsInstance(session, report) {
@@ -225,7 +225,10 @@ async function playAndCheck(session, { instance, dataDir, report, shots }) {
   await pressPlay(session);
   const outcome = await waitForWindowOrFailure(session, { id: instance.id, version: VERSION, dataDir, timeout: 20 * MINUTE, since });
   report.expect(outcome.kind === 'window', `the game did not open: ${outcome.reason ?? ''}`);
-  if (outcome.kind !== 'window') return;
+  if (outcome.kind !== 'window') {
+    report.note(`end of the game log: ${newestGameLog(dataDir, instance.id).text.split(/\r?\n/).slice(-25).join(' | ')}`);
+    return;
+  }
   report.note(`game window: "${outcome.window.title}"`);
   const menu = await waitForMenu(dataDir, instance.id);
   report.expect(!menu.fatal, `fatal error in the game log: ${menu.fatal}`);

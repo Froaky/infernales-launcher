@@ -69,11 +69,12 @@
 
 <style>
   .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .entry { position: relative; display: grid; gap: 6px; padding: 10px 34px 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  .entry { position: relative; display: grid; gap: 6px; min-width: 0; padding: 10px 34px 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
   .entry--dep { border-left: 3px solid var(--warn); }
-  .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; align-items: baseline; }
   .top b { font-family: var(--f-display); font-weight: 800; font-size: 20px; line-height: 1.1; }
-  .version { font-size: 12.5px; white-space: nowrap; }
+  /* Real version names are long (`mc1.20.1-0.5.12-beta.2-fabric`): they wrap instead of widening the tray. */
+  .version { font-size: 12.5px; overflow-wrap: anywhere; }
   .tags { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
   .why { font-size: 13px; color: var(--warn); font-weight: 600; }
   .remove {
