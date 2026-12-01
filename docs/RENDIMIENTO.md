@@ -13,16 +13,29 @@ Infernales tiene que ser **liviano en peso y en uso de recursos**: un launcher n
 | JS + CSS inicial (comprimido) | ≤ 100 KB | Informe del *build* |
 | Fuentes | ≤ 150 KB en total | Tamaño de los `.woff2` |
 | Arranque hasta que se puede usar | ≤ 1 s en un equipo medio | Script de medición |
-| RAM con la ventana abierta y sin juego | ≤ 150 MB (suma de procesos) | Muestreo |
+| RAM con la ventana abierta y sin juego | ≤ 150 MB (memoria privada, suma de procesos) | `scripts/measure-memory.ps1` |
 | RAM del launcher mientras se juega | ≤ 30 MB (modo juego, sin ventana) | Muestreo |
-| CPU en reposo | Cercano a 0 % | Muestreo |
+| CPU en reposo | Cercano a 0 % | `scripts/measure-memory.ps1` |
 | Memoria pico durante una descarga | ≤ 20 MB, sin importar el tamaño del archivo | Prueba con un archivo grande |
 
 Una regresión de más del **5 %** sobre un presupuesto no se acepta sin una decisión registrada.
 
 **Primera medición del instalador (2026-12-01):** `Infernales_0.1.0_x64-setup.exe` pesa **1,83 MiB** (1.916.708 bytes) con el perfil *release* de la sección 2, `installMode = currentUser` y WebView2 por `downloadBootstrapper` (no se empaqueta ningún runtime). El presupuesto de 8 MB se mantiene: queda un margen grande para las historias que faltan, y bajarlo sería una decisión de producto. Lo que más lo haría crecer es cambiar el modo de WebView2: `embedBootstrapper` suma unos 1,8 MB y `offlineInstaller`, unos 127 MB, así que ese ajuste requiere una decisión registrada. `just size` y `release.yml` lo comprueban en cada compilación.
 
-**Primera medición de memoria y CPU, con el instalador de esa misma corrida (2026-12-01, Windows 11, WebView2 158, biblioteca vacía y ventana abierta):** `infernales-app.exe` usa **27 MB** y sus 6 procesos de WebView2 suman **325 MB**, unos **352 MB en total** contra el presupuesto de 150 MB de la tabla de arriba. El número está **inflado**: es la suma del *working set*, que cuenta varias veces las páginas compartidas entre procesos; falta repetirlo con memoria privada (lo que muestra el Administrador de tareas) antes de sacar conclusiones. Si WebView2 no cabe en el presupuesto, hay que registrar una decisión que lo corrija o lo explique (el *modo juego* de la sección 3 ya libera ese proceso al jugar). La CPU en reposo fue de **0,00 s en 10 s**.
+**Memoria y CPU (2026-12-01, Windows 11, WebView2 158, instalador de la corrida 46640478122 de `release.yml` instalado con `/S`, biblioteca vacía, ventana abierta y en reposo, carpeta de datos temporal):** la métrica del presupuesto es la **memoria privada** (*working set* privado, la columna "Memoria" del Administrador de tareas) sumada entre `infernales-app.exe` y sus procesos `msedgewebview2.exe`. La mide `scripts/measure-memory.ps1` (ver abajo). Resultado, igual en tres corridas:
+
+| Medida | Valor |
+|---|---|
+| **Memoria privada total (la del presupuesto)** | **94,2 MB**, contra 150 MB |
+| `infernales-app.exe` (1 proceso) | 3,5 MB |
+| WebView2 (6 procesos) | 90,7 MB |
+| *Private bytes* (memoria comprometida) | 156,2 MB |
+| *Working set* sumado (cuenta varias veces lo compartido) | 369 MB |
+| CPU en reposo | 0,03 a 0,05 s de procesador en 30 s (0,10 a 0,16 % de un núcleo, 0,01 % de los 12) |
+
+La primera medición, de **352 MB**, sumaba el *working set* y estaba inflada: cuenta varias veces las páginas que los procesos de WebView2 comparten. Con memoria privada el presupuesto de 150 MB se cumple con margen. Una cifra distinta, los *private bytes*, queda unos 6 MB por encima de 150 MB: no es la métrica del presupuesto (cuenta memoria reservada que todavía no se tocó), pero se registra para ver su tendencia. Justo después de abrir la ventana la CPU es mayor (0,14 s en los primeros 10 s, cuando la interfaz termina de cargar); por eso hay que dejar la app en reposo unos segundos antes de medir. Todavía no se midió con una biblioteca llena ni con el juego abierto.
+
+**Cómo medir.** Con la app abierta y en reposo: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/measure-memory.ps1` (`-Seconds` cambia la ventana de CPU, 10 por defecto; `-BudgetMb` el presupuesto). Para medir una copia instalada sin tocar los datos propios, abrirla con `INFERNALES_DATA_DIR` apuntando a una carpeta temporal. El script no abre ni cierra nada.
 
 ## 2. Rust: peso del ejecutable
 
@@ -85,7 +98,7 @@ incremental = false
 - `cargo bloat --release --crates` muestra qué dependencia pesa cuánto. El informe se adjunta al PR.
 - `cargo tree -d` detecta versiones duplicadas de una misma dependencia.
 - `cargo machete` elimina dependencias que no se usan.
-- `scripts/measure-startup` y `scripts/measure-memory` registran arranque y memoria. Se corren en CI sobre un equipo de referencia y los resultados se guardan para ver la tendencia.
+- `scripts/measure-memory.ps1` mide la memoria privada y la CPU en reposo de una app abierta (se corre a mano, en Windows). El script de arranque (`measure-startup`) todavía no existe.
 
 ## 7. Lista de verificación para agregar una dependencia
 
