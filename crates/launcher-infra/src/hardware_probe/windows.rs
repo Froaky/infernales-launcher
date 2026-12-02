@@ -1,7 +1,7 @@
 //! Windows: the processor and the graphics adapters from the registry, through `reg.exe`.
 //!
 //! `reg.exe` is part of every Windows and answers in about 40 ms, against about 400 ms to start
-//! PowerShell for the same question (measured in `docs/decisiones/0021-lectura-del-hardware.md`).
+//! PowerShell for the same question (measured in `docs/decisiones/0022-lectura-del-hardware.md`).
 //! Both keys are the ones the system itself fills in: the processor key and the display adapter
 //! class (`{4d36e968-e325-11ce-bfc1-08002be10318}`). The disk and the screen are not read: there
 //! is no cheap way without a library that needs `unsafe`.

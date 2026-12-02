@@ -49,4 +49,4 @@ Cómo se puede leer la RAM total sin `unsafe`:
 
 - **Buenas:** límites reales por equipo sin `unsafe` en el repositorio y sin tocar el peso del ejecutable de forma apreciable.
 - **Costos o riesgos:** una dependencia más (`sysinfo`) y su transitiva `ntapi` en Windows. En máquinas virtuales con memoria dinámica el total puede cambiar durante la ejecución; no se vuelve a leer. Las rutas de Linux y macOS se prueban con el análisis del texto y en el CI de Linux, no en macOS.
-- **Qué hay que hacer a partir de ahora:** si alguna vez se agrega otra dependencia que ya exponga la RAM (por ejemplo para la pantalla "Mi PC"), reemplazar esta lectura por la misma. "Mi PC" no la necesitó: el resto del hardware se lee sin dependencias (decisión [0021](0021-lectura-del-hardware.md)) y la RAM sigue saliendo de acá.
+- **Qué hay que hacer a partir de ahora:** si alguna vez se agrega otra dependencia que ya exponga la RAM (por ejemplo para la pantalla "Mi PC"), reemplazar esta lectura por la misma. "Mi PC" no la necesitó: el resto del hardware se lee sin dependencias (decisión [0022](0022-lectura-del-hardware.md)) y la RAM sigue saliendo de acá.

@@ -1,4 +1,4 @@
-# 0021. Lectura del hardware sin dependencias nuevas: `reg.exe`, `/proc`, `lspci` y `system_profiler`
+# 0022. Lectura del hardware sin dependencias nuevas: `reg.exe`, `/proc`, `lspci` y `system_profiler`
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
