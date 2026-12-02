@@ -1,0 +1,22 @@
+# features/my-pc
+
+La pestaña **Mi PC** (épica E10): muestra la computadora tal como la leyó el núcleo, la clasifica (básica, media o alta) explicando por qué, y recomienda una configuración de Minecraft para **una** instancia que el jugador aplica con «Configuración automática» y puede **deshacer**. Se carga aparte la primera vez que se abre (como Mods y Ajustes) y **no lee nada hasta entonces**: ni la PC ni la recomendación se piden al arrancar la app ni en segundo plano.
+
+Qué ve el jugador, de arriba abajo:
+
+1. **Tu equipo**: procesador, núcleos lógicos, RAM, placa de video, disco y pantalla, cada uno con una marca (*Detectado*, *Corregido por vos* o *No se pudo leer*). «Corregir» abre un cuadro con ese dato (la RAM se escribe en GB, las placas una por línea); guardar manda **todas** las correcciones que ya había más la nueva (`correct_hardware` las reemplaza a todas); un cuadro vacío, o «Usar lo detectado», vuelve a lo leído. Lo que el núcleo rechaza (`hardware.invalid_*`) se muestra traducido junto al cuadro.
+2. **El nivel de tu PC**: la clase y **una línea por parte** (placa, memoria, núcleos) con hasta qué clase permite cada una. La clase no depende de la instancia, pero la calcula `recommend_tuning`, así que sin instancias no se muestra.
+3. **Configuración recomendada**: se elige la instancia y se ve una tabla con casilla, ajuste, valor actual, valor recomendado y el motivo traducido. Solo se puede tildar una fila con `is_change: true`; la fila de **mods de rendimiento** nace sin tildar. «Configuración automática» manda **solo los nombres de las filas tildadas** a `apply_tuning` y muestra qué se cambió (rige desde la próxima vez que se abre el juego). «Deshacer» está habilitado solo si `last_backup` no es `null` y pide una confirmación que dice qué se restaura y de cuándo.
+
+**Los mods nunca se instalan desde acá.** Si se tildó la fila de mods, `apply_tuning` devuelve `mod_recipe` y el resultado ofrece «Ver los mods para instalar»: eso abre la pestaña Mods en la instancia, planea la receta con `plan_mod_install` y deja el resumen en la bandeja «Para instalar», donde solo «Instalar» (la confirmación de siempre) descarga algo. En una instancia sin cargador la fila aparece como no disponible y se ofrece crear una con Fabric.
+
+Entradas: la pestaña **Mi PC**, el botón **«Optimizar para mi PC»** del panel de cada instancia en la Biblioteca (abre la pantalla ya en esa instancia) y, en el asistente de nueva instancia, una línea que avisa que Mi PC ajusta el resto al terminar. La memoria que marca el asistente sale solo de la RAM (`recommended_memory_mb`, E10-06) y Mi PC la afina con la placa y los núcleos, así que para una PC básica puede recomendar menos.
+
+- `hardware.store.svelte.ts`: `detect_hardware` (una vez, a pedido), el cuadro que está abierto y `correct_hardware`. Avisa cuando se guardó una corrección para que se recalcule la recomendación.
+- `tuning.store.svelte.ts`: la instancia elegida, `recommend_tuning`, qué filas están tildadas, aplicar, el resultado y el flujo de deshacer (`idle` → `confirming` → `undoing`). La respuesta de una instancia que se dejó atrás se descarta. Un error de aplicar o deshacer (instancia instalando o jugando, disco) queda en `actionError` y se reintenta.
+- `hardware-draft.ts`, `hardware-text.ts`, `tuning-logic.ts`: lógica **pura** (texto de un dato ↔ corrección que manda el contrato, qué filas nacen tildadas, qué se manda a aplicar, cómo se lee cada valor), con sus pruebas.
+- `components/`: `MyPcView` (arma la pantalla), `HardwarePanel` y `HardwareRow`, `TierPanel`, `TuningPanel` (selector de instancia, tabla y acciones), `TuningTable`, `OutcomeNotice`, `ActionError`, `UndoDialog` y `Section`. Reutiliza `InstancePicker` de Mods, `Dialog` y `ErrorNotice`.
+
+Todo el texto está en `es.json` y `en.json` (`my_pc.*` y, de antes, `tuning.*` y `hardware.*`). Teclado en todo (casillas, botones, `<select>` y `<dialog>` nativos), una tabla de verdad con encabezados y `caption`, foco visible y sin animaciones. Pruebas: `npm test` en `app/ui`; el simulador (`lib/api/mock/mock-tuning*.ts`) permite ver la pantalla en un navegador (`VITE_MOCK_API=1 npm run dev`). La prueba con la app real es `node scripts/matrix-my-pc.mjs`.
+
+Qué NO es: no lee el hardware ni decide qué recomendar (lo hace el núcleo: `launcher-domain::tuning`), no instala mods (la bandeja de `features/mods`), no cambia la memoria a mano (`features/instance-settings`) ni crea instancias (`features/new-instance`).
