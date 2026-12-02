@@ -14,7 +14,7 @@
 //!
 //! Every program is run by its absolute path with its arguments as a list, never through a shell
 //! (`AGENTS.md` section 10). The reasoning, with the PowerShell and library alternatives that
-//! were measured, is in `docs/decisiones/0021-lectura-del-hardware.md`.
+//! were measured, is in `docs/decisiones/0022-lectura-del-hardware.md`.
 //!
 //! The Linux and macOS readers compile on their systems but have not been run on real machines
 //! yet: only their text parsers are tested, against saved outputs.
