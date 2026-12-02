@@ -13,7 +13,10 @@ node scripts/matrix-versions.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-
 node scripts/matrix-hard-cases.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
 node scripts/matrix-first-use.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
 node scripts/matrix-mods.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe"
+node scripts/matrix-my-pc.mjs --exe "$env:LOCALAPPDATA\Infernales\infernales-app.exe" --screenshots docs/evidencia/mi-pc
 ```
+
+Un binario hecho con `cargo build --release` a secas **no sirve**: sin la *feature* `custom-protocol` que activa `tauri build`, la ventana apunta al servidor de desarrollo (`localhost:1420`) y queda en «no se puede acceder a esta página».
 
 - `--versions 1.8.9,1.20.1,latest` elige las versiones (`latest` es la última estable); `--port` fija el puerto de depuración (por defecto uno libre); `--screenshots <carpeta>` guarda una captura de la ventana de cada juego (solo de esa ventana, con `PrintWindow`); `--json <archivo>` guarda los resultados; `--help` lista el resto.
 - `--multiplayer` agrega la parte de multijugador (ver abajo).
@@ -121,6 +124,24 @@ Una instalación de unos pocos mods pequeños tarda menos de un segundo; la mayo
 **Hallazgo (no es un fallo de Infernales).** Un `.jar` falso puesto a mano (texto con extensión `.jar`) hace que Fabric cierre el juego con código 1 antes de abrir la ventana: es lo que hace Fabric con un archivo que no es un mod. Infernales lo muestra como «Agregado a mano» y no lo toca, así que quitarlo es cosa de la persona. Una mejora futura puede avisarlo antes de jugar.
 
 **Lo que no se probó con la red real.** Cortar la red: el cliente HTTP de la app no usa el proxy del sistema ni se puede cortar un adaptador sin tocar la PC de la persona, así que los errores del servicio (`mods.source_unreachable`, `mods.source_busy`) se comprobaron con el simulador: el mensaje sale traducido y con «Reintentar». Tampoco se probó un mod con conflicto (`incompatible`) contra Modrinth.
+
+## Recorrido de Mi PC (2026-12-02)
+
+`node scripts/matrix-my-pc.mjs --exe <app> [--screenshots <carpeta>]`: la app real (`npm run tauri -- build --no-bundle`, commit de `feat/mi-pc-ui`), el hardware **de esta PC** (Windows 11, i7-1355U, 12 núcleos lógicos, 31,7 GB de RAM, Intel Iris Xe) y Minecraft 1.20.1, en una carpeta de datos nueva que se borra al terminar. Capturas de la ventana en [`evidencia/mi-pc/`](evidencia/mi-pc/). Las instancias se crean por el comando `create_instance` (no es lo que se prueba) y la pantalla se maneja por sus `data-*` y la tabla.
+
+| Paso | Resultado |
+|---|---|
+| Abrir Mi PC y leer el equipo | OK: lo que muestra la pantalla coincide con `detect_hardware` (procesador, 12 núcleos, 31,7 GB, Iris Xe «Detectado»; disco y pantalla «No se pudo leer», como documenta ARQUITECTURA 18). |
+| Corregir a mano | OK: «ocho» → «Escribí un número, por ejemplo 8.»; «0» → «entre 1 y 1024» (el error del núcleo, traducido); 12 → 2 núcleos queda «Corregido por vos · Se había detectado: 12 núcleos» y `hardware.json` solo tiene `cpu_threads: 2`. **Sobrevive a cerrar y abrir la app.** «Usar lo detectado» lo borra del archivo. |
+| Nivel de la PC | OK: «Básica» (la placa integrada manda), con una línea por parte: placa (hasta Básica), memoria y procesador (hasta Alta). |
+| **Instancia que nunca se jugó** (sin `options.txt`) | OK: «Ahora» dice «Sin valor todavía»; con partículas destildadas se aplica y **crea** `options.txt` con exactamente `renderDistance:8`, `maxFps:60` y `graphicsMode:0`; `instance.json` cambia solo `memory_mb` (8192 → 2048) y `jvm_arguments`; «Deshacer» borra el archivo y deja `instance.json` **idéntico byte por byte**. |
+| Instancia con `options.txt` del jugador | OK: se cambian solo las líneas pedidas; `lang`, `fov`, `guiScale` y `version` quedan como estaban; deshacer devuelve los dos archivos **idénticos byte por byte** (SHA-256). La confirmación dice qué se restaura y de cuándo. |
+| Fila de mods de rendimiento (instancia Fabric) | OK: nace sin tildar; tildada, aplicar no instala nada y ofrece «Ver los mods para instalar», que abre Mods con el resumen de la receta (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling y Fabric API) **en la bandeja, sin ningún `.jar` nuevo**; descartar la bandeja no deja nada. |
+| **Jugar 1.20.1 con lo aplicado** (una vez) | OK: ventana «Minecraft 1.20.1» y menú principal. El `java.exe` corre con **`-Xmx2048M`** y `-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200`, o sea con lo que Mi PC escribió en `instance.json`. El `options.txt` tenía `lang:es_ar` y `guiScale:3` del jugador y el juego **los leyó** (menú en español rioplatense, captura `mi-pc-7-game.png`). Sin procesos sueltos al cerrar. |
+
+**Qué no queda demostrado.** Minecraft 1.20.1 **no reescribe** `options.txt` mientras corre ni al cerrarlo desde el launcher, así que no hay una prueba directa de que haya dibujado a 8 chunks o limitado a 60 cuadros; está probado que el archivo queda con los valores y que el juego lo lee (idioma, tamaño de la interfaz), y que la memoria y los argumentos de Java llegan al proceso. Ver la distancia de dibujo exige abrir un mundo (F3), que no se hizo. Una versión que no es la 1.20.1 no se probó.
+
+**Dos arranques del juego.** En la primera corrida con el binario correcto el juego abrió y cerró bien, pero el script falló por errores propios (comparaba `memory_mb` como número cuando `instance.json` guarda `{ "max": … }` y contaba las líneas por factor con un selector equivocado); se corrigieron y se volvió a correr entera, con un segundo arranque, que es el de la tabla. Un primer intento había fallado antes de abrir nada porque el binario era de `cargo build --release` a secas (ver arriba).
 
 ## Casos difíciles
 
