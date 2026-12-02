@@ -30,6 +30,7 @@
         })}
       {/if}
     </p>
+    <p class="hint">{t('new_instance.my_pc_hint')}</p>
   </div>
   {#if store.kind === 'mods'}
     <div class="field">
