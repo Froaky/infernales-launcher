@@ -18,10 +18,12 @@
     modCount?: number;
     /** Opens the Mods tab on this instance. */
     onopenmods: () => void;
+    /** Opens "Mi PC" on this instance, to tune it for the computer. */
+    onopenmypc: () => void;
     ondelete: () => void;
   }
 
-  let { instance, playPanel, manage, deleteBlockedReason, modCount, onopenmods, ondelete }: Props = $props();
+  let { instance, playPanel, manage, deleteBlockedReason, modCount, onopenmods, onopenmypc, ondelete }: Props = $props();
 
   const nowSeconds = Math.floor(Date.now() / 1000);
   const lastPlayed = $derived(
@@ -49,9 +51,12 @@
   </div>
   <div class="body">
     {@render playPanel()}
-    <button type="button" class="btn mods-link" onclick={onopenmods}>
-      {instance.loader === 'vanilla' ? t('library.add_mods') : t('library.open_mods')}
-    </button>
+    <div class="links">
+      <button type="button" class="btn" onclick={onopenmods}>
+        {instance.loader === 'vanilla' ? t('library.add_mods') : t('library.open_mods')}
+      </button>
+      <button type="button" class="btn" data-action="open-my-pc" onclick={onopenmypc}>{t('library.optimize_for_pc')}</button>
+    </div>
     <dl class="stats">
       <div class="stat"><dd>{lastPlayed}</dd><dt>{t('library.last_played')}</dt></div>
       <div class="stat"><dd>{created}</dd><dt>{t('library.created')}</dt></div>
@@ -78,7 +83,7 @@
   .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column-reverse; }
   .stat dd { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 24px; line-height: 1.1; }
   .stat dt { color: var(--muted); font-size: 13px; }
-  .mods-link { justify-self: start; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
   .danger { display: grid; gap: 6px; justify-items: start; }
   @media (max-width: 1100px) {
     .detail { border-left: 0; border-top: 1px solid var(--line); min-height: auto; }

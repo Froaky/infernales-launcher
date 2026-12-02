@@ -7,9 +7,11 @@
     selectedId: string | null;
     isLocked: boolean;
     onselect: (id: string) => void;
+    /** The id of the `<select>`; each screen that shows a picker gives its own. */
+    id?: string;
   }
 
-  let { instances, selectedId, isLocked, onselect }: Props = $props();
+  let { instances, selectedId, isLocked, onselect, id = 'mods-instance' }: Props = $props();
 
   const selected = $derived(instances.find((instance) => instance.id === selectedId));
 
@@ -23,8 +25,8 @@
     <!-- With a single instance there is nothing to choose: it is shown, already chosen. -->
     {#if selected}<span class="muted">{t('mods.instance_label')}</span> <b>{label(selected)}</b>{/if}
   {:else}
-    <label for="mods-instance" class="muted">{t('mods.instance_label')}</label>
-    <select id="mods-instance" value={selectedId ?? ''} disabled={isLocked} onchange={(event) => onselect(event.currentTarget.value)}>
+    <label for={id} class="muted">{t('mods.instance_label')}</label>
+    <select {id} value={selectedId ?? ''} disabled={isLocked} onchange={(event) => onselect(event.currentTarget.value)}>
       {#each instances as instance (instance.id)}
         <option value={instance.id}>{label(instance)}</option>
       {/each}
