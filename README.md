@@ -38,8 +38,8 @@ Lo que hace en la versión 0.5:
 2. **Comprobá que es el original** antes de abrirlo ([guía paso a paso](docs/VERIFICAR-RELEASE.md)):
 
    ```powershell
-   Get-FileHash .\Infernales_0.5.0_x64-setup.exe -Algorithm SHA256
-   gh attestation verify .\Infernales_0.5.0_x64-setup.exe --repo Froaky/infernales-launcher --signer-workflow Froaky/infernales-launcher/.github/workflows/release.yml
+   Get-FileHash .\Infernales_0.6.0_x64-setup.exe -Algorithm SHA256
+   gh attestation verify .\Infernales_0.6.0_x64-setup.exe --repo Froaky/infernales-launcher --signer-workflow Froaky/infernales-launcher/.github/workflows/release.yml
    ```
 
    El primer comando tiene que dar el mismo hash que figura en `SHA256SUMS`; el segundo (necesita la [CLI de GitHub](https://cli.github.com/)) prueba que lo compiló el flujo de este repositorio.

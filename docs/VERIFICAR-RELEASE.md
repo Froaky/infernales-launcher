@@ -19,8 +19,8 @@ Descargá el instalador y `SHA256SUMS` a la misma carpeta.
 En PowerShell:
 
 ```powershell
-Get-FileHash .\Infernales_0.5.0_x64-setup.exe -Algorithm SHA256
-Select-String Infernales_0.5.0_x64-setup.exe .\SHA256SUMS
+Get-FileHash .\Infernales_0.6.0_x64-setup.exe -Algorithm SHA256
+Select-String Infernales_0.6.0_x64-setup.exe .\SHA256SUMS
 ```
 
 El hash de la primera línea tiene que ser igual (sin importar mayúsculas) al de la segunda. Con Git Bash o Linux alcanza con `sha256sum -c --ignore-missing SHA256SUMS`.
@@ -32,7 +32,7 @@ Esto solo prueba que el archivo bajó completo. **No prueba quién lo hizo**: qu
 La atestación es una firma de GitHub (Sigstore) que dice: "este archivo, con este hash, lo produjo este flujo de trabajo de este repositorio". No depende de nada de lo que está en la página de la release. Hace falta la [CLI de GitHub](https://cli.github.com/) (`gh`):
 
 ```powershell
-gh attestation verify .\Infernales_0.5.0_x64-setup.exe --repo Froaky/infernales-launcher --signer-workflow Froaky/infernales-launcher/.github/workflows/release.yml
+gh attestation verify .\Infernales_0.6.0_x64-setup.exe --repo Froaky/infernales-launcher --signer-workflow Froaky/infernales-launcher/.github/workflows/release.yml
 ```
 
 Si todo está bien, termina con `Verification succeeded!` y muestra el repositorio, el flujo de trabajo y la etiqueta o rama de origen. Lo que decide es el **código de salida** (`$LASTEXITCODE` en PowerShell, `echo $?` en Git Bash): 0 es éxito. En una terminal no interactiva, por ejemplo dentro de un script, el comando puede salir con 0 sin imprimir nada; para ver el detalle agregá `--format json`. Cualquier otra cosa (`no attestations found`, hash distinto, otro repositorio u otro flujo) significa que **no hay que instalarlo**. Lo mismo vale para el SBOM, cambiando el nombre del archivo.
@@ -47,7 +47,7 @@ Cuando el instalador esté firmado (ver [`FIRMA-DE-CODIGO.md`](FIRMA-DE-CODIGO.m
 - En PowerShell:
 
   ```powershell
-  Get-AuthenticodeSignature .\Infernales_0.5.0_x64-setup.exe | Format-List Status, StatusMessage, SignerCertificate
+  Get-AuthenticodeSignature .\Infernales_0.6.0_x64-setup.exe | Format-List Status, StatusMessage, SignerCertificate
   ```
 
   `Status` tiene que ser `Valid`. Con `signtool verify /pa /v <archivo>` (Windows SDK) se ve la cadena de certificados completa.
