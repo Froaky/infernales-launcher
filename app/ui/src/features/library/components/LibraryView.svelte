@@ -25,9 +25,10 @@
     modCount: (id: string) => number | undefined;
     /** Opens the Mods tab on an instance. */
     onopenmods: (instance: InstanceDto) => void;
+    onopenmypc: (instance: InstanceDto) => void;
   }
 
-  let { store, onnew, playPanel, manage, ondelete, deleteBlockedReason, modCount, onopenmods }: Props = $props();
+  let { store, onnew, playPanel, manage, ondelete, deleteBlockedReason, modCount, onopenmods, onopenmypc }: Props = $props();
 
   onMount(() => store.load());
 
@@ -62,7 +63,7 @@
     {#snippet instanceManage()}{@render manage(instance)}{/snippet}
     <InstanceDetail
       {instance} playPanel={instancePlayPanel} manage={instanceManage} deleteBlockedReason={deleteBlockedReason(instance.id)}
-      modCount={modCount(instance.id)} onopenmods={() => onopenmods(instance)} ondelete={() => ondelete(selected)}
+      modCount={modCount(instance.id)} onopenmods={() => onopenmods(instance)} onopenmypc={() => onopenmypc(instance)} ondelete={() => ondelete(selected)}
     />
   {:else if selected?.status === 'broken'}
     <BrokenDetail id={selected.id} error={selected.error} ondelete={() => ondelete(selected)} />

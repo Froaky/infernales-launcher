@@ -12,8 +12,8 @@
   import { entryId } from './features/library/selection';
   import PlayPanel from './features/play/components/PlayPanel.svelte';
   import {
-    account, deleteInstance, gameConsole, installedMods, instanceActions, instanceSettings, library, modSearch, modTray, mods,
-    navigation, newInstance, play, settings,
+    account, deleteInstance, gameConsole, hardware, installedMods, instanceActions, instanceSettings, library, modSearch, modTray, mods,
+    navigation, newInstance, play, settings, tuning,
   } from './composition';
   import type { InstanceDto, InstanceEntryDto } from './lib/api';
   import { t } from './lib/i18n';
@@ -46,6 +46,11 @@
     navigation.go('mods');
   }
 
+  function openMyPc(instance: InstanceDto): void {
+    tuning.openFor(instance.id);
+    navigation.go('my_pc');
+  }
+
   // How many mods each instance with a loader has, for its card and its panel.
   $effect(() => {
     const withLoader = library.instances.filter((instance) => instance.loader !== 'vanilla').map((instance) => instance.id);
@@ -62,7 +67,7 @@
     <div class="view" hidden={navigation.section !== 'library'}>
       <LibraryView
         store={library} onnew={() => newInstance.open()} ondelete={requestDelete} {deleteBlockedReason}
-        modCount={(id) => installedMods.countOf(id)} onopenmods={openMods}
+        modCount={(id) => installedMods.countOf(id)} onopenmods={openMods} onopenmypc={openMyPc}
       >
         {#snippet playPanel(instance)}
           <PlayPanel instanceId={instance.id} store={play} {gameConsole} isBlocked={modTray.isBusy(instance.id)} />
@@ -80,6 +85,17 @@
           <module.default
             store={mods} search={modSearch} tray={modTray} installed={installedMods}
             instances={library.instances} preferredId={library.selectedId}
+          />
+        {/await}
+      </div>
+    {/if}
+    <!-- Mi PC is its own chunk as well; the computer is only read once it is shown. -->
+    {#if navigation.hasOpened('my_pc')}
+      <div class="view" hidden={navigation.section !== 'my_pc'}>
+        {#await import('./features/my-pc/components/MyPcView.svelte') then module}
+          <module.default
+            {hardware} {tuning} instances={library.instances} preferredId={library.selectedId}
+            isVisible={navigation.section === 'my_pc'} {isBusy} oncreatewithmods={() => mods.createWithMods()}
           />
         {/await}
       </div>

@@ -9,9 +9,9 @@
   import logo from '../../assets/logo.svg';
   import { t } from '../i18n';
 
-  /** Sections of the app. Servers and the PC profile are still placeholders. */
+  /** Sections of the app. Servers are still a placeholder. */
   const TABS: readonly Tab[] = ['library', 'mods', 'servers', 'my_pc', 'settings'];
-  const AVAILABLE: ReadonlySet<Tab> = new Set<Tab>(['library', 'mods', 'settings']);
+  const AVAILABLE: ReadonlySet<Tab> = new Set<Tab>(['library', 'mods', 'my_pc', 'settings']);
 
   interface Props {
     /** The open section. */

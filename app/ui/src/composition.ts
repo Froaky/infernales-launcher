@@ -13,6 +13,8 @@ import { InstalledModsStore } from './features/mods/installed-mods.store.svelte'
 import { InstallTrayStore } from './features/mods/install-tray.store.svelte';
 import { ModSearchStore } from './features/mods/mod-search.store.svelte';
 import { ModsStore } from './features/mods/mods.store.svelte';
+import { HardwareStore } from './features/my-pc/hardware.store.svelte';
+import { TuningStore } from './features/my-pc/tuning.store.svelte';
 import { NewInstanceStore } from './features/new-instance/new-instance.store.svelte';
 import { PlayStore } from './features/play/play.store.svelte';
 import { SettingsStore } from './features/settings/settings.store.svelte';
@@ -63,6 +65,23 @@ export const mods: ModsStore = new ModsStore(
   () => library.instances,
   { search: modSearch, tray: modTray, installed: installedMods },
   () => newInstance.open('mods'),
+);
+
+/** The computer of the "Mi PC" tab; a correction makes the recommendation be calculated again. */
+export const hardware = new HardwareStore(() => void tuning.reload());
+
+/**
+ * The recommendation of "Mi PC" for one instance. Applying shows the new values in the library; a
+ * recipe of performance mods continues in the Mods tab, whose tray asks for the confirmation.
+ */
+export const tuning: TuningStore = new TuningStore(
+  () => library.instances,
+  (instanceId) => void library.refresh(instanceId),
+  (instanceId, recipeId) => {
+    mods.openFor(instanceId, 'recipes');
+    void modTray.chooseRecipe(recipeId);
+    navigation.go('mods');
+  },
 );
 
 /**
