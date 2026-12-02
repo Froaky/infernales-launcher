@@ -4,7 +4,7 @@ Static site built with [Astro](https://astro.build), no client-side JavaScript, 
 
 ## How it is published
 
-- Every push to `main` that changes `site/` (or `app/src-tauri/tauri.conf.json`) publishes it again, and so does publishing, editing or deleting a release: the download button points to the newest release and shows the SHA256 of its installer.
+- Every push to `main` that changes `site/` (or `app/src-tauri/tauri.conf.json`) publishes it again, and so does publishing, editing or deleting a release: the download button points to the newest release and shows the SHA256 of its installer. A release event runs on the tag, which the `github-pages` environment does not let publish, so that run only starts the same workflow on `main`.
 - Before building, the workflow runs `scripts/latest-release.mjs`, which reads the releases from GitHub and writes `src/data/latest-release.json` (not in the repository). Without that file, for example in a local `npm run build`, the download section links to the page of all the releases. `scripts/release-data.mjs` holds the choice logic, tested in `tests/`. The address of the installer is built from the repository, the tag and the file name, never copied from the API answer.
 - Under GitHub Pages the site lives in a folder (`/infernales-launcher`). Every link of the site goes through `withBase` (`src/site.ts`) and `scripts/check-dist-links.mjs` fails the publication if one does not.
 - **Moving it to a domain of its own** (for example `infernales.app`): add a `public/CNAME` file with the domain, point its DNS to GitHub Pages, and set the repository variables `SITE_ORIGIN` (`https://infernales.app`) and `SITE_BASE` (`/`). Nothing else changes.
