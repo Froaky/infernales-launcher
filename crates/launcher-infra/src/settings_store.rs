@@ -187,6 +187,33 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_file_saved_with_a_utf8_byte_order_mark() {
+        let folder = TempDir::new();
+        std::fs::write(
+            folder.path().join("settings.json"),
+            "\u{feff}{\"schema_version\":1,\"language\":\"en\",\"on_game_start\":\"minimize\"}",
+        )
+        .unwrap();
+        let store = JsonSettingsStore::new(folder.path());
+
+        let loaded = store.load().unwrap();
+        store.save(&loaded.unwrap()).unwrap();
+
+        assert_eq!(
+            loaded,
+            Some(LauncherSettings {
+                language: Language::English,
+                on_game_start: OnGameStart::Minimize
+            })
+        );
+        let written = std::fs::read(folder.path().join("settings.json")).unwrap();
+        assert!(
+            !written.starts_with(b"\xEF\xBB\xBF"),
+            "the launcher writes no BOM"
+        );
+    }
+
+    #[test]
     fn treats_unknown_values_as_damage() {
         for content in [
             r#"{"schema_version":1,"language":"fr","on_game_start":"close"}"#,
