@@ -16,6 +16,8 @@ const MAX_DOCUMENT_BYTES: u64 = 1024 * 1024;
 /// Suffix of the temporary file written next to the real one.
 const TEMPORARY_SUFFIX: &str = ".tmp";
 const SCHEMA_FIELD: &str = "schema_version";
+/// What Notepad and other Windows editors put before UTF-8 text. `serde_json` rejects it.
+const UTF8_BYTE_ORDER_MARK: &[u8] = &[0xEF, 0xBB, 0xBF];
 
 /// Turns a document of version `N` into one of version `N + 1`.
 pub(crate) type Migration = fn(Value) -> Value;
@@ -44,7 +46,8 @@ pub(crate) fn read_document(
     migrations: &[Migration],
 ) -> Result<Value, DocumentError> {
     let bytes = read_small_file(path)?;
-    let document: Value = serde_json::from_slice(&bytes).map_err(|_| DocumentError::Corrupt)?;
+    let json = bytes.strip_prefix(UTF8_BYTE_ORDER_MARK).unwrap_or(&bytes);
+    let document: Value = serde_json::from_slice(json).map_err(|_| DocumentError::Corrupt)?;
     upgrade(document, current, migrations)
 }
 
@@ -130,6 +133,20 @@ mod tests {
     fn to_three(mut document: Value) -> Value {
         document["added_in_three"] = json!(3);
         document
+    }
+
+    #[test]
+    fn reads_a_document_that_starts_with_a_utf8_byte_order_mark() {
+        // Notepad and other Windows editors save UTF-8 with this prefix; the launcher never
+        // writes it, but a player who edited the file by hand must not lose their choices.
+        let folder = crate::testing::TempDir::new();
+        let path = folder.path().join("document.json");
+        std::fs::write(&path, b"\xEF\xBB\xBF{\"schema_version\": 1, \"a\": 1}").unwrap();
+
+        assert_eq!(
+            read_document(&path, 1, &[]),
+            Ok(json!({ "schema_version": 1, "a": 1 }))
+        );
     }
 
     #[test]
