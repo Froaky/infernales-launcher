@@ -12,6 +12,8 @@ import type { GameLogEvent } from './generated/GameLogEvent';
 import type { GameStateDto } from './generated/GameStateDto';
 import type { DisplayDto } from './generated/DisplayDto';
 import type { GameStateEvent } from './generated/GameStateEvent';
+import type { HardwareDto } from './generated/HardwareDto';
+import type { HardwareReportDto } from './generated/HardwareReportDto';
 import type { InstanceDto } from './generated/InstanceDto';
 import type { InstanceEntryDto } from './generated/InstanceEntryDto';
 import type { InstanceFolderDto } from './generated/InstanceFolderDto';
@@ -50,6 +52,20 @@ import type { OperationProgressEvent } from './generated/OperationProgressEvent'
 import type { RecipeDto } from './generated/RecipeDto';
 import type { SettingsDto } from './generated/SettingsDto';
 import type { StageDto } from './generated/StageDto';
+import type { DiskKindDto } from './generated/DiskKindDto';
+import type { GraphicsDto } from './generated/GraphicsDto';
+import type { ParticlesDto } from './generated/ParticlesDto';
+import type { PcTierDto } from './generated/PcTierDto';
+import type { ReasonDto } from './generated/ReasonDto';
+import type { RecommendationDto } from './generated/RecommendationDto';
+import type { ScreenDto } from './generated/ScreenDto';
+import type { SettingDto } from './generated/SettingDto';
+import type { SettingValueDto } from './generated/SettingValueDto';
+import type { TierFactorDto } from './generated/TierFactorDto';
+import type { TierSubjectDto } from './generated/TierSubjectDto';
+import type { TuningAppliedDto } from './generated/TuningAppliedDto';
+import type { TuningBackupDto } from './generated/TuningBackupDto';
+import type { TuningReportDto } from './generated/TuningReportDto';
 import type { UiError } from './generated/UiError';
 import type { VersionDto } from './generated/VersionDto';
 import type { VersionKindDto } from './generated/VersionKindDto';
@@ -57,10 +73,14 @@ import { tauriBackend } from './tauri-backend';
 
 export type {
   AccountDto,
+  DiskKindDto,
   DisplayDto,
   GameLogEvent,
   GameStateDto,
   GameStateEvent,
+  GraphicsDto,
+  HardwareDto,
+  HardwareReportDto,
   InstanceDto,
   InstanceEntryDto,
   InstanceFolderDto,
@@ -95,10 +115,22 @@ export type {
   OperationId,
   OperationOutcomeDto,
   OperationProgressEvent,
+  ParticlesDto,
+  PcTierDto,
+  ReasonDto,
   RecipeDto,
+  RecommendationDto,
   ReportedModDto,
+  ScreenDto,
+  SettingDto,
   SettingsDto,
+  SettingValueDto,
   StageDto,
+  TierFactorDto,
+  TierSubjectDto,
+  TuningAppliedDto,
+  TuningBackupDto,
+  TuningReportDto,
   UiError,
   Unlisten,
   VersionDto,
@@ -447,6 +479,48 @@ export async function removeMods(
     project_ids: [...projectIds],
     remove_orphans: removeOrphans,
   });
+}
+
+/** Reads the computer (once per run of the app, in a worker thread). Never fails. */
+export async function detectHardware(): Promise<HardwareReportDto> {
+  return call('detect_hardware', NO_ARGS);
+}
+
+/**
+ * Saves the corrections of the player, replacing every earlier one; an empty `HardwareDto`
+ * clears them all.
+ * @throws {ApiError} `hardware.invalid_*`, `hardware.too_many_adapters`, `hardware.corrupt`,
+ * `hardware.unsupported_schema`, `storage.failed`.
+ */
+export async function correctHardware(correction: HardwareDto): Promise<HardwareReportDto> {
+  return call('correct_hardware', { correction });
+}
+
+/**
+ * The class of the PC and the recommended configuration of one instance. Changes nothing.
+ * @throws {ApiError} `instance.not_found`, `instance.corrupt`, `tuning.options_unreadable`.
+ */
+export async function recommendTuning(instanceId: string): Promise<TuningReportDto> {
+  return call('recommend_tuning', { instance_id: instanceId });
+}
+
+/**
+ * Applies only the ticked rows to one instance, after saving a copy. Mods are never installed:
+ * `mod_recipe` comes back for the mods plan and its confirmation.
+ * @throws {ApiError} `operation.already_running`, `game.already_running`,
+ * `tuning.options_unreadable`, `instance.not_found`, `storage.failed`.
+ */
+export async function applyTuning(instanceId: string, settings: readonly SettingDto[]): Promise<TuningAppliedDto> {
+  return call('apply_tuning', { instance_id: instanceId, settings: [...settings] });
+}
+
+/**
+ * Goes back to the most recent copy, exactly, and consumes it.
+ * @throws {ApiError} `tuning.nothing_to_undo`, `tuning.backup_missing`,
+ * `operation.already_running`, `game.already_running`, `storage.failed`.
+ */
+export async function undoTuning(instanceId: string): Promise<TuningBackupDto> {
+  return call('undo_tuning', { instance_id: instanceId });
 }
 
 /** Progress of install and play operations: about ten per second, plus one per stage. */
