@@ -8,6 +8,10 @@ name: Site
 #     (site/scripts/latest-release.mjs reads both when the site is built).
 #   - It can also be run by hand (workflow_dispatch).
 #
+# A release event runs on the tag of the release, and the `github-pages` environment only lets
+# the `main` branch publish (its deployment would fail before its first step). So a release
+# event does not build anything: it asks for this same workflow to run on `main`.
+#
 # Nothing here writes to the repository: the site is built in one job with read access and
 # deployed by another, the only one with permission to publish. If GitHub cannot be read when
 # building, the site is still published, with a button to the page of all the releases.
@@ -34,8 +38,23 @@ concurrency:
 
 # Actions are pinned by full commit SHA (the comment is the version they point to).
 jobs:
+  rebuild-from-main:
+    name: Rebuild from main
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # Starting a workflow with `workflow_dispatch` is the one thing the token of a workflow
+      # may do to run another workflow.
+      - name: Run this workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   build:
     name: Build the site
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: read
