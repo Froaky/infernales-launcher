@@ -1533,7 +1533,7 @@ dependencies = [
 
 [[package]]
 name = "infernales-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "launcher-app",
  "launcher-domain",
@@ -1711,7 +1711,7 @@ dependencies = [
 
 [[package]]
 name = "launcher-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "launcher-domain",
  "thiserror 2.0.21",
@@ -1720,7 +1720,7 @@ dependencies = [
 
 [[package]]
 name = "launcher-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "launcher-app",
  "launcher-domain",
@@ -1730,14 +1730,14 @@ dependencies = [
 
 [[package]]
 name = "launcher-domain"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "launcher-infra"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "launcher-app",
  "launcher-domain",
