@@ -18,6 +18,8 @@ import type { ModQueryDto } from './generated/ModQueryDto';
 import type { RecipeDto } from './generated/RecipeDto';
 import type { InstanceSettingsDto } from './generated/InstanceSettingsDto';
 import type { SettingsDto } from './generated/SettingsDto';
+import type { HardwareDto } from './generated/HardwareDto';
+import type { HardwareReportDto } from './generated/HardwareReportDto';
 import type { GameLogEvent } from './generated/GameLogEvent';
 import type { GameStateEvent } from './generated/GameStateEvent';
 import type { InstanceDto } from './generated/InstanceDto';
@@ -29,6 +31,10 @@ import type { NewInstanceDto } from './generated/NewInstanceDto';
 import type { OperationFinishedEvent } from './generated/OperationFinishedEvent';
 import type { OperationId } from './generated/OperationId';
 import type { OperationProgressEvent } from './generated/OperationProgressEvent';
+import type { SettingDto } from './generated/SettingDto';
+import type { TuningAppliedDto } from './generated/TuningAppliedDto';
+import type { TuningBackupDto } from './generated/TuningBackupDto';
+import type { TuningReportDto } from './generated/TuningReportDto';
 import type { VersionDto } from './generated/VersionDto';
 import type { VersionKindDto } from './generated/VersionKindDto';
 
@@ -102,6 +108,19 @@ export interface Commands {
     args: { instance_id: string; project_ids: string[]; remove_orphans: boolean };
     result: ModRemovalDto;
   };
+  /** Reads the computer, once per run of the app; never fails (what cannot be read is `null`). */
+  detect_hardware: { args: Record<string, never>; result: HardwareReportDto };
+  /** Replaces every correction of the player; an empty `HardwareDto` clears them. */
+  correct_hardware: { args: { correction: HardwareDto }; result: HardwareReportDto };
+  /** The class of the PC and one row per setting for the instance. Changes nothing. */
+  recommend_tuning: { args: { instance_id: string }; result: TuningReportDto };
+  /** Applies only the named rows, after taking a copy; mods are never installed here. */
+  apply_tuning: {
+    args: { instance_id: string; settings: SettingDto[] };
+    result: TuningAppliedDto;
+  };
+  /** Restores the most recent copy exactly and consumes it. */
+  undo_tuning: { args: { instance_id: string }; result: TuningBackupDto };
 }
 
 /** A command name. */

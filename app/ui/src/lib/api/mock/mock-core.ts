@@ -13,6 +13,7 @@ import type { MockEvents, MockFailures } from './mock-backend';
 import { BROKEN_INSTANCE_ID, initialInstances, MOCK_LIMITS, MOCK_VERSIONS } from './mock-data';
 import { mockLoaderOptions, uiError as error, validateDisplay, validateJvmArguments, validateMemory, validateName } from './mock-rules';
 import { MockMods } from './mock-mods';
+import { MockTuning } from './mock-tuning';
 import { MockGames, MockOperations } from './mock-runs';
 
 type Handlers = {
@@ -41,6 +42,7 @@ export class MockCore {
   private readonly operations: MockOperations;
   private readonly handlers: Handlers;
   private readonly mods: MockMods;
+  private readonly tuning: MockTuning;
 
   constructor(
     events: MockEvents,
@@ -55,6 +57,7 @@ export class MockCore {
       operations: this.operations,
       takeFailure: () => this.failures.take('install_mods'),
     });
+    this.tuning = new MockTuning({ instance: (id) => this.get(id), ensureIdle: (id) => this.ensureIdle(id) });
     this.mods.seed('5c0ffee5deadbeef');
     this.handlers = {
       list_versions: ({ kinds }) =>
@@ -79,6 +82,7 @@ export class MockCore {
       stop_game: ({ instance_id }) => this.games.stop(instance_id),
       get_game_log: ({ instance_id }) => this.games.log(instance_id),
       ...this.mods.handlers(),
+      ...this.tuning.handlers(),
       // Installing and updating mods are operations with their own stages and report.
       install_mods: ({ instance_id, selection }) => this.mods.startInstall(instance_id, selection),
       update_mods: ({ instance_id, project_ids }) => this.mods.startUpdate(instance_id, project_ids),
@@ -182,6 +186,7 @@ export class MockCore {
     this.broken.delete(id);
     this.installed.delete(id);
     this.mods.forget(id);
+    this.tuning.forget(id);
     return null;
   }
 
